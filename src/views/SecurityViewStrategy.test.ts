@@ -3,14 +3,14 @@ import { Registry } from '../Registry';
 import type { HomeAssistant } from '../types/homeassistant';
 import type { EntityRegistryEntry } from '../types/registries';
 
-let buildSecurityActivitySection: typeof import('./SecurityViewStrategy').buildSecurityActivitySection;
+let buildSecurityActivitySidebar: typeof import('./SecurityViewStrategy').buildSecurityActivitySidebar;
 
 beforeAll(async () => {
   Object.assign(globalThis, {
     HTMLElement: class {},
     customElements: { define: () => undefined },
   });
-  ({ buildSecurityActivitySection } = await import('./SecurityViewStrategy'));
+  ({ buildSecurityActivitySidebar } = await import('./SecurityViewStrategy'));
 });
 
 beforeEach(() => Registry.resetForTesting());
@@ -22,8 +22,12 @@ function hass(withLogbook: boolean): HomeAssistant {
   } as unknown as Record<string, EntityRegistryEntry>;
   const instance = {
     states: {
-      'binary_sensor.door': { entity_id: 'binary_sensor.door', state: 'on', attributes: {} },
-      'binary_sensor.private': { entity_id: 'binary_sensor.private', state: 'on', attributes: {} },
+      'binary_sensor.door': { entity_id: 'binary_sensor.door', state: 'on', attributes: { device_class: 'door' } },
+      'binary_sensor.private': {
+        entity_id: 'binary_sensor.private',
+        state: 'on',
+        attributes: { device_class: 'door' },
+      },
     },
     entities,
     devices: {},
@@ -37,18 +41,16 @@ function hass(withLogbook: boolean): HomeAssistant {
 }
 
 describe('security activity', () => {
+  const config = { show_security_activity: true, group_security_by_areas: true };
+
   it('is opt-in and requires logbook', () => {
-    expect(buildSecurityActivitySection(hass(true), ['binary_sensor.door'], {})).toBeNull();
-    expect(
-      buildSecurityActivitySection(hass(false), ['binary_sensor.door'], { show_security_activity: true })
-    ).toBeNull();
+    expect(buildSecurityActivitySidebar(hass(true), { group_security_by_areas: true })).toBeUndefined();
+    expect(buildSecurityActivitySidebar(hass(false), config)).toBeUndefined();
   });
 
   it('excludes entities labelled no_seclog', () => {
-    const section = buildSecurityActivitySection(hass(true), ['binary_sensor.door', 'binary_sensor.private'], {
-      show_security_activity: true,
-    });
-    const logbook = section?.cards?.find((card) => card.type === 'logbook');
-    expect(logbook?.entities).toEqual(['binary_sensor.door']);
+    const sidebar = buildSecurityActivitySidebar(hass(true), config);
+    const logbook = sidebar?.sections?.[0].cards?.find((card) => card.type === 'logbook');
+    expect(logbook?.target).toEqual({ entity_id: ['binary_sensor.door'] });
   });
 });

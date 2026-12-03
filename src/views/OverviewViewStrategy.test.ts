@@ -194,6 +194,21 @@ describe('overview default presentation', () => {
     expect(findCard(view, (card) => card.type === 'weather-forecast' && card.forecast_type === 'hourly')).toBeDefined();
   });
 
+  it.each([
+    ['2026.12.0', undefined, 'date'],
+    ['2026.12.0', 'date', 'date'],
+    ['2026.12.0', 'button-card', 'custom:button-card'],
+    ['2026.12.0', 'markdown', 'markdown'],
+    ['2026.11.3', 'date', 'custom:button-card'],
+  ] as const)('picks the date card for HA %s with option %s', async (version, option, expected) => {
+    const base = makeOverviewHass();
+    const hass = { ...base, config: { ...base.config, version } };
+    const view = await overviewStrategy.generate({ dashboardConfig: { weather_start_date_card: option } }, hass);
+    const cards = (view.sections || []).flatMap((section) => section.cards || []);
+    const clock = cards.findIndex((card) => card.type === 'clock');
+    expect(cards[clock + 1]?.type).toBe(expected);
+  });
+
   it('renames built-in weather and alarm headings from the layout item title', async () => {
     const headingsOf = (view: LovelaceViewConfig): unknown[] =>
       (view.sections || [])

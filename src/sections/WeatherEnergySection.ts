@@ -1,5 +1,5 @@
 import type { LovelaceCardConfig, LovelaceSectionConfig } from '../types/lovelace';
-import type { WeatherPresentation, WeatherSensorConfig } from '../types/strategy';
+import type { WeatherSensorConfig } from '../types/strategy';
 import { localize } from '../utils/localize';
 
 const ENTITY_ID_RE = /^[a-z_]+\.[a-z0-9_]+$/;
@@ -54,34 +54,14 @@ function buildWeatherSensorRow(sensors: WeatherSensorConfig[]): LovelaceCardConf
   };
 }
 
-function buildPresentationCard(weatherEntity: string, presentation: WeatherPresentation): LovelaceCardConfig | null {
-  switch (presentation) {
-    case 'forecast_daily':
-      return { type: 'weather-forecast', entity: weatherEntity, forecast_type: 'daily' };
-    case 'forecast_hourly':
-      return { type: 'weather-forecast', entity: weatherEntity, forecast_type: 'hourly' };
-    case 'forecast_twice_daily':
-      return { type: 'weather-forecast', entity: weatherEntity, forecast_type: 'twice_daily' };
-    case 'tile':
-      return { type: 'tile', entity: weatherEntity };
-    case 'none':
-    default:
-      return null;
-  }
-}
-
 export function createWeatherSection(
   weatherEntity: string | null,
   showWeather: boolean,
-  showForecastCard = true,
   weatherSensors: WeatherSensorConfig[] = [],
-  presentation?: WeatherPresentation,
   hideHeading = false,
   pollenEntities: string[] = []
 ): LovelaceSectionConfig | null {
   if (!weatherEntity || !showWeather) return null;
-
-  const resolvedPresentation: WeatherPresentation = presentation ?? (showForecastCard ? 'forecast_daily' : 'none');
 
   const cards: LovelaceCardConfig[] = [];
   if (!hideHeading) {
@@ -97,9 +77,6 @@ export function createWeatherSection(
   if (sensorRow) cards.push(sensorRow);
   const pollen = pollenEntities.filter((entity) => ENTITY_ID_RE.test(entity));
   if (pollen.length > 0) cards.push({ type: 'entities', title: localize('pollen.title'), entities: pollen });
-
-  const card = buildPresentationCard(weatherEntity, resolvedPresentation);
-  if (card) cards.push(card);
 
   if (cards.length === 0) return null;
   return { type: 'grid', cards };

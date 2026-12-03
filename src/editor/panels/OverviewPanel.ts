@@ -162,12 +162,13 @@ export function renderBasicOverviewSection(host: OptionPanelHost): TemplateResul
       ${selectRow(
         'weather-start-date-card',
         localize('editor.weather_start_date_card'),
-        config.weather_start_date_card ?? 'button-card',
+        config.weather_start_date_card ?? 'date',
         [
+          { value: 'date', label: localize('editor.date_card_native') },
           { value: 'button-card', label: 'button-card' },
           { value: 'markdown', label: localize('editor.date_card_markdown') },
         ],
-        (value) => host.setOption('weather_start_date_card', value, 'button-card')
+        (value) => host.setOption('weather_start_date_card', value, 'date')
       )}
     </div>
   `;

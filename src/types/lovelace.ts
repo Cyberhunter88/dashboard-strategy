@@ -143,21 +143,6 @@ export interface LovelaceBadgeConfig {
   [key: string]: unknown;
 }
 
-/**
- * HA 2026.11+ native alert badge: colored (optionally pulsing) while the entity
- * is in an alert state. Supports alarm_control_panel, binary_sensor, cover and lock.
- */
-export interface LovelaceAlertBadgeConfig extends LovelaceBadgeConfig {
-  type: 'alert';
-  entity: string;
-  alert_color?: string;
-  clear_color?: string;
-  pulse?: boolean;
-  show_name?: boolean;
-  show_state?: boolean;
-  show_icon?: boolean;
-}
-
 // -- Sections ---------------------------------------------------------
 
 export interface LovelaceSectionConfig {

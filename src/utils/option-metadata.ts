@@ -370,9 +370,9 @@ export const OPTION_METADATA = {
   },
   weather_start_date_card: {
     kind: 'select',
-    defaultValue: 'button-card',
+    defaultValue: 'date',
     labelKey: 'editor.weather_start_date_card',
-    values: ['button-card', 'markdown'],
+    values: ['date', 'button-card', 'markdown'],
   },
   battery_critical_threshold: {
     kind: 'number',

@@ -6,7 +6,7 @@
 // used throughout the strategy codebase.
 // ====================================================================
 
-import type { LovelaceCardConfig, LovelaceViewBackgroundConfig } from './lovelace';
+import type { LovelaceViewBackgroundConfig } from './lovelace';
 
 // -- Section Ordering -------------------------------------------------
 
@@ -52,8 +52,6 @@ export type HeadingKey =
 
 export type LightsSortBy = 'last_changed' | 'name';
 export type PersonBadgeLayout = 'minimal' | 'with_state' | 'with_state_and_time';
-export type WeatherPresentation = 'forecast_daily' | 'forecast_hourly' | 'forecast_twice_daily' | 'tile' | 'none';
-
 export interface WeatherSensorConfig {
   entity: string;
   icon?: string;
@@ -245,8 +243,6 @@ export interface Simon42StrategyConfig {
 
   // Global toggles
   show_weather?: boolean; // default: true
-  show_weather_forecast_card?: boolean; // legacy bool; default: true
-  weather_presentation?: WeatherPresentation; // default: 'forecast_daily'
   weather_sensors?: WeatherSensorConfig[]; // default: []
   show_energy?: boolean; // default: true
   show_energy_distribution_card?: boolean; // default: true
@@ -362,7 +358,7 @@ export interface Simon42StrategyConfig {
   overview_max_columns?: 1 | 2 | 3 | 4; // default: 3
   overview_area_card_columns?: 4 | 6 | 'full'; // default: 'full'
   weather_start_weather_mode?: 'full' | 'compact_hourly'; // default: compact_hourly unless a custom order/layout is configured
-  weather_start_date_card?: 'button-card' | 'markdown'; // default: 'button-card'
+  weather_start_date_card?: 'date' | 'button-card' | 'markdown'; // default: 'date' (HA 2026.12+, else button-card)
   hidden_section_headings?: HeadingKey[]; // default: []
 
   // Favorites display
@@ -370,10 +366,6 @@ export interface Simon42StrategyConfig {
   favorites_hide_last_changed?: boolean; // default: false
   room_pins_show_state?: boolean; // default: false
   room_pins_hide_last_changed?: boolean; // default: false
-
-  // Legacy weather-start layout font sizes (kept for backwards-compatible YAML)
-  clock_size?: number;
-  date_size?: number;
 
   // Special entities
   alarm_entity?: string;
@@ -405,27 +397,6 @@ export interface Simon42StrategyConfig {
 
   // Custom badges (shown in header next to person chips)
   custom_badges?: CustomBadge[];
-
-  // Inline editor persistence for generated cards/sections
-  inline_editor?: InlineEditorConfig;
-}
-
-export interface InlineCardOverride {
-  yaml: string;
-  parsed_config?: LovelaceCardConfig | null;
-  source_hash?: string;
-  updated_at?: string;
-}
-
-export interface InlineViewEdits {
-  generated_card_overrides?: Record<string, InlineCardOverride>;
-  hidden_generated_cards?: string[];
-  section_order?: string[];
-}
-
-export interface InlineEditorConfig {
-  version: number;
-  views?: Record<string, InlineViewEdits>;
 }
 
 // -- Area Management --------------------------------------------------
@@ -620,50 +591,3 @@ export interface PersonData {
 // -- Summary Types (used by summary cards) ----------------------------
 
 export type SummaryType = 'lights' | 'covers' | 'security' | 'batteries' | 'climate' | 'windows';
-
-// -- Resolved Area (internal, enriched area for rendering) ------------
-
-export interface ResolvedArea {
-  area_id: string;
-  name: string;
-  icon: string | null;
-  floor_id: string | null;
-  floor_name: string | null;
-  floor_level: number | null;
-  entities: RoomEntities;
-  sensors: SensorEntities;
-  temperature_entity_id: string | null;
-  humidity_entity_id: string | null;
-}
-
-// -- Floor Group (areas grouped by floor) -----------------------------
-
-export interface FloorGroup {
-  floor_id: string | null;
-  floor_name: string;
-  floor_level: number | null;
-  floor_icon: string | null;
-  areas: ResolvedArea[];
-}
-
-// -- Strategy Generate Result -----------------------------------------
-
-export interface StrategyDashboardConfig {
-  title?: string;
-  views: StrategyViewConfig[];
-}
-
-export interface StrategyViewConfig {
-  title?: string;
-  path?: string;
-  icon?: string;
-  type?: string;
-  subview?: boolean;
-  max_columns?: number;
-  dense_section_placement?: boolean;
-  badges?: Record<string, any>[];
-  header?: Record<string, any>;
-  sections?: Record<string, any>[];
-  cards?: Record<string, any>[];
-  strategy?: { type: string; [key: string]: any };
-}

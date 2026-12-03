@@ -1,13 +1,7 @@
 // @vitest-environment happy-dom
 import { render } from 'lit';
 import { describe, expect, it, vi } from 'vitest';
-import type { CustomCard } from '../../types/strategy';
-import {
-  renderCustomCardsSection,
-  renderCustomContentPanel,
-  renderCustomSectionsSection,
-  type CustomContentPanelHost,
-} from './CustomContentPanel';
+import { renderCustomContentPanel, type CustomContentPanelHost } from './CustomContentPanel';
 import type { CustomViewsPanelHost } from './CustomViewsPanel';
 
 function makeHost(config: CustomContentPanelHost['_config'] = {}): CustomContentPanelHost {
@@ -29,25 +23,6 @@ function makeHost(config: CustomContentPanelHost['_config'] = {}): CustomContent
   return {
     _config: config,
     customViewsHost,
-    _sectionLabelKey: (key) => `sections.${key}`,
-    _getCustomCardEditorLabel: (card: CustomCard | undefined, fallback: string) =>
-      card?.editor_title || card?.title || fallback,
-    _customCardsHeadingChanged: vi.fn(),
-    _customCardsIconChanged: vi.fn(),
-    _openCardPickerForCustomCard: vi.fn(),
-    _removeCustomCard: vi.fn(),
-    _updateCustomCardField: vi.fn(),
-    _updateCustomCardYaml: vi.fn(),
-    _openCardEditorForCustomCard: vi.fn(),
-    _addCustomSection: vi.fn(),
-    _removeCustomSection: vi.fn(),
-    _updateCustomSectionYaml: vi.fn(),
-    _updateCustomSectionField: vi.fn(),
-    _removeCardFromSection: vi.fn(),
-    _updateSectionCardField: vi.fn(),
-    _updateSectionCardYaml: vi.fn(),
-    _openCardEditorForSectionCard: vi.fn(),
-    _openCardPickerForSection: vi.fn(),
     _addCustomBadge: vi.fn(),
     _removeCustomBadge: vi.fn(),
     _updateCustomBadgeYaml: vi.fn(),
@@ -78,22 +53,5 @@ describe('custom content panel', () => {
 
     badges[1].querySelector<HTMLButtonElement>('.btn-remove')!.click();
     expect(host._removeCustomBadge).toHaveBeenCalledWith(1);
-  });
-
-  it('forwards custom card and section edits to the host', () => {
-    const host = makeHost({
-      custom_cards: [{ editor_title: 'Mine', yaml: 'type: tile' }],
-      custom_sections: [{ title: 'S', cards: [{ title: 'Inner' }] }],
-    });
-    const cards = mount(renderCustomCardsSection(host));
-    expect(cards.querySelector('strong')?.textContent).toBe('Mine');
-    cards.querySelector<HTMLButtonElement>('.btn-remove')!.click();
-    expect(host._removeCustomCard).toHaveBeenCalledWith(0);
-
-    const sections = mount(renderCustomSectionsSection(host));
-    const inner = sections.querySelector<HTMLElement>('.custom-item .custom-item')!;
-    expect(inner.querySelector('strong')?.textContent).toBe('Inner');
-    inner.querySelector<HTMLButtonElement>('.btn-remove')!.click();
-    expect(host._removeCardFromSection).toHaveBeenCalledWith(0, 0);
   });
 });

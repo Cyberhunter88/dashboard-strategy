@@ -215,10 +215,6 @@ export const strategyEditorStyles = [
       cursor: not-allowed;
       opacity: 0.5;
     }
-    .form-row .alarm-select {
-      flex: 1;
-      max-width: 300px;
-    }
     .description {
       font-size: 12px;
       color: var(--secondary-text-color);
@@ -1297,28 +1293,6 @@ export const strategyEditorStyles = [
     .btn-secondary:hover {
       border-color: var(--primary-color);
     }
-    .advanced-toggle {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 14px 16px;
-      border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 12px);
-      background: var(--secondary-background-color);
-      color: var(--primary-text-color);
-      cursor: pointer;
-      font-size: 15px;
-      font-weight: 600;
-      text-align: left;
-    }
-    .advanced-toggle ha-icon:last-child {
-      margin-left: auto;
-      transition: transform 0.2s ease;
-    }
-    .advanced-toggle[aria-expanded='true'] ha-icon:last-child {
-      transform: rotate(180deg);
-    }
     /* -- Option panels (labelled selects, grouped options) ------------- */
     .form-row > .form-label {
       margin-right: 8px;
@@ -1346,11 +1320,6 @@ export const strategyEditorStyles = [
     .description + .option-group-title,
     .form-row + .option-group-title {
       margin-top: 14px;
-    }
-    .advanced-content {
-      margin-top: 16px;
-      padding-left: 12px;
-      border-left: 3px solid var(--divider-color);
     }
   `,
 ];

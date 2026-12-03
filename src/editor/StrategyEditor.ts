@@ -119,7 +119,6 @@ import {
   getCustomCardEditorLabel,
   getCustomCardRef,
   getCustomSectionRef,
-  getSectionLabelKey,
   getWeatherStartItemMeta,
   isWeatherStartItemDisabled,
   normalizeWeatherStartLayoutItems,
@@ -1452,45 +1451,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
 
   // -- Custom Cards -----------------------------------------------------
 
-  private _customCardsHeadingChanged(e: Event): void {
-    const value = (e.target as HTMLInputElement).value.trim();
-    const newConfig: Simon42StrategyConfig = { ...this._config };
-    if (value) {
-      newConfig.custom_cards_heading = value;
-    } else {
-      delete newConfig.custom_cards_heading;
-    }
-    this._config = newConfig;
-    this._fireConfigChanged(newConfig);
-  }
-
-  private _customCardsIconChanged(e: Event): void {
-    const value = (e.target as HTMLInputElement).value.trim();
-    const newConfig: Simon42StrategyConfig = { ...this._config };
-    if (value) {
-      newConfig.custom_cards_icon = value;
-    } else {
-      delete newConfig.custom_cards_icon;
-    }
-    this._config = newConfig;
-    this._fireConfigChanged(newConfig);
-  }
-
-  private _removeCustomCard(index: number): void {
-    const customCards: CustomCard[] = [...(this._config.custom_cards || [])];
-    customCards.splice(index, 1);
-
-    const newConfig: Simon42StrategyConfig = { ...this._config };
-    if (customCards.length === 0) {
-      delete newConfig.custom_cards;
-    } else {
-      newConfig.custom_cards = customCards;
-    }
-
-    this._config = newConfig;
-    this._fireConfigChanged(newConfig);
-  }
-
   private _updateCustomCardField(index: number, field: string, value: string): void {
     const customCards: CustomCard[] = [...(this._config.custom_cards || [])];
     if (!customCards[index]) return;
@@ -1513,27 +1473,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
 
   // -- Custom Sections (overview) ------------------------------------------
 
-  private _addCustomSection(): void {
-    const customSections: CustomSection[] = [...(this._config.custom_sections || [])];
-    customSections.push({ title: '', icon: '', cards: [] });
-    const newConfig: Simon42StrategyConfig = { ...this._config, custom_sections: customSections };
-    this._config = newConfig;
-    this._fireConfigChanged(newConfig);
-  }
-
-  private _removeCustomSection(sectionIndex: number): void {
-    const customSections: CustomSection[] = [...(this._config.custom_sections || [])];
-    customSections.splice(sectionIndex, 1);
-    const newConfig: Simon42StrategyConfig = { ...this._config };
-    if (customSections.length === 0) {
-      delete newConfig.custom_sections;
-    } else {
-      newConfig.custom_sections = customSections;
-    }
-    this._config = newConfig;
-    this._fireConfigChanged(newConfig);
-  }
-
   private _updateCustomSectionField(sectionIndex: number, field: string, value: string): void {
     const customSections: CustomSection[] = [...(this._config.custom_sections || [])];
     if (!customSections[sectionIndex]) return;
@@ -1541,22 +1480,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     const newConfig: Simon42StrategyConfig = { ...this._config, custom_sections: customSections };
     this._config = newConfig;
     this._fireConfigChanged(newConfig);
-  }
-
-  private _updateCustomSectionYaml(sectionIndex: number, yamlString: string): void {
-    withYaml(() => {
-      const customSections = [...(this._config.custom_sections || [])];
-      if (!customSections[sectionIndex]) return;
-      customSections[sectionIndex] = withParsedYaml(
-        customSections[sectionIndex],
-        yamlString,
-        localize('editor.custom_section_yaml_invalid')
-      );
-      this._applyYamlConfig(
-        { ...this._config, custom_sections: customSections },
-        customSections[sectionIndex]._yaml_error
-      );
-    });
   }
 
   private _removeCardFromSection(sectionIndex: number, cardIndex: number): void {
@@ -1996,17 +1919,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
 
   // -- Card Picker -------------------------------------------------------
 
-  private _openCardPickerForCustomCard = () => {
-    this._openCardPicker((config) => {
-      const yamlStr = requireYaml().dump(config).trim();
-      const customCards: CustomCard[] = [...(this._config.custom_cards || [])];
-      customCards.push({ editor_title: '', yaml: yamlStr, parsed_config: config });
-      const newConfig = { ...this._config, custom_cards: customCards };
-      this._config = newConfig;
-      this._fireConfigChanged(newConfig);
-    });
-  };
-
   private _openCardPickerForSection(sectionIndex: number): void {
     this._openCardPicker((config) => {
       const yamlStr = requireYaml().dump(config).trim();
@@ -2357,24 +2269,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
         return editor._config;
       },
       customViewsHost: this._customViewsHost,
-      _sectionLabelKey: getSectionLabelKey,
-      _getCustomCardEditorLabel: this._getCustomCardEditorLabel.bind(this),
-      _customCardsHeadingChanged: this._customCardsHeadingChanged.bind(this),
-      _customCardsIconChanged: this._customCardsIconChanged.bind(this),
-      _openCardPickerForCustomCard: () => editor._openCardPickerForCustomCard(),
-      _removeCustomCard: this._removeCustomCard.bind(this),
-      _updateCustomCardField: this._updateCustomCardField.bind(this),
-      _updateCustomCardYaml: this._updateCustomCardYaml.bind(this),
-      _openCardEditorForCustomCard: this._openCardEditorForCustomCard.bind(this),
-      _addCustomSection: this._addCustomSection.bind(this),
-      _removeCustomSection: this._removeCustomSection.bind(this),
-      _updateCustomSectionYaml: this._updateCustomSectionYaml.bind(this),
-      _updateCustomSectionField: this._updateCustomSectionField.bind(this),
-      _removeCardFromSection: this._removeCardFromSection.bind(this),
-      _updateSectionCardField: this._updateSectionCardField.bind(this),
-      _updateSectionCardYaml: this._updateSectionCardYaml.bind(this),
-      _openCardEditorForSectionCard: this._openCardEditorForSectionCard.bind(this),
-      _openCardPickerForSection: this._openCardPickerForSection.bind(this),
       _addCustomBadge: this._addCustomBadge.bind(this),
       _removeCustomBadge: this._removeCustomBadge.bind(this),
       _updateCustomBadgeYaml: this._updateCustomBadgeYaml.bind(this),

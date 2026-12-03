@@ -371,31 +371,6 @@ function buildActivitySection(
   };
 }
 
-/** Backwards-compatible test/helper entry point with an explicit entity list. */
-export function buildSecurityActivitySection(
-  hass: HomeAssistant,
-  entityIds: string[],
-  dashboardConfig: Simon42StrategyConfig
-): LovelaceSectionConfig | null {
-  if (dashboardConfig.show_security_activity !== true) return null;
-  if (!hass.config?.components?.includes('logbook')) return null;
-  const visibleIds = entityIds.filter((id) => !isExcludedFromSecurityLog(id));
-  if (visibleIds.length === 0) return null;
-  return {
-    type: 'grid',
-    cards: [
-      { type: 'heading', heading: localize('security.activity'), heading_style: 'title' },
-      {
-        type: 'logbook',
-        entities: visibleIds,
-        target: { entity_id: visibleIds },
-        hours_to_show: 24,
-        grid_options: { columns: 12 },
-      },
-    ],
-  };
-}
-
 /**
  * Activity log as view sidebar — exclusive to the area-grouped (HA-style)
  * layout: pinned to the right on wide screens, own tab on narrow ones
