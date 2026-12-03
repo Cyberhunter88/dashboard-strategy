@@ -394,7 +394,7 @@ async function checkEditor() {
   editor._updateWeatherStartItemYaml('browser-yaml', 'type: markdown\ncontent: Recovered');
   await settle(editor);
   assert(events.length === count + 1, 'YAML recovery failed');
-  editor._openCardPickerForCustomCard(); await settle(editor);
+  editor._openCardPickerForWeatherStartCard(); await settle(editor);
   assert(editor.shadowRoot.querySelector('.card-type-grid'), 'Card picker did not open');
   (editor.shadowRoot.querySelector('.card-type-btn') as HTMLButtonElement).click(); await settle(editor);
   const textarea = editor.shadowRoot.querySelector('.card-editor-yaml-area') as HTMLTextAreaElement;
