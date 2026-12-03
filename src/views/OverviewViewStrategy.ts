@@ -57,6 +57,7 @@ import { localize } from '../utils/localize';
 import { supportsCustomHeading, withCustomHeading } from '../utils/section-heading';
 import { timeStart, timeEnd, debugLog } from '../utils/debug';
 import { mergeConfiguredOrder } from '../utils/order-utils';
+import { haVersionAtLeast } from '../utils/ha-version';
 import { resolveAutomaticFeatures } from '../utils/feature-availability';
 import { attachCustomCardsToSection } from '../utils/custom-card-section-utils';
 import {
@@ -87,13 +88,22 @@ function createLargeTimeCard(compact = false): LovelaceCardConfig {
   };
 }
 
-function createLargeDateCard(config: Simon42StrategyConfig, compact = false): LovelaceCardConfig {
+function createLargeDateCard(hass: HomeAssistant, config: Simon42StrategyConfig, compact = false): LovelaceCardConfig {
   if (config.weather_start_date_card === 'markdown') {
     return {
       type: 'markdown',
       content: `${compact ? '####' : '#'} {{ now().strftime('%d.%m.%Y') }}`,
       text_only: true,
       grid_options: { columns: 'full', rows: 1 },
+    };
+  }
+  // Native date card with locale-aware presets; older versions fall back to button-card.
+  if (config.weather_start_date_card !== 'button-card' && haVersionAtLeast(hass, 2026, 12)) {
+    return {
+      type: 'date',
+      date_format: 'medium',
+      date_size: compact ? 'small' : 'medium',
+      grid_options: { columns: 'full', rows: compact ? 1 : 2 },
     };
   }
   // custom:button-card injects CSS into its own shadow DOM, bypassing DOMPurify.
@@ -352,7 +362,7 @@ function createWeatherStartSectionsFromItems(
             : null;
         break;
       case 'date':
-        section = { type: 'grid', cards: [createLargeDateCard(dashboardConfig, compactDefaultPresentation)] };
+        section = { type: 'grid', cards: [createLargeDateCard(hass, dashboardConfig, compactDefaultPresentation)] };
         break;
       case 'summaries':
         section = createWeatherStartSummariesSection(dashboardConfig, item.summary_size || 'mini');
@@ -457,9 +467,7 @@ function createWeatherStartSectionsFromItems(
             ? createWeatherSection(
                 weatherEntity,
                 dashboardConfig.show_weather !== false,
-                false,
                 dashboardConfig.weather_sensors || [],
-                'none',
                 (dashboardConfig.hidden_section_headings || []).includes('weather'),
                 dashboardConfig.pollen_entities || []
               )
@@ -620,7 +628,7 @@ function createWeatherStartSections(
       'date',
       {
         type: 'grid',
-        cards: [createLargeDateCard(dashboardConfig, compactDefaultPresentation)],
+        cards: [createLargeDateCard(hass, dashboardConfig, compactDefaultPresentation)],
       },
       blocksConfig
     )
@@ -981,9 +989,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
           ? createWeatherSection(
               weatherEntity ?? null,
               dashboardConfig.show_weather !== false,
-              false,
               dashboardConfig.weather_sensors || [],
-              'none',
               hiddenHeadings.has('weather'),
               dashboardConfig.pollen_entities || []
             )

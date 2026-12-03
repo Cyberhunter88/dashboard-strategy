@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.46.0`. Unit tests live beside source modules;
+Current development version: `1.47.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -97,7 +97,7 @@ Important behavior:
 - `camera_renderer: webrtc` requires the external `custom:webrtc-camera` card. `camera_webrtc_streams` is keyed by camera entity id and can contain a URL or card options. Keep the native renderer as the dependency-free default.
 - Adaptive native tile features are centralized in `src/utils/tile-card-utils.ts` and must only expose features supported by each entity.
   Features newer than the `hacs.json` minimum must be gated with `haVersionAtLeast()` from `src/utils/ha-version.ts`
-  (timer actions: 2026.10; alert badge, hue strip and target temperature style: 2026.11). Multi-feature controls
+  (timer actions: 2026.10; alert badge, hue strip and target temperature style: 2026.11; native date card: 2026.12). Multi-feature controls
   stack below the tile and stay behind the opt-in `extended_tile_controls`.
 - Home Assistant 2026.11 no longer ships `ha-textfield`. Editor free-text fields use `renderTextInput()` from
   `src/editor/text-input.ts`, which renders `ha-input` and falls back to `ha-textfield` on older versions. Do not use

@@ -185,8 +185,6 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `group_batteries_by_areas` | boolean | `false` | Batterien innerhalb jeder Statusgruppe nach Bereichen gliedern |
 | `unavailable_batteries_bucket` | `'critical' \| 'good'` | `'good'` | Nicht auswertbare Batterien als kritisch oder gut einsortieren |
 | `show_weather` | boolean | `true` | Wetter-Karte |
-| `show_weather_forecast_card` | boolean | `true` | Veralteter Kompatibilitätswert; wird auf der einheitlichen Wetter-Startseite nicht mehr ausgewertet |
-| `weather_presentation` | `"forecast_daily"` \| `"forecast_hourly"` \| `"forecast_twice_daily"` \| `"tile"` \| `"none"` | `"forecast_daily"` | Veraltete Darstellung der früheren Wetter-Section |
 | `weather_sensors` | object[] | `[]` | Zusätzliche Sensorzeile über der Wetter-Section (`entity`, optional `icon`, `unit`, `round`) |
 | `show_energy` | boolean | `true` | Energie-Dashboard |
 | `show_energy_distribution_card` | boolean | `true` | Energieverteilungs-Karte in der Energy-Section |
@@ -202,7 +200,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `overview_max_columns` | 1 \| 2 \| 3 \| 4 | `3` | Maximale Spaltenzahl der Startseite |
 | `overview_area_card_columns` | 4 \| 6 \| `"full"` | `"full"` | Breite generierter Bereichskarten |
 | `weather_start_weather_mode` | `"full"` \| `"compact_hourly"` | `"compact_hourly"` bei Standardlayout, sonst `"full"` | Vollständiges Wetter oder kompakte 6-Stunden-Tile |
-| `weather_start_date_card` | `"button-card"` \| `"markdown"` | `"button-card"` | Datumskarte mit optionalem nativem Fallback |
+| `weather_start_date_card` | `"date"` \| `"button-card"` \| `"markdown"` | `"date"` | Native Datumskarte ab Home Assistant 2026.12; ältere Versionen verwenden bei `"date"` weiterhin `custom:button-card` |
 | `show_plants_section` | boolean | `false` | Pflanzen-Section auf der Übersicht |
 | `show_agenda_section` | boolean | `false` | Agenda-Section auf der Übersicht |
 | `agenda_calendar_entities` | string[] | Auto | Kalender-Entitäten für die Agenda-Section |

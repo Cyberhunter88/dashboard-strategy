@@ -36,7 +36,7 @@ export function renderCustomViewsPanel(host: CustomViewsPanelHost, nested = fals
       <div class=${nested ? 'subsection-title' : 'section-title'} style="display: flex; align-items: center; gap: 8px;">
         ${localize('editor.section_custom_views')}
         <a
-          href="https://github.com/Cyberhunter88/dashboard-strategy/blob/main/assets/Custom-View-hinzufugen.gif"
+          href="https://github.com/Cyberhunter88/dashboard-strategy/blob/main/assets/Custom-View-hinzufugen.webp"
           target="_blank"
           rel="noopener"
           style="color: var(--primary-color); text-decoration: none; font-size: 18px;"
