@@ -71,6 +71,27 @@ it('reuses the pooled light tile for unrelated state updates and removes it when
   card.remove();
 });
 
+it('nests members of integration groups that expose group_entities', async () => {
+  const hass = makeHass({
+    entities: [
+      { entity_id: 'light.z2m_group', state: 'on', attributes: { group_entities: ['light.bulb'] } },
+      { entity_id: 'light.bulb', state: 'on' },
+    ],
+  });
+  Registry.initialize(hass, strategyConfig);
+  const card = mount(
+    'dashboard-strategy-lights-group-card',
+    { group_type: 'all', config: strategyConfig, nested_groups: true, entities: ['light.z2m_group', 'light.bulb'] },
+    hass
+  );
+  await settle(card);
+  const tiles = [...(card.shadowRoot?.querySelectorAll('hui-tile-card') ?? [])] as FakeNativeCard[];
+  expect(tiles.map((tile) => tile.config?.entity)).toEqual(['light.z2m_group', 'light.bulb']);
+  expect(tiles[1].closest('.group-children')).toBeTruthy();
+  expect(tiles[0].closest('.group-children')).toBeNull();
+  card.remove();
+});
+
 it('renders closed covers into a pooled tile that survives unrelated updates', async () => {
   const hass = makeHass({
     entities: [

@@ -7,6 +7,7 @@ import type { Simon42DashboardStrategyEditor } from '../StrategyEditor';
 import { parseEditorYamlConfig, withYaml } from '../editor-yaml';
 import { formatEntityDisplayName } from '../../utils/name-utils';
 import { formatCameraStreamLines, setAreaCameraStreams } from '../area-options-config';
+import { resolveAreaOrder } from '../area-order';
 type PanelHost = ReturnType<Simon42DashboardStrategyEditor['createRoomOptionsHost']>;
 
 interface DomainGroup {
@@ -26,16 +27,9 @@ export function renderAreaItems(
     return html`<div class="empty-state">${localize('editor.no_areas')}</div>`;
   }
 
-  // Sort areas by configured order
-  const areaOrderMap = new Map(areaOrder.map((areaId, index) => [areaId, index]));
-  const originalIndexMap = new Map(allAreas.map((area, index) => [area.area_id, index]));
-  const sortedAreas = [...allAreas].sort((a, b) => {
-    const orderA = areaOrderMap.get(a.area_id);
-    const orderB = areaOrderMap.get(b.area_id);
-    const effectiveA = orderA !== undefined ? orderA : 9999 + (originalIndexMap.get(a.area_id) ?? 0);
-    const effectiveB = orderB !== undefined ? orderB : 9999 + (originalIndexMap.get(b.area_id) ?? 0);
-    return effectiveA - effectiveB;
-  });
+  // Same order the drag & drop handler works on (see resolveAreaOrder)
+  const position = new Map(resolveAreaOrder(allAreas, areaOrder).map((areaId, index) => [areaId, index]));
+  const sortedAreas = [...allAreas].sort((a, b) => (position.get(a.area_id) ?? 0) - (position.get(b.area_id) ?? 0));
 
   return sortedAreas.map((area) => {
     const isHidden = hiddenAreas.includes(area.area_id);

@@ -323,6 +323,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
       pm10: [],
       co2: [],
       voc: [],
+      radon: [],
       motion: [],
       occupancy: [],
       illuminance: [],
@@ -330,6 +331,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
       battery: [],
       window: [],
       door: [],
+      garage_door: [],
       smoke: [],
       gas: [],
     };
@@ -410,7 +412,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
 
     const candidates: BadgeCandidate[] = [];
 
-    // Auto-detected sensors (first match per type, except window/door which show all)
+    // Auto-detected sensors (first match per type, except window/door/garage door which show all)
     // Colors from shared BADGE_COLOR_MAP, show_name from shared isDefaultShowName()
     // Smoke and gas detectors use the native alert badge (HA 2026.11+), which
     // lights up and pulses while the detector reports "on".
@@ -435,6 +437,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
       [sensorEntities.pm10, 'pm10'],
       [sensorEntities.co2, 'carbon_dioxide'],
       [sensorEntities.voc, 'volatile_organic_compounds'],
+      [sensorEntities.radon, 'radon'],
       [sensorEntities.illuminance, 'illuminance'],
       [sensorEntities.battery, 'battery'],
       [sensorEntities.motion, 'motion', true],
@@ -459,6 +462,9 @@ class Simon42ViewRoomStrategy extends HTMLElement {
     }
     if (dashboardConfig.show_door_contacts_in_rooms === true) {
       for (const id of sensorEntities.door) addCandidate(id, 'door', 'door');
+    }
+    if (dashboardConfig.show_garage_door_contacts_in_rooms === true) {
+      for (const id of sensorEntities.garage_door) addCandidate(id, 'garage_door', 'garage_door');
     }
 
     const badges = buildRoomBadges(

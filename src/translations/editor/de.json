@@ -203,6 +203,8 @@
     "show_window_contacts_in_rooms_desc": "Zeigt Fensterkontakte als Badges in den jeweiligen Raum-Ansichten an.",
     "show_door_contacts_in_rooms": "Türkontakte in Raum-Ansichten anzeigen",
     "show_door_contacts_in_rooms_desc": "Zeigt Türkontakte als Badges in den jeweiligen Raum-Ansichten an.",
+    "show_garage_door_contacts_in_rooms": "Garagentor-Kontakte in Raum-Ansichten anzeigen",
+    "show_garage_door_contacts_in_rooms_desc": "Zeigt Garagentor-Kontakte als Badges in den jeweiligen Raum-Ansichten an.",
     "extended_tile_controls": "Erweiterte Kachel-Steuerung",
     "extended_tile_controls_desc": "Farblichter erhalten zusätzlich einen Farbton-Regler, Thermostate +/- Tasten für die Solltemperatur (Lichter-, Klima- und Raum-Ansichten, ab Home Assistant 2026.11). Die Bedienelemente erscheinen unter der Kachel.",
     "use_default_area_sort": "Home Assistant Sortierung verwenden",

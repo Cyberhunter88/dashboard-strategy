@@ -338,6 +338,12 @@ export const OPTION_METADATA = {
     labelKey: 'editor.show_door_contacts_in_rooms',
     values: [true, false],
   },
+  show_garage_door_contacts_in_rooms: {
+    kind: 'boolean',
+    defaultValue: false,
+    labelKey: 'editor.show_garage_door_contacts_in_rooms',
+    values: [true, false],
+  },
   use_default_area_sort: {
     kind: 'boolean',
     defaultValue: false,

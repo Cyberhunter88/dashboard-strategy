@@ -309,6 +309,7 @@ export interface Simon42StrategyConfig {
   show_cameras_in_rooms?: boolean; // default: true
   show_window_contacts_in_rooms?: boolean; // default: false
   show_door_contacts_in_rooms?: boolean; // default: false
+  show_garage_door_contacts_in_rooms?: boolean; // default: false; binary_sensor device_class garage_door
   show_switches_on_areas?: boolean; // default: false
   area_display_type?: AreaDisplayType; // default: compact
   show_alerts_on_areas?: boolean; // default: false
@@ -568,6 +569,7 @@ export interface SensorEntities {
   pm10: string[];
   co2: string[];
   voc: string[];
+  radon: string[];
   motion: string[];
   occupancy: string[];
   illuminance: string[];
@@ -575,6 +577,7 @@ export interface SensorEntities {
   battery: string[];
   window: string[];
   door: string[];
+  garage_door: string[];
   smoke: string[];
   gas: string[];
 }

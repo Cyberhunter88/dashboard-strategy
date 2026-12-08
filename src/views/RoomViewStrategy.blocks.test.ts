@@ -310,3 +310,35 @@ describe('room go2rtc camera streams', () => {
     expect(webrtcCards(view)).toEqual([]);
   });
 });
+
+describe('room garage door and radon badges', () => {
+  const garage = { area_id: 'garage', name: 'Garage' };
+  const garageHass = makeHass({
+    areas: [garage],
+    entities: [
+      { entity_id: 'binary_sensor.garage_gate', area_id: 'garage', attributes: { device_class: 'garage_door' } },
+      {
+        entity_id: 'sensor.garage_radon',
+        area_id: 'garage',
+        state: '42',
+        attributes: { unit_of_measurement: 'Bq/m³' },
+      },
+    ],
+  });
+  const badgeIds = (view: LovelaceViewConfig) => (view.badges ?? []).map((b) => (typeof b === 'string' ? b : b.entity));
+
+  it('shows radon always and garage door contacts only when opted in', async () => {
+    Registry.initialize(garageHass, {});
+    expect(badgeIds(await generate({ area: garage, dashboardConfig: {} }, garageHass))).toEqual([
+      'sensor.garage_radon',
+    ]);
+
+    const dashboardConfig = { show_garage_door_contacts_in_rooms: true };
+    Registry.resetForTesting();
+    Registry.initialize(garageHass, dashboardConfig);
+    expect(badgeIds(await generate({ area: garage, dashboardConfig }, garageHass))).toEqual([
+      'sensor.garage_radon',
+      'binary_sensor.garage_gate',
+    ]);
+  });
+});

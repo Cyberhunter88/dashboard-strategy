@@ -251,7 +251,7 @@ Die Hauptseite des Dashboards zeigt eine Übersicht mit folgenden Bereichen:
 
 **Helfer & Steuerung in Räumen** — `show_helpers_section_in_rooms: true` zeigt dem Bereich zugeordnete Helfer (`input_boolean`, `input_number`, `input_select`, `input_button`, `input_datetime`, `input_text`, `timer`, `counter`) und bedienbare `select`-, `number`-, `button`-, `siren`- und `remote`-Entitäten in einem eigenen Raum-Abschnitt. Konfigurations- und Diagnose-Entitäten bleiben ausgeschlossen. Standardmäßig aus.
 
-**Melder & Sensoren in Räumen** — `show_sensors_section_in_rooms: true` zeigt Bewegungs-, Präsenz-, Wasser-, Rauch-, Gas-, CO-, Vibrations-, Sabotage- und Problem-Binärsensoren als Kacheln mit letzter Änderung. Die Raum-Badges bleiben unverändert; Tür- und Fensterkontakte bleiben bei `show_window_contacts_in_rooms`/`show_door_contacts_in_rooms`. Standardmäßig aus.
+**Melder & Sensoren in Räumen** — `show_sensors_section_in_rooms: true` zeigt Bewegungs-, Präsenz-, Wasser-, Rauch-, Gas-, CO-, Vibrations-, Sabotage- und Problem-Binärsensoren als Kacheln mit letzter Änderung. Die Raum-Badges bleiben unverändert; Tür-, Fenster- und Garagentorkontakte bleiben bei `show_window_contacts_in_rooms`/`show_door_contacts_in_rooms`/`show_garage_door_contacts_in_rooms`. Standardmäßig aus.
 
 **Aktive Timer** — `show_timers_section: true` ergänzt die Übersicht um einen Abschnitt mit allen laufenden oder pausierten Timern. Er blendet sich live aus, sobald kein Timer läuft, und lässt sich wie die anderen Abschnitte frei platzieren. Ab Home Assistant 2026.10 tragen Timer-Kacheln (auch im Helfer-Block der Räume) native Start-, Pause- und Abbrechen-Tasten.
 
@@ -281,7 +281,7 @@ strategy:
 
 **Automationen & Skripte** — Optional können dem Bereich zugeordnete Automationen und Skripte in den Raum-Views angezeigt werden. Beide Optionen sind separat aktivierbar und standardmäßig aus.
 
-**Fenster- & Türkontakte** — Optional können Fensterkontakte und Türkontakte als Badges in den Raum-Views angezeigt werden. Zwei getrennte Toggles im Editor, standardmäßig aus. Absolute Luftfeuchtigkeit (z.B. von der Thermal Comfort Integration, `g/m³`) wird automatisch als Badge erkannt.
+**Fenster-, Tür- & Garagentorkontakte** — Optional können Fensterkontakte, Türkontakte und Garagentorkontakte (`device_class: garage_door`) als Badges in den Raum-Views angezeigt werden (`show_window_contacts_in_rooms`, `show_door_contacts_in_rooms`, `show_garage_door_contacts_in_rooms`). Drei getrennte Toggles im Editor, standardmäßig aus. Absolute Luftfeuchtigkeit (z.B. von der Thermal Comfort Integration, `g/m³`) und Radon (`device_class: radon` oder die Einheit `Bq/m³`/`pCi/L`) werden automatisch als Badge erkannt.
 
 **Badge-Auswahl** — Ohne manuelle Auswahl erscheint höchstens ein automatisch erkanntes Badge pro Sensortyp. Bewegungs- und Präsenzmelder erscheinen dagegen einmal pro Gerät: Ein Flur mit Meldern im EG und OG zeigt beide, die Bewegungs-/Personen-/Tier-Sensoren einer Kamera bleiben ein einzelnes Badge. Sobald ein Typ im Editor kuratiert wurde, werden alle weiterhin ausgewählten Sensoren dieses Typs angezeigt. Das Ausblenden in der Badge-Gruppe wirkt nur auf Raumbadges und versteckt die Entität nicht in anderen Dashboard-Bereichen. Leistungs-, Energie-, Wasser- und Gassensoren gehören konsistent in den Energieblock.
 

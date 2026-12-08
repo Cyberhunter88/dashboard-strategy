@@ -111,6 +111,7 @@ import { moveVisibleStack, presentStackKeys, renderRoomStackOrderPanel } from '.
 import { renderRoomVisibilityPanel, renderUserVisibilityPanel } from './panels/VisibilityPanels';
 import { type WeatherStartFloorOption } from './panels/WeatherStartPanel';
 import { createDragSortHandlers, moveKey } from './drag-sort';
+import { resolveAreaOrder } from './area-order';
 import {
   buildLegacyWeatherStartLayoutItems,
   computeWeatherStartAreaOptions,
@@ -1795,9 +1796,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
 
   private _getAreaOrder(): string[] {
     if (!this._hass) return [];
-    const configOrder = this._getNormalizedAreasDisplay()?.order;
-    if (configOrder && configOrder.length > 0) return [...configOrder];
-    return Object.keys(this._hass.areas || {});
+    return resolveAreaOrder(Object.values(this._hass.areas || {}), this._getNormalizedAreasDisplay()?.order ?? []);
   }
 
   private _updateAreaOrder(newOrder: string[]): void {
