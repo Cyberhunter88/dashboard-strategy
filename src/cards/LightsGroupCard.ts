@@ -59,6 +59,14 @@ interface LightHierarchyNode {
   childIds: string[];
 }
 
+/**
+ * Members of a light group: HA light groups list them in `entity_id`,
+ * integration groups such as Zigbee2MQTT groups in `group_entities`.
+ */
+function getGroupMembers(attributes: Record<string, unknown> | undefined): unknown {
+  return attributes?.entity_id ?? attributes?.group_entities;
+}
+
 class Simon42LightsGroupCard extends LitElement {
   private _unsubscribeLanguage?: () => void;
 
@@ -304,7 +312,7 @@ class Simon42LightsGroupCard extends LitElement {
         this._getDisplayName(entityId),
         attrs?.supported_features,
         attrs?.supported_color_modes,
-        this._config.nested_groups === true ? attrs?.entity_id : null,
+        this._config.nested_groups === true ? getGroupMembers(attrs) : null,
       ];
     });
   }
@@ -342,8 +350,7 @@ class Simon42LightsGroupCard extends LitElement {
   }
 
   private _getGroupChildIds(entityId: string, candidateSet: Set<string>): string[] {
-    const entityState = this._getState(entityId);
-    const members = entityState?.attributes?.entity_id;
+    const members = getGroupMembers(this._getState(entityId)?.attributes);
     if (!Array.isArray(members)) return [];
 
     const childIds = members.filter(

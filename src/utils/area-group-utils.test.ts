@@ -24,4 +24,21 @@ describe('groupEntityIdsByAreas', () => {
       { areaId: null, areaName: 'No area', entityIds: ['b'] },
     ]);
   });
+
+  it('keeps entities of areas hidden from the overview', () => {
+    const hass = makeHass({
+      areas: [
+        { area_id: 'kitchen', name: 'Kitchen' },
+        { area_id: 'cellar', name: 'Cellar' },
+      ],
+    });
+    const groups = groupEntityIdsByAreas(
+      hass,
+      { areas_display: { hidden: ['cellar'], order: ['kitchen', 'cellar'] } },
+      ['a', 'b'],
+      (id) => (id === 'a' ? 'cellar' : 'kitchen'),
+      'No area'
+    );
+    expect(groups.map((group) => group.areaId)).toEqual(['kitchen', 'cellar']);
+  });
 });

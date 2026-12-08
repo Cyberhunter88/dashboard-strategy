@@ -6,6 +6,7 @@ import {
   classifyBadgeSensor,
   getAreaPrimarySensorIssue,
   isCriticalBatteryBadge,
+  isDefaultShowName,
   isEnergyBlockSensor,
   resolveAreaPrimarySensor,
   selectBadgeEntitiesOfType,
@@ -73,6 +74,18 @@ describe('badge regressions', () => {
     expect(classifyBadgeSensor('binary_sensor', 'presence', undefined, 'binary_sensor.p')).toBe('occupancy');
     expect(classifyBadgeSensor('binary_sensor', 'moisture', undefined, 'binary_sensor.leak')).toBeNull();
     expect(classifyBadgeSensor('light', undefined, undefined, 'light.lux')).toBeNull();
+  });
+
+  it('detects radon by device_class or its full unit only', () => {
+    expect(classifyBadgeSensor('sensor', 'radon', 'Bq/m³', 'sensor.radon')).toBe('radon');
+    expect(classifyBadgeSensor('sensor', undefined, 'Bq/m³', 'sensor.air_q_radon')).toBe('radon');
+    expect(classifyBadgeSensor('sensor', undefined, 'pCi/L', 'sensor.radon_eye')).toBe('radon');
+    expect(classifyBadgeSensor('sensor', undefined, 'm³', 'sensor.meter')).toBeNull();
+  });
+
+  it('classifies garage door contacts into their own bucket', () => {
+    expect(classifyBadgeSensor('binary_sensor', 'garage_door', undefined, 'binary_sensor.garage')).toBe('garage_door');
+    expect(isDefaultShowName('garage_door')).toBe(true);
   });
 
   it('uses the configured critical battery threshold', () => {

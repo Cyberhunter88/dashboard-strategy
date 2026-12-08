@@ -85,6 +85,7 @@ export const OPTION_PANELS: Readonly<Record<keyof typeof OPTION_METADATA, Editor
   hide_grouped_climate_members: 'areaOptions',
   show_window_contacts_in_rooms: 'areaOptions',
   show_door_contacts_in_rooms: 'areaOptions',
+  show_garage_door_contacts_in_rooms: 'areaOptions',
   use_default_area_sort: 'areaOptions',
   show_cctv_view: 'views',
   show_maintenance_view: 'views',

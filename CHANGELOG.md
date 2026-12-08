@@ -4,6 +4,16 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.48.0
+
+Ported from upstream [simon42-dashboard-strategy v1.5.0](https://github.com/TheRealSimon42/simon42-dashboard-strategy/releases/tag/v1.5.0).
+
+- New opt-in `show_garage_door_contacts_in_rooms`: garage door contacts (`binary_sensor` with `device_class: garage_door`) show as room badges, like the window and door contact toggles (upstream #506).
+- Radon sensors become automatic room air-quality badges: `device_class: radon`, or the units `Bq/m³`/`pCi/L` for integrations without a device class; gas meters in `m³` never match (upstream #521).
+- Fix: the lights, covers and battery views grouped by area dropped entities of areas hidden from the overview, while the summaries still counted them. Hidden areas now keep their group, without a room link (upstream #507).
+- Fix: in the editor, areas created after the area order was saved could not be moved, and without a saved order the first drag used the registry order instead of the displayed alphabetical one (upstream #558).
+- Fix: with `nested_groups`, members of integration light groups that expose `group_entities` (e.g. Zigbee2MQTT groups) are nested under their group (upstream #547).
+
 ## 1.47.0
 
 - The overview date uses the native `date` card on Home Assistant 2026.12+ instead of requiring `custom:button-card`. `weather_start_date_card` accepts `date` (new default), `button-card` and `markdown`; older versions keep button-card as the fallback for `date`.

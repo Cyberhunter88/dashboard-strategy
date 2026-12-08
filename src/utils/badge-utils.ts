@@ -27,6 +27,8 @@ export const BADGE_COLOR_MAP: Record<string, string> = {
   moisture: 'blue',
   window: 'teal',
   door: 'teal',
+  garage_door: 'teal',
+  radon: 'brown',
   smoke: 'red',
   gas: 'red',
   wind_speed: 'blue',
@@ -46,6 +48,7 @@ function getColorForEntity(entityId: string, hass: HomeAssistant): string {
   const unit = state.attributes?.unit_of_measurement as string | undefined;
   if (unit === 'lx') return 'amber';
   if (unit === 'g/m³') return 'blue';
+  if (isRadonSensor(undefined, unit)) return BADGE_COLOR_MAP.radon;
   return 'grey';
 }
 
@@ -56,6 +59,21 @@ export function isEnergyBlockSensor(domain: string, deviceClass: string | undefi
   return domain === 'sensor' && !!deviceClass && ROOM_ENERGY_SENSOR_CLASS_SET.has(deviceClass);
 }
 
+// -- Radon detection --------------------------------------------------
+
+/** Units Home Assistant accepts for the radon device class. */
+const RADON_UNITS = new Set<string>(['Bq/m³', 'pCi/L']);
+
+/**
+ * Whether a sensor measures radon: the `radon` device_class or one of its
+ * units. Several integrations still report radon without a device_class, so
+ * the unit is a fallback; only the full unit matches, so gas meters in `m³`
+ * never qualify.
+ */
+export function isRadonSensor(deviceClass: string | undefined, unit: string | undefined): boolean {
+  return deviceClass === 'radon' || (unit !== undefined && RADON_UNITS.has(unit));
+}
+
 // -- Badge candidate detection ----------------------------------------
 
 /** Automatic room badge buckets, in the order the room header renders them. */
@@ -64,6 +82,7 @@ export type BadgeSensorType =
   | 'pm10'
   | 'co2'
   | 'voc'
+  | 'radon'
   | 'illuminance'
   | 'battery'
   | 'motion'
@@ -72,7 +91,8 @@ export type BadgeSensorType =
   | 'smoke'
   | 'gas'
   | 'window'
-  | 'door';
+  | 'door'
+  | 'garage_door';
 
 /** Whether the object id contains `token` as a whole underscore-delimited word. */
 function hasNameToken(entityId: string, token: string): boolean {
@@ -106,6 +126,7 @@ export function classifyBadgeSensor(
     if (deviceClass === 'pm10') return 'pm10';
     if (deviceClass === 'carbon_dioxide') return 'co2';
     if (deviceClass === 'volatile_organic_compounds') return 'voc';
+    if (isRadonSensor(deviceClass, unit)) return 'radon';
     if (deviceClass === 'illuminance') return 'illuminance';
     if (unit === 'g/m³') return 'absolute_humidity';
     if (unit === 'lx') return 'illuminance';
@@ -123,6 +144,7 @@ export function classifyBadgeSensor(
       case 'motion':
       case 'window':
       case 'door':
+      case 'garage_door':
       case 'smoke':
       case 'gas':
         return deviceClass;
@@ -329,7 +351,7 @@ export function applyBadgeGroupOptions(
 
 /** Whether a badge with this device_class shows its entity name by default */
 export function isDefaultShowName(deviceClass: string | undefined): boolean {
-  return deviceClass === 'window' || deviceClass === 'door';
+  return deviceClass === 'window' || deviceClass === 'door' || deviceClass === 'garage_door';
 }
 
 // -- Show name resolution ---------------------------------------------

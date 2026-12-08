@@ -1,10 +1,11 @@
 # Project status
 
-Updated: 2026-12-03
+Updated: 2026-12-08
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.47.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.48.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.48.0 (branch `codex/upstream-1.5.0`) ports upstream v1.5.0: opt-in garage door contact room badges (`show_garage_door_contacts_in_rooms`), radon air-quality badges, hidden areas kept in the area-grouped lights/covers/battery views, movable areas created after the order was saved, and nesting of `group_entities` light groups. Upstream's chunk path fix is already covered by 1.45.0; its asynchronous user-name lookup (#564) was not ported because `formatEntityDisplayName()` plus device-prefix stripping already covers the visible cases and it should first be checked live. Validation in Home Assistant is still pending.
 - Version 1.47.0 (branch `codex/lean-ha-2026-12`) adopts the native date card of Home Assistant 2026.12 (button-card is only the fallback on older versions) and removes unreachable editor code, legacy weather presentation code, unused types, styles and translation keys. The components removed in 2026.12 (`ha-list*`) are not used by this project. Validation in Home Assistant is still pending.
 - Version 1.46.0 (branch `codex/room-camera-streams`) adds `areas_options.<area>.camera_streams`: go2rtc streams without a camera entity render as `custom:webrtc-camera` cards in the room camera block, with an editor field per room. Security/CCTV views remain entity-based. Validation in Home Assistant is still pending.
 - Version 1.45.0 (branch `codex/ha-2026-11-compat`) adapts the strategy to Home Assistant 2026.11: editor text fields use `ha-input` (2026.11 no longer ships `ha-textfield`, so they were invisible), the dashboard picker registration uses the bare type name (it produced `custom:custom:dashboard-strategy`), the editor font follows `--ha-font-*`, and display names use `hass.formatEntityName`. New: the section strategy `custom:dashboard-strategy-room`, timer tile actions (2026.10+), alert badges for smoke/gas detectors (2026.11+), the opt-in `extended_tile_controls`, and a Marketplace ZIP release asset for 2026.12+. The live instance runs 2026.11.3 and loads the resource from `/local/community/dashboard-strategy/`. Validation in Home Assistant is still pending, especially the editor text fields, the dashboard picker entry and the room section in the section dialog.

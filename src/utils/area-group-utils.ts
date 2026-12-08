@@ -29,9 +29,12 @@ export function groupEntityIdsByAreas(
       group.push(entityId);
     } else noArea.push(entityId);
   }
+  // Areas in the dashboard order, without applying the hidden list: hiding an
+  // area card on the overview must not drop its entities from the grouped
+  // lights/covers/batteries views while their summaries still count them.
   const groups: EntityAreaGroup[] = getVisibleAreasFromHass(
     hass,
-    config.areas_display,
+    { ...config.areas_display, hidden: [] },
     config.use_default_area_sort
   ).flatMap((area) => {
     const ids = byArea.get(area.area_id) || [];
