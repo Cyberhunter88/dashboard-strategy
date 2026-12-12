@@ -18,6 +18,7 @@ import {
 import { getBatteryStatus } from '../utils/battery-utils';
 import { countOpenCoverEntities } from '../utils/cover-state-utils';
 import { countActiveClimateEntities } from '../utils/summary-view-utils';
+import { getReportedClimateActivity } from '../utils/climate-state-utils';
 
 interface SummaryCardConfig {
   summary_type: SummaryType;
@@ -351,6 +352,17 @@ class Simon42SummaryCard extends LitElement {
     timeEnd(`summary-getRelevant-${type}`);
   }
 
+  /** Thermostats that report active heating; devices without `hvac_action` never count. */
+  private _countHeating(): number {
+    const hass = this.hass;
+    if (!hass || !this._relevantEntityIds) return 0;
+    let count = 0;
+    for (const id of this._relevantEntityIds) {
+      if (getReportedClimateActivity(hass.states[id]) === 'heating') count++;
+    }
+    return count;
+  }
+
   private _calculateCount(): number {
     if (!this.hass) return 0;
 
@@ -443,7 +455,16 @@ class Simon42SummaryCard extends LitElement {
           color: hasItems ? 'red' : 'grey',
           path: 'batteries',
         };
-      case 'climate':
+      case 'climate': {
+        const heating = this._countHeating();
+        if (heating > 0) {
+          return {
+            icon: 'mdi:fire',
+            name: `${heating} ${localize(heating === 1 ? 'summary.climate_heating_one' : 'summary.climate_heating_many')}`,
+            color: 'orange',
+            path: 'climate',
+          };
+        }
         return {
           icon: 'mdi:thermostat',
           name: hasItems
@@ -452,6 +473,7 @@ class Simon42SummaryCard extends LitElement {
           color: hasItems ? 'orange' : 'grey',
           path: 'climate',
         };
+      }
       case 'windows':
         return {
           icon: hasItems ? 'mdi:window-open-variant' : 'mdi:window-closed-variant',

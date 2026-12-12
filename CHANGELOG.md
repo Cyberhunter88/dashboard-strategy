@@ -4,6 +4,15 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.49.0
+
+- Climate tiles show when a thermostat is really heating: while `hvac_action` reports heating the tile glows orange, blue while cooling, and the icon turns grey when idle. Home Assistant colors the tile by mode, so heat mode looked the same with a closed valve. Works with Better Thermostat and every integration that reports `hvac_action`; other devices keep the native tile. Applies to room views, the climate view and favorites. On by default, `show_climate_activity: false` restores the plain tile.
+- The climate summary shows a flame and the number of thermostats that are heating.
+- Fix: the climate view grouped thermostats (heating, cooling, idle, off) only when the dashboard was generated, so groups and counters went stale. The new `dashboard-strategy-climate-group-card` regroups live.
+- Fix: the security view's category layout had the same problem: a window opened later stayed under "closed". Groups now follow the live state through native visibility conditions, and entities in other states (`unavailable`, `opening`, `jammed`) no longer disappear.
+- The lock/close buttons in the security headings now target every entity of the category instead of the ones that were open when the dashboard was generated.
+- Checked against Home Assistant 2026.12.2: none of the frontend components removed in 2026.11 and 2026.12 are required.
+
 ## 1.48.0
 
 Ported from upstream [simon42-dashboard-strategy v1.5.0](https://github.com/TheRealSimon42/simon42-dashboard-strategy/releases/tag/v1.5.0).

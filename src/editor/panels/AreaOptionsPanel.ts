@@ -60,6 +60,7 @@ export function renderAreaOptionsPanel(
           ${toggleRow(host, 'show_energy_in_rooms', { defaultOn: true })}
           ${toggleRow(host, 'show_ups_in_rooms', { defaultOn: true })}
           ${toggleRow(host, 'hide_grouped_climate_members', { defaultOn: true })}
+          ${toggleRow(host, 'show_climate_activity', { defaultOn: true })}
           ${toggleRow(host, 'show_window_contacts_in_rooms')} ${toggleRow(host, 'show_door_contacts_in_rooms')}
           ${toggleRow(host, 'show_garage_door_contacts_in_rooms')}
         </div>

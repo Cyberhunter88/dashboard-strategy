@@ -258,6 +258,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_window_contacts_in_rooms` | boolean | `false` | Fensterkontakte als Badges in Raum-Views |
 | `show_door_contacts_in_rooms` | boolean | `false` | Türkontakte als Badges in Raum-Views |
 | `show_garage_door_contacts_in_rooms` | boolean | `false` | Garagentorkontakte (`binary_sensor`, `device_class: garage_door`) als Badges in Raum-Views |
+| `show_climate_activity` | boolean | `true` | Thermostat-Kacheln leuchten orange, solange `hvac_action` Heizen meldet, und blau beim Kühlen; in Bereitschaft ist das Symbol grau. Gilt für Räume, Klima-View und Favoriten. Geräte ohne `hvac_action` behalten die native Kachel |
 | `extended_tile_controls` | boolean | `false` | Ab HA 2026.11: Farblichter bekommen zusätzlich den Farbton-Regler (`light-color`), Thermostate mit Solltemperatur +/- Tasten (`target-temperature`). Gilt für Lichter-, Klima- und Raum-Views; die Bedienelemente stehen unter der Kachel |
 | `use_default_area_sort` | boolean | `false` | HA-Sortierung für Bereiche verwenden |
 | `areas_display.hidden` | string[] | `[]` | Ausgeblendete Bereiche |

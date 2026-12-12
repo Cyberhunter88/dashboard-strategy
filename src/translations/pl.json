@@ -70,6 +70,8 @@
     "batteries_critical_one": "bateria krytyczna",
     "batteries_critical_many": "baterie krytyczne",
     "batteries_ok": "Wszystkie baterie OK",
+    "climate_heating_one": "termostat grzeje",
+    "climate_heating_many": "termostaty grzeją",
     "climate_active_one": "aktywny termostat",
     "climate_active_many": "aktywne termostaty",
     "climate_off": "Wszystkie termostaty wyłączone",

@@ -12,7 +12,7 @@ import type { Simon42StrategyConfig, CustomCard, CustomSection } from '../types/
 import type { LovelaceCardConfig, LovelaceSectionConfig } from '../types/lovelace';
 import { localize } from '../utils/localize';
 import { createHeadingCard, renderParsedCustomCards } from '../utils/lovelace-utils';
-import { buildAdaptiveTileCardConfig } from '../utils/tile-card-utils';
+import { buildAdaptiveTileCardConfig, buildClimateTileCardConfig } from '../utils/tile-card-utils';
 import { buildCompleteCustomSection } from './CustomSections';
 import { getViewVisibleUsers, unionVisibleUsers, userVisibilityConditions } from '../utils/view-visibility';
 import { isUtilityViewEnabled } from '../utils/summary-view-utils';
@@ -194,7 +194,7 @@ export function createFavoritesSection(
   if (config.favorites_hide_last_changed !== true) stateContent.push('last_changed');
   for (const entityId of favoriteEntities) {
     cards.push(
-      buildAdaptiveTileCardConfig(hass, entityId, {
+      buildClimateTileCardConfig(hass, entityId, config, {
         show_entity_picture: true,
         vertical: false,
         ...(stateContent.length > 0 ? { state_content: stateContent } : {}),
@@ -368,7 +368,7 @@ export function createOverviewSection(data: OverviewSectionParams): LovelaceSect
 
     for (const entityId of favoriteEntities) {
       cards.push(
-        buildAdaptiveTileCardConfig(hass, entityId, {
+        buildClimateTileCardConfig(hass, entityId, config, {
           show_entity_picture: true,
           vertical: false,
           ...(stateContent.length > 0 ? { state_content: stateContent } : {}),

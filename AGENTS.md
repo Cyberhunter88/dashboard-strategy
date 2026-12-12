@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.48.0`. Unit tests live beside source modules;
+Current development version: `1.49.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -14,7 +14,7 @@ Do not rename or remove these identifiers:
 - config type: `custom:dashboard-strategy`
 - strategy: `ll-strategy-dashboard-strategy`
 - views: `ll-strategy-dashboard-strategy-view-{overview,lights,covers,security,batteries,climate,room,cctv,maintenance,energy}`
-- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,area,camera,editable,video-tip}-card`
+- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,area,camera,editable,video-tip}-card`
 - editor: `dashboard-strategy-editor`
 - HACS file: `dashboard-strategy.js`
 - HACS resource path: `/hacsfiles/dashboard-strategy/` (Home Assistant 2026.11+ Marketplace serves `/local/community/dashboard-strategy/`; the runtime chunk public path handles both)
@@ -102,6 +102,11 @@ Important behavior:
 - Home Assistant 2026.11 no longer ships `ha-textfield`. Editor free-text fields use `renderTextInput()` from
   `src/editor/text-input.ts`, which renders `ha-input` and falls back to `ha-textfield` on older versions. Do not use
   other internal HA form elements without the same fallback.
+- Climate activity comes only from `src/utils/climate-state-utils.ts`. Build climate tiles with
+  `buildClimateTileCardConfig()` so `show_climate_activity` (default on) is respected; the wrapper card keeps the native
+  tile and only adds color. Devices without `hvac_action` must keep the plain native look.
+- The security category layout renders each entity once per state group with opposite `visibility` conditions. Never
+  filter by live state in a view strategy.
 - Entity display names come from `formatEntityDisplayName()` in `src/utils/name-utils.ts` (`hass.formatEntityName`
   with device + entity parts, falling back to `friendly_name`). Matching and search heuristics may keep reading
   `friendly_name`.

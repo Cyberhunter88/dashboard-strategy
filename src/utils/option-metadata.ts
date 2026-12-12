@@ -326,6 +326,12 @@ export const OPTION_METADATA = {
     labelKey: 'editor.show_window_contacts_in_rooms',
     values: [true, false],
   },
+  show_climate_activity: {
+    kind: 'boolean',
+    defaultValue: true,
+    labelKey: 'editor.show_climate_activity',
+    values: [true, false],
+  },
   extended_tile_controls: {
     kind: 'boolean',
     defaultValue: false,

@@ -255,6 +255,8 @@ Die Hauptseite des Dashboards zeigt eine Übersicht mit folgenden Bereichen:
 
 **Aktive Timer** — `show_timers_section: true` ergänzt die Übersicht um einen Abschnitt mit allen laufenden oder pausierten Timern. Er blendet sich live aus, sobald kein Timer läuft, und lässt sich wie die anderen Abschnitte frei platzieren. Ab Home Assistant 2026.10 tragen Timer-Kacheln (auch im Helfer-Block der Räume) native Start-, Pause- und Abbrechen-Tasten.
 
+**Heizstatus auf Klima-Kacheln** — Thermostat-Kacheln leuchten orange, solange wirklich geheizt wird, und blau beim Kühlen; in Bereitschaft ist das Symbol grau. Grundlage ist `hvac_action`, das auch Better Thermostat meldet. Geräte ohne diese Angabe behalten die native Kachel. Gilt für Räume, Klima-Ansicht und Favoriten; `show_climate_activity: false` schaltet die Hervorhebung aus.
+
 **Erweiterte Kachel-Steuerung** — `extended_tile_controls: true` ergänzt ab Home Assistant 2026.11 Farblichter um den Farbton-Regler und Thermostate mit Solltemperatur um +/- Tasten (Lichter-, Klima- und Raum-Ansichten). Die zusätzlichen Bedienelemente stehen unter der Kachel, deshalb ist die Option standardmäßig aus.
 
 **Rauch- & Gasmelder als Alert-Badge** — Ab Home Assistant 2026.11 erscheinen Rauch- und Gasmelder (`binary_sensor`) in den Raum-Badges als natives Alert-Badge, das bei Alarm rot hinterlegt ist und pulsiert. Ältere Versionen behalten das bisherige Badge.

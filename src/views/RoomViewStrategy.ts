@@ -32,7 +32,7 @@ import {
   selectBadgeEntitiesOfType,
 } from '../utils/badge-utils';
 import { createHeadingCard, parsedConfigToCards } from '../utils/lovelace-utils';
-import { buildAdaptiveTileCardConfig } from '../utils/tile-card-utils';
+import { buildAdaptiveTileCardConfig, buildClimateTileCardConfig } from '../utils/tile-card-utils';
 import { createSectionsView } from '../utils/view-builder';
 import { createRoomEntities, findUpsEntityGroups, getVisibleAreaEntities } from '../utils/area-entity-utils';
 import { buildCoverControlBadges } from '../utils/cover-controls';
@@ -729,7 +729,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
     const climateCards: LovelaceCardConfig[] = [];
     for (const e of roomEntities.climate)
       climateCards.push(
-        buildAdaptiveTileCardConfig(hass, e, {
+        buildClimateTileCardConfig(hass, e, dashboardConfig, {
           name: stripAreaName(e, area, hass),
           vertical: false,
           state_content: ['hvac_action', 'current_temperature'],

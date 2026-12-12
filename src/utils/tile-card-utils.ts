@@ -6,7 +6,8 @@
 // ====================================================================
 
 import type { HomeAssistant, HassEntity } from '../types/homeassistant';
-import type { LovelaceTileCardConfig, LovelaceTileCardFeatureConfig } from '../types/lovelace';
+import type { LovelaceCardConfig, LovelaceTileCardConfig, LovelaceTileCardFeatureConfig } from '../types/lovelace';
+import type { Simon42StrategyConfig } from '../types/strategy';
 import { haVersionAtLeast } from './ha-version';
 
 const LIGHT_BRIGHTNESS_MODES = ['brightness', 'color_temp', 'hs', 'xy', 'rgb', 'rgbw', 'rgbww', 'white'];
@@ -179,4 +180,22 @@ export function buildAdaptiveTileCardConfig(
   }
 
   return card;
+}
+
+export const CLIMATE_TILE_CARD_TYPE = 'custom:dashboard-strategy-climate-tile-card';
+
+/**
+ * Tile that highlights real heating/cooling activity for climate entities.
+ * Other domains and `show_climate_activity: false` get the plain native tile.
+ */
+export function buildClimateTileCardConfig(
+  hass: HomeAssistant,
+  entityId: string,
+  config: Pick<Simon42StrategyConfig, 'show_climate_activity'>,
+  options: AdaptiveTileCardOptions = {}
+): LovelaceCardConfig {
+  const card = buildAdaptiveTileCardConfig(hass, entityId, options);
+  return getDomain(entityId) === 'climate' && config.show_climate_activity !== false
+    ? { ...card, type: CLIMATE_TILE_CARD_TYPE }
+    : card;
 }

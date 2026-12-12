@@ -172,6 +172,17 @@ async function checkCards() {
   available.hass = hass; await settle(available);
   assert(available.shadowRoot!.querySelector('hui-tile-card'), 'Available light did not return');
 
+  const climateHass = (action: string): HomeAssistant => ({ ...hass, states: { ...hass.states, 'climate.browser': { entity_id: 'climate.browser', state: 'heat', attributes: { hvac_action: action } } as any } });
+  const climate = card('dashboard-strategy-climate-tile-card', { type: 'custom:dashboard-strategy-climate-tile-card', entity: 'climate.browser' }, climateHass('idle'));
+  await settle(climate);
+  const nativeClimate = climate.shadowRoot!.querySelector('hui-tile-card');
+  assert(!climate.shadowRoot!.querySelector('.tint'), 'Idle thermostat is highlighted');
+  climate.hass = climateHass('heating'); await settle(climate);
+  const tint = climate.shadowRoot!.querySelector('.tint.heating')!;
+  assert(tint, 'Heating thermostat is not highlighted');
+  assert(getComputedStyle(tint).pointerEvents === 'none', 'Climate tint blocks the tile controls');
+  assert(climate.shadowRoot!.querySelector('hui-tile-card') === nativeClimate, 'Climate tile was rebuilt');
+
   const summary = card('dashboard-strategy-summary-card', { summary_type: 'lights' }, hass);
   await settle(summary);
   let actions = 0;
@@ -196,7 +207,7 @@ async function checkCards() {
   const control = document.createElement('button'); area.appendChild(control);
   control.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   assert(location.pathname.endsWith('/home'), 'Area swallowed nested keyboard control');
-  return ['light/cover/battery pooling', 'attribute and area updates', 'missing/returning states and availability', 'summary keyboard and language', 'area keyboard and nested controls'];
+  return ['climate activity tint', 'light/cover/battery pooling', 'attribute and area updates', 'missing/returning states and availability', 'summary keyboard and language', 'area keyboard and nested controls'];
 }
 
 async function checkCamera() {
