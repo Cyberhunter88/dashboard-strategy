@@ -114,8 +114,9 @@ describe('cameras in security view', () => {
   it('keeps the category sections intact and renders cameras after them', () => {
     const sections = build(makeHass(securitySpec()), { show_cameras_in_security: true });
     const lockTiles = allCards(sections).filter((c) => c.type === 'tile' && c.entity === 'lock.haustuer');
-    expect(lockTiles).toHaveLength(1);
-    expect(lockTiles[0].features).toEqual([{ type: 'lock-commands' }]);
+    // One tile per state group; live visibility shows exactly one of them.
+    expect(lockTiles).toHaveLength(2);
+    for (const tile of lockTiles) expect(tile.features).toEqual([{ type: 'lock-commands' }]);
 
     // Cameras come last in category mode (Simon's call — HA-like glance
     // stays, but the actionable device categories lead)
@@ -376,5 +377,55 @@ describe('safety status sensors', () => {
     // CO detector joins the smoke/gas bucket
     const coTile = cards.find((c) => c.entity === 'binary_sensor.keller_co');
     expect(coTile?.type).toBe('tile');
+  });
+});
+
+describe('live state groups in the category layout', () => {
+  /** Minimal evaluator for the conditions this view emits. */
+  function matches(condition: any, states: Record<string, string>): boolean {
+    if (condition.condition === 'or') return condition.conditions.some((c: any) => matches(c, states));
+    const state = states[condition.entity];
+    return condition.state ? condition.state.includes(state) : !condition.state_not.includes(state);
+  }
+  function visible(cards: LovelaceCardConfig[], states: Record<string, string>): LovelaceCardConfig[] {
+    return cards.filter((card) => (card.visibility as any[]).every((c) => matches(c, states)));
+  }
+  function doorCards(config: Simon42StrategyConfig = {}): LovelaceCardConfig[] {
+    const hass = makeHass({
+      entities: ['cover.door_a', 'cover.door_b'].map((entity_id) => ({
+        entity_id,
+        state: 'closed',
+        attributes: { device_class: 'door' },
+      })),
+    });
+    return allCards(build(hass, config)).filter(
+      (c) => c.icon?.startsWith('mdi:door') || c.entity?.startsWith('cover.')
+    );
+  }
+  const icons = (cards: LovelaceCardConfig[]) => cards.map((c) => c.icon).filter(Boolean);
+
+  it('moves a door to the open group without regenerating the dashboard', () => {
+    const cards = doorCards();
+    const closed = visible(cards, { 'cover.door_a': 'closed', 'cover.door_b': 'closed' });
+    expect(icons(closed)).toEqual(['mdi:door-closed']);
+
+    const mixed = visible(cards, { 'cover.door_a': 'opening', 'cover.door_b': 'closed' });
+    expect(mixed.map((c) => c.icon ?? c.entity)).toEqual([
+      'mdi:door-open',
+      'cover.door_a',
+      'mdi:door-closed',
+      'cover.door_b',
+    ]);
+  });
+
+  it('keeps unavailable entities in the quiet group unless they are hidden', () => {
+    const states = { 'cover.door_a': 'open', 'cover.door_b': 'unavailable' };
+    expect(visible(doorCards(), states).filter((c) => c.entity === 'cover.door_b')).toHaveLength(1);
+    expect(icons(visible(doorCards({ hide_unavailable_entities: true }), states))).toEqual(['mdi:door-open']);
+  });
+
+  it('secures the whole category, not the entities that were open at generation time', () => {
+    const heading = doorCards().find((c) => c.icon === 'mdi:door-open');
+    expect(heading?.badges[0].tap_action.target.entity_id).toEqual(['cover.door_a', 'cover.door_b']);
   });
 });

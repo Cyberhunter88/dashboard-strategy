@@ -70,6 +70,8 @@
     "batteries_critical_one": "akkumulátor kritikus szinten",
     "batteries_critical_many": "akkumulátor kritikus szinten",
     "batteries_ok": "Minden akkumulátor rendben",
+    "climate_heating_one": "termosztát fűt",
+    "climate_heating_many": "termosztát fűt",
     "climate_active_one": "termosztát aktív",
     "climate_active_many": "termosztát aktív",
     "climate_off": "Minden termosztát kikapcsolva",

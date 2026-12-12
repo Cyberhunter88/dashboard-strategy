@@ -2,6 +2,7 @@
 import '../cards/LightsGroupCard';
 import '../cards/CoversGroupCard';
 import '../cards/BatteriesCard';
+import '../cards/ClimateGroupCard';
 import '../cards/CameraCard';
 import '../cards/VideoTipCard';
 import '../views/LightsViewStrategy';

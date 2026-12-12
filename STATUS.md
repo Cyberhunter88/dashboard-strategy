@@ -1,10 +1,11 @@
 # Project status
 
-Updated: 2026-12-08
+Updated: 2026-12-12
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.48.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.49.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.49.0 (branch `codex/climate-activity`) highlights climate tiles while `hvac_action` reports heating or cooling (`show_climate_activity`, default on), shows the number of heating thermostats in the climate summary, and groups the climate view and the security category layout by live state instead of the state at generation time. The frontend components removed in Home Assistant 2026.11/2026.12 are not required. Validation in Home Assistant is still pending.
 - Version 1.48.0 (branch `codex/upstream-1.5.0`) ports upstream v1.5.0: opt-in garage door contact room badges (`show_garage_door_contacts_in_rooms`), radon air-quality badges, hidden areas kept in the area-grouped lights/covers/battery views, movable areas created after the order was saved, and nesting of `group_entities` light groups. Upstream's chunk path fix is already covered by 1.45.0; its asynchronous user-name lookup (#564) was not ported because `formatEntityDisplayName()` plus device-prefix stripping already covers the visible cases and it should first be checked live. Validation in Home Assistant is still pending.
 - Version 1.47.0 (branch `codex/lean-ha-2026-12`) adopts the native date card of Home Assistant 2026.12 (button-card is only the fallback on older versions) and removes unreachable editor code, legacy weather presentation code, unused types, styles and translation keys. The components removed in 2026.12 (`ha-list*`) are not used by this project. Validation in Home Assistant is still pending.
 - Version 1.46.0 (branch `codex/room-camera-streams`) adds `areas_options.<area>.camera_streams`: go2rtc streams without a camera entity render as `custom:webrtc-camera` cards in the room camera block, with an editor field per room. Security/CCTV views remain entity-based. Validation in Home Assistant is still pending.

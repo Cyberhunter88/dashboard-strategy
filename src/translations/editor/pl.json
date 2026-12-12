@@ -205,6 +205,8 @@
     "show_door_contacts_in_rooms_desc": "Pokazuje kontaktrony drzwi jako plakietki w odpowiednich widokach pomieszczeń.",
     "show_garage_door_contacts_in_rooms": "Pokaż kontaktrony bram garażowych w widokach pomieszczeń",
     "show_garage_door_contacts_in_rooms_desc": "Pokazuje kontaktrony bram garażowych jako plakietki w odpowiednich widokach pomieszczeń.",
+    "show_climate_activity": "Stan ogrzewania na kafelkach klimatu",
+    "show_climate_activity_desc": "Kafelki termostatów świecą na pomarańczowo, gdy naprawdę grzeją, i na niebiesko podczas chłodzenia; w stanie bezczynności ikona jest szara. Dotyczy pokoi, widoku klimatu i ulubionych. Urządzenia, które nie zgłaszają aktywności, zachowują zwykły kafelek.",
     "extended_tile_controls": "Rozszerzone sterowanie kafelków",
     "extended_tile_controls_desc": "Kolorowe światła otrzymują dodatkowo suwak odcienia, a termostaty przyciski +/- temperatury docelowej (widoki świateł, klimatu i pomieszczeń, od Home Assistant 2026.11). Elementy sterujące pojawiają się pod kafelkiem.",
     "use_default_area_sort": "Użyj sortowania Home Assistant",

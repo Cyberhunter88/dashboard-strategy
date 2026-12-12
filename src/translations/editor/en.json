@@ -205,6 +205,8 @@
     "show_door_contacts_in_rooms_desc": "Shows door contacts as badges in the respective room views.",
     "show_garage_door_contacts_in_rooms": "Show garage door contacts in room views",
     "show_garage_door_contacts_in_rooms_desc": "Shows garage door contacts as badges in the respective room views.",
+    "show_climate_activity": "Heating status on climate tiles",
+    "show_climate_activity_desc": "Thermostat tiles glow orange while they are really heating and blue while cooling; the icon is grey when idle. Applies to rooms, the climate view and favorites. Devices that do not report their activity keep the normal tile.",
     "extended_tile_controls": "Extended tile controls",
     "extended_tile_controls_desc": "Color lights also get a hue slider and thermostats get +/- buttons for the target temperature (lights, climate and room views, Home Assistant 2026.11 or newer). The controls appear below the tile.",
     "use_default_area_sort": "Use Home Assistant sorting",

@@ -2,11 +2,12 @@
 // VIEW STRATEGY — SECURITY (Locks, Doors, Garages, Windows, Smoke/Gas)
 // ====================================================================
 
-import type { HomeAssistant, HassEntity } from '../types/homeassistant';
+import type { HomeAssistant } from '../types/homeassistant';
 import type { Simon42StrategyConfig } from '../types/strategy';
 import type {
   LovelaceViewConfig,
   LovelaceCardConfig,
+  LovelaceCondition,
   LovelaceSectionConfig,
   LovelaceViewSidebarConfig,
 } from '../types/lovelace';
@@ -14,16 +15,12 @@ import type { FloorRegistryEntry } from '../types/registries';
 import type { CameraBlock } from './CctvViewStrategy';
 import { Registry } from '../Registry';
 import { localize } from '../utils/localize';
+import { isUnavailableState, shouldHideUnavailableEntities } from '../utils/availability-utils';
 import { SECURITY_EXCLUDED_PLATFORMS } from '../utils/entity-filter';
 import { getVisibleAreasFromHass } from '../utils/name-utils';
 import { collectCameraBlocks, cameraBlockAreaId, leanCameraCard } from './CctvViewStrategy';
 import { defineViewStrategy } from './view-strategy-base';
 import { densePlacement } from '../utils/view-builder';
-
-/** Reflect.get keeps dynamic state lookups off the object-injection radar. */
-function stateFor(hass: HomeAssistant, entityId: string): HassEntity | undefined {
-  return Reflect.get(hass.states, entityId) as HassEntity | undefined;
-}
 
 /** Typed category access without a dynamic object-index expression. */
 function categoryEntities(entities: SecurityEntities, category: keyof SecurityEntities): string[] {
@@ -392,6 +389,138 @@ export function buildSecurityActivitySidebar(
   };
 }
 
+// -- Category layout ---------------------------------------------------
+
+interface SecurityCategory {
+  key: keyof SecurityEntities;
+  /** States that need attention; everything else belongs to the quiet group. */
+  activeStates: string[];
+  active: { labelKey: string; icon: string };
+  quiet: { labelKey: string; icon: string };
+  /** Heading button that secures the whole category. */
+  action?: { service: string; icon: string };
+}
+
+const LOCK_ACTIVE_STATES = ['unlocked', 'unlocking', 'open', 'opening', 'jammed'];
+const COVER_ACTIVE_STATES = ['open', 'opening', 'closing'];
+const CLOSE_COVERS = { service: 'cover.close_cover', icon: 'mdi:arrow-down' };
+
+/** Render order of the category layout. */
+const SECURITY_CATEGORIES: readonly SecurityCategory[] = [
+  {
+    key: 'locks',
+    activeStates: LOCK_ACTIVE_STATES,
+    active: { labelKey: 'security.locks_unlocked', icon: 'mdi:lock-open' },
+    quiet: { labelKey: 'security.locks_locked', icon: 'mdi:lock' },
+    action: { service: 'lock.lock', icon: 'mdi:lock' },
+  },
+  {
+    key: 'doors',
+    activeStates: COVER_ACTIVE_STATES,
+    active: { labelKey: 'security.doors_open', icon: 'mdi:door-open' },
+    quiet: { labelKey: 'security.doors_closed', icon: 'mdi:door-closed' },
+    action: CLOSE_COVERS,
+  },
+  {
+    key: 'motorizedWindows',
+    activeStates: COVER_ACTIVE_STATES,
+    active: { labelKey: 'security.motorized_windows_open', icon: 'mdi:window-open-variant' },
+    quiet: { labelKey: 'security.motorized_windows_closed', icon: 'mdi:window-closed-variant' },
+    action: CLOSE_COVERS,
+  },
+  {
+    key: 'garages',
+    activeStates: COVER_ACTIVE_STATES,
+    active: { labelKey: 'security.garages_open', icon: 'mdi:garage-open' },
+    quiet: { labelKey: 'security.garages_closed', icon: 'mdi:garage' },
+    action: CLOSE_COVERS,
+  },
+  {
+    key: 'windows',
+    activeStates: ['on'],
+    active: { labelKey: 'security.windows_open', icon: 'mdi:window-open' },
+    quiet: { labelKey: 'security.windows_closed', icon: 'mdi:window-closed' },
+  },
+  {
+    key: 'smokeGas',
+    activeStates: ['on'],
+    active: { labelKey: 'security.smoke_gas_active', icon: 'mdi:smoke-detector-alert' },
+    quiet: { labelKey: 'security.smoke_gas_inactive', icon: 'mdi:smoke-detector' },
+  },
+  {
+    key: 'waterLeak',
+    activeStates: ['on'],
+    active: { labelKey: 'security.water_leak_active', icon: 'mdi:water-alert' },
+    quiet: { labelKey: 'security.water_leak_inactive', icon: 'mdi:water-check' },
+  },
+  {
+    key: 'safety',
+    activeStates: ['on'],
+    active: { labelKey: 'security.safety_active', icon: 'mdi:shield-alert' },
+    quiet: { labelKey: 'security.safety_inactive', icon: 'mdi:shield-check' },
+  },
+];
+
+function anyOf(conditions: LovelaceCondition[]): LovelaceCondition[] {
+  return conditions.length === 1 ? conditions : [{ condition: 'or', conditions }];
+}
+
+/**
+ * The strategy only regenerates on registry changes, so "is open" must not be
+ * decided here. Every entity gets one tile per group and live visibility
+ * conditions show exactly one of them; headings follow their tiles.
+ */
+function buildCategorySection(
+  hass: HomeAssistant,
+  category: SecurityCategory,
+  ids: string[],
+  hideUnavailable: boolean
+): LovelaceSectionConfig | null {
+  if (ids.length === 0) return null;
+  const { activeStates, active, quiet, action } = category;
+  const quietExcluded = hideUnavailable ? [...activeStates, 'unavailable', 'unknown'] : activeStates;
+  const isActive = (id: string): LovelaceCondition => ({ condition: 'state', entity: id, state: [...activeStates] });
+  const isQuiet = (id: string): LovelaceCondition => ({
+    condition: 'state',
+    entity: id,
+    state_not: [...quietExcluded],
+  });
+
+  const group = (
+    heading: { labelKey: string; icon: string },
+    condition: (id: string) => LovelaceCondition,
+    extras: Partial<LovelaceCardConfig> = {}
+  ): LovelaceCardConfig[] => [
+    {
+      type: 'heading',
+      heading: localize(heading.labelKey),
+      heading_style: 'subtitle',
+      icon: heading.icon,
+      ...extras,
+      visibility: anyOf(ids.map(condition)),
+    },
+    ...ids.map((id) => ({ ...securityTileCard(id, category.key), visibility: [condition(id)] })),
+  ];
+
+  // The button targets the whole category: a list of open entities would be stale.
+  // Its entity only carries the badge, so prefer one that is online.
+  const badges = action && [
+    {
+      type: 'entity',
+      entity: ids.find((id) => !isUnavailableState(hass.states[id]?.state, id)) ?? ids[0],
+      show_name: false,
+      show_state: false,
+      tap_action: { action: 'perform-action', perform_action: action.service, target: { entity_id: ids } },
+      icon: action.icon,
+    },
+  ];
+
+  return {
+    type: 'grid',
+    cards: [...group(active, isActive, badges ? { badges } : {}), ...group(quiet, isQuiet)],
+  };
+}
+
 // -- View assembly ------------------------------------------------------
 
 /** Assemble all security view sections. Exported for tests. */
@@ -423,339 +552,11 @@ export function buildSecuritySections(
     return appendTrailingSections(buildAreaGroupedSections(hass, dashboardConfig, entities, cameraBlocks));
   }
 
-  const { locks, doors, motorizedWindows, garages, windows, smokeGas, waterLeak, safety } = entities;
-  const sections: LovelaceSectionConfig[] = [];
-
-  // Locks
-  if (locks.length > 0) {
-    const unlocked = locks.filter((e) => hass.states[e]?.state === 'unlocked');
-    const locked = locks.filter((e) => hass.states[e]?.state === 'locked');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (unlocked.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.locks_unlocked'),
-        heading_style: 'subtitle',
-        icon: 'mdi:lock-open',
-        badges: [
-          {
-            type: 'entity',
-            entity: unlocked[0],
-            show_name: false,
-            show_state: false,
-            tap_action: { action: 'perform-action', perform_action: 'lock.lock', target: { entity_id: unlocked } },
-            icon: 'mdi:lock',
-          },
-        ],
-      });
-      cards.push(
-        ...unlocked.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'lock-commands' }],
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (locked.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.locks_locked'),
-        heading_style: 'subtitle',
-        icon: 'mdi:lock',
-      });
-      cards.push(
-        ...locked.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'lock-commands' }],
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Doors/Gates
-  if (doors.length > 0) {
-    const open = doors.filter((e) => hass.states[e]?.state === 'open');
-    const closed = doors.filter((e) => hass.states[e]?.state === 'closed');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (open.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.doors_open'),
-        heading_style: 'subtitle',
-        icon: 'mdi:door-open',
-        badges: [
-          {
-            type: 'entity',
-            entity: open[0],
-            show_name: false,
-            show_state: false,
-            tap_action: {
-              action: 'perform-action',
-              perform_action: 'cover.close_cover',
-              target: { entity_id: open },
-            },
-            icon: 'mdi:arrow-down',
-          },
-        ],
-      });
-      cards.push(
-        ...open.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'cover-open-close' }],
-          features_position: 'inline',
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (closed.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.doors_closed'),
-        heading_style: 'subtitle',
-        icon: 'mdi:door-closed',
-      });
-      cards.push(
-        ...closed.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'cover-open-close' }],
-          features_position: 'inline',
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Motorized windows (cover.* with device_class=window — e.g. Velux electric)
-  if (motorizedWindows.length > 0) {
-    const open = motorizedWindows.filter((e) => hass.states[e]?.state === 'open');
-    const closed = motorizedWindows.filter((e) => hass.states[e]?.state === 'closed');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (open.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.motorized_windows_open'),
-        heading_style: 'subtitle',
-        icon: 'mdi:window-open-variant',
-        badges: [
-          {
-            type: 'entity',
-            entity: open[0],
-            show_name: false,
-            show_state: false,
-            tap_action: {
-              action: 'perform-action',
-              perform_action: 'cover.close_cover',
-              target: { entity_id: open },
-            },
-            icon: 'mdi:arrow-down',
-          },
-        ],
-      });
-      cards.push(
-        ...open.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'cover-open-close' }],
-          features_position: 'inline',
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (closed.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.motorized_windows_closed'),
-        heading_style: 'subtitle',
-        icon: 'mdi:window-closed-variant',
-      });
-      cards.push(
-        ...closed.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'cover-open-close' }],
-          features_position: 'inline',
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Garages
-  if (garages.length > 0) {
-    const open = garages.filter((e) => hass.states[e]?.state === 'open');
-    const closed = garages.filter((e) => hass.states[e]?.state === 'closed');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (open.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.garages_open'),
-        heading_style: 'subtitle',
-        icon: 'mdi:garage-open',
-        badges: [
-          {
-            type: 'entity',
-            entity: open[0],
-            show_name: false,
-            show_state: false,
-            tap_action: {
-              action: 'perform-action',
-              perform_action: 'cover.close_cover',
-              target: { entity_id: open },
-            },
-            icon: 'mdi:arrow-down',
-          },
-        ],
-      });
-      cards.push(
-        ...open.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'cover-open-close' }],
-          features_position: 'inline',
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (closed.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.garages_closed'),
-        heading_style: 'subtitle',
-        icon: 'mdi:garage',
-      });
-      cards.push(
-        ...closed.map((e) => ({
-          type: 'tile',
-          entity: e,
-          features: [{ type: 'cover-open-close' }],
-          features_position: 'inline',
-          state_content: 'last_changed',
-        }))
-      );
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Windows/Openings
-  if (windows.length > 0) {
-    const open = windows.filter((e) => hass.states[e]?.state === 'on');
-    const closed = windows.filter((e) => hass.states[e]?.state === 'off');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (open.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.windows_open'),
-        heading_style: 'subtitle',
-        icon: 'mdi:window-open',
-      });
-      cards.push(...open.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (closed.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.windows_closed'),
-        heading_style: 'subtitle',
-        icon: 'mdi:window-closed',
-      });
-      cards.push(...closed.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Smoke/Gas detectors
-  if (smokeGas.length > 0) {
-    const active = smokeGas.filter((e) => hass.states[e]?.state === 'on');
-    const inactive = smokeGas.filter((e) => hass.states[e]?.state === 'off');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (active.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.smoke_gas_active'),
-        heading_style: 'subtitle',
-        icon: 'mdi:smoke-detector-alert',
-      });
-      cards.push(...active.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (inactive.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.smoke_gas_inactive'),
-        heading_style: 'subtitle',
-        icon: 'mdi:smoke-detector',
-      });
-      cards.push(...inactive.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Water leak / moisture sensors
-  if (waterLeak.length > 0) {
-    const active = waterLeak.filter((e) => hass.states[e]?.state === 'on');
-    const inactive = waterLeak.filter((e) => hass.states[e]?.state === 'off');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (active.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.water_leak_active'),
-        heading_style: 'subtitle',
-        icon: 'mdi:water-alert',
-      });
-      cards.push(...active.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (inactive.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.water_leak_inactive'),
-        heading_style: 'subtitle',
-        icon: 'mdi:water-check',
-      });
-      cards.push(...inactive.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
-
-  // Safety status sensors (device_class safety/tamper/lock — e.g.
-  // Versatile Thermostat's per-room "Sicherheitsstatus")
-  if (safety.length > 0) {
-    const active = safety.filter((e) => stateFor(hass, e)?.state === 'on');
-    const inactive = safety.filter((e) => stateFor(hass, e)?.state === 'off');
-    const cards: LovelaceCardConfig[] = [];
-
-    if (active.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.safety_active'),
-        heading_style: 'subtitle',
-        icon: 'mdi:shield-alert',
-      });
-      cards.push(...active.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (inactive.length > 0) {
-      cards.push({
-        type: 'heading',
-        heading: localize('security.safety_inactive'),
-        heading_style: 'subtitle',
-        icon: 'mdi:shield-check',
-      });
-      cards.push(...inactive.map((e) => ({ type: 'tile', entity: e, state_content: 'last_changed' })));
-    }
-    if (cards.length > 0) sections.push({ type: 'grid', cards });
-  }
+  const hideUnavailable = shouldHideUnavailableEntities(dashboardConfig);
+  const sections = SECURITY_CATEGORIES.flatMap((category) => {
+    const section = buildCategorySection(hass, category, categoryEntities(entities, category.key), hideUnavailable);
+    return section ? [section] : [];
+  });
 
   // Cameras after the device categories (lean cards; the rich blocks
   // live in the CCTV view). The area-grouped mode keeps cameras leading

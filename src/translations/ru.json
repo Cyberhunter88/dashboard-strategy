@@ -70,6 +70,8 @@
     "batteries_critical_one": "Критический заряд батарейки",
     "batteries_critical_many": "Батарейки с критическим зарядом",
     "batteries_ok": "Все батарейки в норме",
+    "climate_heating_one": "термостат греет",
+    "climate_heating_many": "термостата греют",
     "climate_active_one": "Термостат активен",
     "climate_active_many": "Термостаты активны",
     "climate_off": "Все термостаты выключены",
