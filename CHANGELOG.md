@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.49.2
+
+- Fix: the security summary now counts the same entities and states as the security view. Water leaks, carbon monoxide, heat, safety, tamper and lock sensors, jammed or opening locks, and moving doors, gates, garages and windows no longer show as "All secure". Relay contacts of switch devices are no longer counted, and `hide_hidden_areas_in_security` also applies to the summary. The displayed number can change.
+
 ## 1.49.1
 
 - Fix: with lights or covers grouped by floor, floor headings disappeared or stayed on the wrong floor after the entities of a floor changed state (for example all lights off and one on again).
