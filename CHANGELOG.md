@@ -4,6 +4,17 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.49.1
+
+- Fix: with lights or covers grouped by floor, floor headings disappeared or stayed on the wrong floor after the entities of a floor changed state (for example all lights off and one on again).
+- Fix: the cameras heading in the security view linked to `cameras` instead of the camera view `cctv`.
+- Fix: custom cards assigned to the areas section rendered twice in the generated overview order.
+- Fix: a room light order from `areas_options.<area>.groups_options.lights.order` was sorted again by the lights card and had no effect.
+- Fix: the now-playing and sun badges were decided when the dashboard was generated and went stale. They now follow the live state through native visibility conditions; at most one player badge shows at a time.
+- Performance: a moving cover no longer rebuilds its whole group on every position report, unchanged headings are not configured again, and the maintenance view scans the registry once instead of once per section.
+- Cleanup: removed the unused combined overview section builder and merged duplicated weather and group card code.
+- Development dependencies updated through `npm audit fix` (Vite, minimatch).
+
 ## 1.49.0
 
 - Climate tiles show when a thermostat is really heating: while `hvac_action` reports heating the tile glows orange, blue while cooling, and the icon turns grey when idle. Home Assistant colors the tile by mode, so heat mode looked the same with a closed valve. Works with Better Thermostat and every integration that reports `hvac_action`; other devices keep the native tile. Applies to room views, the climate view and favorites. On by default, `show_climate_activity: false` restores the plain tile.

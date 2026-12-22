@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { Registry } from '../Registry';
 import type { HomeAssistant } from '../types/homeassistant';
-import type { LovelaceCardConfig, LovelaceViewConfig } from '../types/lovelace';
+import type { LovelaceBadgeConfig, LovelaceCardConfig, LovelaceViewConfig } from '../types/lovelace';
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { makeHass } from '../../tests/fixtures/hass';
 
@@ -307,5 +307,59 @@ describe('weather layout regeneration', () => {
       expect(JSON.stringify(config)).toBe(original);
       expect(JSON.stringify(first)).toBe(expected);
     }
+  });
+});
+
+describe('overview custom cards and live badges', () => {
+  it.each([
+    ['generated order', {}],
+    ['free layout', { weather_start_layout_items: [{ id: 'areas', type: 'areas' as const }] }],
+  ])('renders custom cards assigned to the areas section once (%s)', async (_name, layout) => {
+    const view = await overviewStrategy.generate(
+      {
+        dashboardConfig: {
+          ...layout,
+          custom_cards: [{ target_section: 'areas', parsed_config: { type: 'markdown', content: 'area extra' } }],
+        } as Simon42StrategyConfig,
+      },
+      makeOverviewHass()
+    );
+    const extras = (view.sections || [])
+      .flatMap((section) => section.cards || [])
+      .filter((card) => card.content === 'area extra');
+    expect(extras).toHaveLength(1);
+  });
+
+  it('shows the now-playing badge through live conditions, at most one at a time', async () => {
+    const hass = makeHass({
+      entities: [
+        { entity_id: 'media_player.tv', state: 'off' },
+        { entity_id: 'media_player.radio', state: 'idle' },
+      ],
+    });
+    const view = await overviewStrategy.generate({ dashboardConfig: { show_now_playing_badge: true } }, hass);
+    const badges = ((view.badges || []) as LovelaceBadgeConfig[]).filter((badge) =>
+      String(badge.entity).startsWith('media_player.')
+    );
+    expect(badges.map((badge) => [badge.entity, badge.visibility])).toEqual([
+      ['media_player.tv', [{ condition: 'state', entity: 'media_player.tv', state: 'playing' }]],
+      [
+        'media_player.radio',
+        [
+          { condition: 'state', entity: 'media_player.radio', state: 'playing' },
+          { condition: 'state', entity: 'media_player.tv', state_not: 'playing' },
+        ],
+      ],
+    ]);
+  });
+
+  it('switches the sun badge live between day and night', async () => {
+    const hass = makeHass({ entities: [{ entity_id: 'sun.sun', state: 'above_horizon' }] });
+    const view = await overviewStrategy.generate({ dashboardConfig: { show_sun_badge: true } }, hass);
+    const badges = ((view.badges || []) as LovelaceBadgeConfig[]).filter((badge) => badge.entity === 'sun.sun');
+    expect(badges.map((badge) => [badge.icon, badge.visibility])).toEqual([
+      ['mdi:weather-sunset-down', [{ condition: 'state', entity: 'sun.sun', state: 'above_horizon' }]],
+      ['mdi:weather-sunset-up', [{ condition: 'state', entity: 'sun.sun', state_not: 'above_horizon' }]],
+    ]);
   });
 });

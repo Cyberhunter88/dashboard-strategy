@@ -23,6 +23,8 @@ import {
   haveEntityStatesChanged,
   hasHassPresentationChanged,
   haveEntityMembershipChanged,
+  placePooledCard,
+  prunePool,
   setPooledCardConfig,
   propagateHassToCards,
   type LovelaceCardElement,
@@ -397,14 +399,9 @@ class Simon42CoversGroupCard extends LitElement {
     return createEntityRenderKey(covers, (id) => {
       const state = this.hass?.states[id];
       if (!state) return null;
-      const position = state.attributes?.current_position;
-      return [
-        state.state,
-        typeof position === 'number' ? position : null,
-        state.attributes.friendly_name,
-        state.attributes.supported_features,
-        state.attributes.device_class,
-      ];
+      // Structure only: tiles receive state and position through hass, so a
+      // moving cover must not rebuild the whole group on every position report.
+      return [state.attributes.friendly_name, state.attributes.supported_features, state.attributes.device_class];
     });
   }
 
@@ -472,20 +469,42 @@ class Simon42CoversGroupCard extends LitElement {
     `;
   }
 
-  private _getOrCreateFloorHeadingCard(key: string): LovelaceCardElement {
-    let card = this._floorHeadingCards.get(key);
-    if (card) return card;
-    card = createHeadingCardElement();
-    this._floorHeadingCards.set(key, card);
+  /** Renders a pooled heading into its slot; unchanged configs are not set again. */
+  private _renderHeading(slotId: string, card: LovelaceCardElement, config: Record<string, unknown>): void {
+    const slot = this.shadowRoot?.getElementById(slotId);
+    if (!slot) return;
+    setPooledCardConfig(card, config);
+    card.hass = this.hass;
+    placePooledCard(slot, card);
+  }
+
+  private _getOrCreateHeadingCard(pool: Map<string, LovelaceCardElement>, key: string): LovelaceCardElement {
+    let card = pool.get(key);
+    if (!card) {
+      card = createHeadingCardElement();
+      pool.set(key, card);
+    }
     return card;
   }
 
-  private _getOrCreateAreaHeadingCard(key: string): LovelaceCardElement {
-    let card = this._areaHeadingCards.get(key);
-    if (card) return card;
-    card = createHeadingCardElement();
-    this._areaHeadingCards.set(key, card);
-    return card;
+  private _renderGrid(gridId: string, covers: string[]): void {
+    const grid = this.shadowRoot?.getElementById(gridId);
+    if (grid) this._reconcileTiles(grid, covers);
+  }
+
+  private _renderAreaGroup(
+    group: CoversAreaGroup,
+    floorId: string | null | undefined,
+    activeAreaKeys: Set<string>
+  ): void {
+    const key = this._areaSlotKey(group.areaId, floorId);
+    activeAreaKeys.add(key);
+    this._renderHeading(
+      `area-heading-${key}`,
+      this._getOrCreateHeadingCard(this._areaHeadingCards, key),
+      this._buildAreaHeadingConfig(group)
+    );
+    this._renderGrid(`area-grid-${key}`, group.covers);
   }
 
   private _reconcileTiles(grid: HTMLElement, entityIds: string[]): void {
@@ -508,145 +527,41 @@ class Simon42CoversGroupCard extends LitElement {
     if (this._lastCoversList === coversKey) return;
     this._lastCoversList = coversKey;
 
-    if (covers.length === 0) {
-      const headingSlot = this.shadowRoot?.getElementById('heading');
-      headingSlot?.replaceChildren();
-      for (const card of this._floorHeadingCards.values()) {
-        if (card.parentNode) card.parentNode.removeChild(card);
-      }
-      this._floorHeadingCards.clear();
-      for (const card of this._areaHeadingCards.values()) card.remove();
-      this._areaHeadingCards.clear();
-      const grid = this.shadowRoot?.getElementById('grid');
-      grid?.replaceChildren();
-      this._headingCard = null;
-      this._tileCards.clear();
-      this._lastCoversList = '';
-      return;
-    }
+    const activeFloorKeys = new Set<string>();
+    const activeAreaKeys = new Set<string>();
+    if (covers.length > 0) {
+      this._headingCard ??= createHeadingCardElement();
+      this._renderHeading('heading', this._headingCard, this._buildHeadingConfig(covers));
 
-    if (this._config.group_by_floors) {
-      const headingSlot = this.shadowRoot?.getElementById('heading');
-      if (headingSlot) {
-        if (!this._headingCard) {
-          this._headingCard = createHeadingCardElement();
-          headingSlot.appendChild(this._headingCard);
-        }
-        this._headingCard.hass = this.hass;
-        this._headingCard.setConfig(this._buildHeadingConfig(covers));
-      }
-
-      const activeIds = new Set(covers);
-      const activeFloorKeys = new Set<string>();
-      const activeAreaKeys = new Set<string>();
-
-      for (const group of this._renderedFloorGroups) {
-        const key = this._getFloorDomKey(group.floorId);
-        activeFloorKeys.add(key);
-
-        const floorHeadingSlot = this.shadowRoot?.getElementById(`floor-heading-${key}`);
-        if (floorHeadingSlot) {
-          const headingCard = this._getOrCreateFloorHeadingCard(key);
-          if (!headingCard.parentNode) floorHeadingSlot.appendChild(headingCard);
-          headingCard.hass = this.hass;
-          headingCard.setConfig(
+      if (this._config.group_by_floors) {
+        for (const group of this._renderedFloorGroups) {
+          const key = this._getFloorDomKey(group.floorId);
+          activeFloorKeys.add(key);
+          this._renderHeading(
+            `floor-heading-${key}`,
+            this._getOrCreateHeadingCard(this._floorHeadingCards, key),
             this._config.group_by_areas
               ? { type: 'heading', heading: group.floorName, heading_style: 'title', icon: group.floorIcon }
               : this._buildHeadingConfig(group.covers, group.floorName, group.floorIcon)
           );
-        }
-
-        if (this._config.group_by_areas) {
-          for (const areaGroup of this._groupByAreas(group.covers)) {
-            const areaKey = this._areaSlotKey(areaGroup.areaId, group.floorId);
-            activeAreaKeys.add(areaKey);
-            const areaHeadingSlot = this.shadowRoot?.getElementById(`area-heading-${areaKey}`);
-            if (areaHeadingSlot) {
-              const areaHeadingCard = this._getOrCreateAreaHeadingCard(areaKey);
-              areaHeadingSlot.replaceChildren(areaHeadingCard);
-              areaHeadingCard.hass = this.hass;
-              areaHeadingCard.setConfig(this._buildAreaHeadingConfig(areaGroup));
+          if (this._config.group_by_areas) {
+            for (const areaGroup of this._groupByAreas(group.covers)) {
+              this._renderAreaGroup(areaGroup, group.floorId, activeAreaKeys);
             }
-            const areaGrid = this.shadowRoot?.getElementById(`area-grid-${areaKey}`);
-            if (areaGrid) this._reconcileTiles(areaGrid, areaGroup.covers);
+          } else {
+            this._renderGrid(`floor-grid-${key}`, group.covers);
           }
-        } else {
-          const floorGrid = this.shadowRoot?.getElementById(`floor-grid-${key}`);
-          if (floorGrid) this._reconcileTiles(floorGrid, group.covers);
         }
-      }
-
-      for (const [id, card] of this._tileCards) {
-        if (!activeIds.has(id)) {
-          if (card.parentNode) card.parentNode.removeChild(card);
-          this._tileCards.delete(id);
-        }
-      }
-
-      for (const [key, card] of this._floorHeadingCards) {
-        if (!activeFloorKeys.has(key)) {
-          if (card.parentNode) card.parentNode.removeChild(card);
-          this._floorHeadingCards.delete(key);
-        }
-      }
-
-      for (const [key, card] of this._areaHeadingCards) {
-        if (!activeAreaKeys.has(key)) {
-          card.remove();
-          this._areaHeadingCards.delete(key);
-        }
-      }
-
-      return;
-    }
-
-    // Reconcile heading card
-    const headingSlot = this.shadowRoot?.getElementById('heading');
-    if (headingSlot) {
-      if (!this._headingCard) {
-        this._headingCard = createHeadingCardElement();
-        headingSlot.appendChild(this._headingCard);
-      }
-      this._headingCard.hass = this.hass;
-      this._headingCard.setConfig(this._buildHeadingConfig(covers));
-    }
-
-    const activeIds = new Set(covers);
-
-    // Remove cards for entities no longer in the list
-    for (const [id, card] of this._tileCards) {
-      if (!activeIds.has(id)) {
-        if (card.parentNode) card.parentNode.removeChild(card);
-        this._tileCards.delete(id);
+      } else if (this._config.group_by_areas) {
+        for (const group of this._renderedAreaGroups) this._renderAreaGroup(group, undefined, activeAreaKeys);
+      } else {
+        this._renderGrid('grid', covers);
       }
     }
 
-    if (this._config.group_by_areas) {
-      const activeAreaKeys = new Set<string>();
-      for (const group of this._renderedAreaGroups) {
-        const key = this._areaSlotKey(group.areaId);
-        activeAreaKeys.add(key);
-        const areaHeadingSlot = this.shadowRoot?.getElementById(`area-heading-${key}`);
-        if (areaHeadingSlot) {
-          const areaHeadingCard = this._getOrCreateAreaHeadingCard(key);
-          areaHeadingSlot.replaceChildren(areaHeadingCard);
-          areaHeadingCard.hass = this.hass;
-          areaHeadingCard.setConfig(this._buildAreaHeadingConfig(group));
-        }
-        const areaGrid = this.shadowRoot?.getElementById(`area-grid-${key}`);
-        if (areaGrid) this._reconcileTiles(areaGrid, group.covers);
-      }
-      for (const [key, card] of this._areaHeadingCards) {
-        if (!activeAreaKeys.has(key)) {
-          card.remove();
-          this._areaHeadingCards.delete(key);
-        }
-      }
-      return;
-    }
-
-    const grid = this.shadowRoot?.getElementById('grid');
-    if (grid) this._reconcileTiles(grid, covers);
+    prunePool(this._tileCards, new Set(covers));
+    prunePool(this._floorHeadingCards, activeFloorKeys);
+    prunePool(this._areaHeadingCards, activeAreaKeys);
   }
 
   getCardSize(): number {

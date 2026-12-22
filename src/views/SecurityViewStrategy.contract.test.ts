@@ -108,7 +108,7 @@ describe('cameras in security view', () => {
       show_cctv_view: true,
     });
     const cameraHeading = headings(sections).find((h) => h.icon === 'mdi:cctv');
-    expect(cameraHeading?.tap_action).toEqual({ action: 'navigate', navigation_path: 'cameras' });
+    expect(cameraHeading?.tap_action).toEqual({ action: 'navigate', navigation_path: 'cctv' });
   });
 
   it('keeps the category sections intact and renders cameras after them', () => {

@@ -267,6 +267,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `areas_options` | object | `{}` | Entity-Filterung pro Bereich |
 | `areas_options.*.display_type` | `"compact"` \| `"picture"` | globaler Wert | Darstellung einer einzelnen Bereichskarte überschreiben |
 | `areas_options.*.stacks_order` | string[] | Standard-Reihenfolge | Reihenfolge der Abschnitte in einer Raum-View; im Editor per Drag & Drop oder mit den Auf-/Ab-Schaltflächen bedienbar |
+| `areas_options.*.groups_options.<gruppe>.order` | string[] | - | Feste Reihenfolge der Entitäten einer Raumgruppe (z. B. `lights`); bei Lichtern hat sie Vorrang vor `lights_sort_by` |
 | `areas_options.*.camera_streams` | (string \| object)[] | `[]` | go2rtc-/WebRTC-Streams ohne Kamera-Entität im Kamerablock des Raums; braucht `custom:webrtc-camera` |
 | `areas_options.*.custom_cards` | object[] | `[]` | Eigene Karten, Kacheln oder Sections pro Raum |
 | `areas_options.*.view_override` | object | - | Vollständige YAML-View, die die automatisch erzeugte Bereichsansicht ersetzt |

@@ -63,6 +63,26 @@ export function setPooledCardConfig(card: LovelaceCardElement, config: Record<st
   trackOperation('configure-native-card');
 }
 
+/**
+ * Make `card` the only child of its slot. Lit reuses group elements by
+ * position, so a slot may still hold the heading of another group and a pooled
+ * heading may sit in a slot that was already removed; checking `parentNode` is
+ * not enough.
+ */
+export function placePooledCard(slot: Element | null | undefined, card: LovelaceCardElement): void {
+  if (!slot || (slot.childElementCount === 1 && slot.firstElementChild === card)) return;
+  slot.replaceChildren(card);
+}
+
+/** Drop pooled elements whose key is no longer rendered. */
+export function prunePool(pool: Map<string, HTMLElement>, activeKeys: ReadonlySet<string>): void {
+  for (const [key, element] of pool) {
+    if (activeKeys.has(key)) continue;
+    element.remove();
+    pool.delete(key);
+  }
+}
+
 export function hasHassPresentationChanged(oldHass: HomeAssistant | undefined, hass: HomeAssistant): boolean {
   return (
     !oldHass ||

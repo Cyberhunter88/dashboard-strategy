@@ -34,6 +34,7 @@ import {
   haVersionAtLeast,
   getBackupEntityIds,
   getMaintenanceStatusEntityIds,
+  type MaintenanceScan,
 } from '../utils/maintenance-utils';
 import { matchVideoTips, readDismissedTips } from '../utils/video-tips';
 
@@ -89,12 +90,12 @@ const MAX_ACTIVITY_ENTITIES = 50;
 export function buildMaintenanceActivitySection(
   hass: HomeAssistant,
   config: Simon42StrategyConfig,
-  logbookRows?: number
+  logbookRows?: number,
+  scan: MaintenanceScan = buildMaintenanceScan(hass, config)
 ): LovelaceSectionConfig | null {
   if (config.show_maintenance_activity === false) return null;
   if (!hass.config?.components?.includes('logbook')) return null;
 
-  const scan = buildMaintenanceScan(hass, config);
   const criticalThreshold = config.battery_critical_threshold ?? 20;
   const ids = new Set<string>([
     ...pendingUpdateIds(hass, scan),
@@ -132,7 +133,8 @@ export function buildMaintenanceActivitySection(
  */
 export function buildMaintenanceSidebar(
   hass: HomeAssistant,
-  config: Simon42StrategyConfig
+  config: Simon42StrategyConfig,
+  scan?: MaintenanceScan
 ): LovelaceViewSidebarConfig | undefined {
   const adminCards = buildAdminCards(hass);
   if (adminCards.length === 0) return undefined;
@@ -142,7 +144,7 @@ export function buildMaintenanceSidebar(
   if (hacsCard) cards.push(hacsCard);
 
   const sections: LovelaceSectionConfig[] = [{ type: 'grid', cards }];
-  const activitySection = buildMaintenanceActivitySection(hass, config, 8);
+  const activitySection = buildMaintenanceActivitySection(hass, config, 8, scan);
   if (activitySection) sections.push(activitySection);
   const videoTipsSection = buildVideoTipsSection(hass, config);
   if (videoTipsSection) sections.push(videoTipsSection);
@@ -160,9 +162,9 @@ export function buildMaintenanceSidebar(
  */
 export function buildUpdatesFallbackSection(
   hass: HomeAssistant,
-  config: Simon42StrategyConfig
+  config: Simon42StrategyConfig,
+  scan: MaintenanceScan = buildMaintenanceScan(hass, config)
 ): LovelaceSectionConfig | null {
-  const scan = buildMaintenanceScan(hass, config);
   const pending = pendingUpdateIds(hass, scan);
   if (pending.length === 0) return null;
 
@@ -189,9 +191,9 @@ export function buildUpdatesFallbackSection(
 /** Unavailable devices/entities as tiles with area-prefixed names. */
 export function buildUnavailableSection(
   hass: HomeAssistant,
-  config: Simon42StrategyConfig
+  config: Simon42StrategyConfig,
+  scan: MaintenanceScan = buildMaintenanceScan(hass, config)
 ): LovelaceSectionConfig | null {
-  const scan = buildMaintenanceScan(hass, config);
   const blocks = listUnavailableBlocks(hass, scan);
   if (blocks.length === 0) return null;
 
@@ -220,9 +222,9 @@ export function buildUnavailableSection(
 /** Critical batteries; heading deep-links to the batteries view when it exists. */
 export function buildCriticalBatteriesSection(
   hass: HomeAssistant,
-  config: Simon42StrategyConfig
+  config: Simon42StrategyConfig,
+  scan: MaintenanceScan = buildMaintenanceScan(hass, config)
 ): LovelaceSectionConfig | null {
-  const scan = buildMaintenanceScan(hass, config);
   const criticalThreshold = config.battery_critical_threshold ?? 20;
   const critical = criticalBatteryIds(hass, scan, criticalThreshold);
   if (critical.length === 0) return null;
@@ -343,17 +345,19 @@ export function buildVideoTipsSection(
 }
 
 export function buildMaintenanceView(hass: HomeAssistant, config: Simon42StrategyConfig): LovelaceViewConfig {
-  const sidebar = buildMaintenanceSidebar(hass, config);
+  // One registry scan for every section of this view.
+  const scan = buildMaintenanceScan(hass, config);
+  const sidebar = buildMaintenanceSidebar(hass, config, scan);
   const sections: LovelaceSectionConfig[] = [];
 
   // Updates tiles only when the sidebar (built-in updates card) is not
   // available — otherwise updates would show up twice for admins.
   if (!sidebar) {
-    const updatesSection = buildUpdatesFallbackSection(hass, config);
+    const updatesSection = buildUpdatesFallbackSection(hass, config, scan);
     if (updatesSection) sections.push(updatesSection);
   }
 
-  const batteriesSection = buildCriticalBatteriesSection(hass, config);
+  const batteriesSection = buildCriticalBatteriesSection(hass, config, scan);
   if (batteriesSection) sections.push(batteriesSection);
 
   const backupSection = buildBackupSection(hass);
@@ -363,7 +367,7 @@ export function buildMaintenanceView(hass: HomeAssistant, config: Simon42Strateg
   if (technicalStatusSection) sections.push(technicalStatusSection);
 
   // Unavailable devices deliberately LAST — usually the longest list
-  const unavailableSection = buildUnavailableSection(hass, config);
+  const unavailableSection = buildUnavailableSection(hass, config, scan);
   if (unavailableSection) sections.push(unavailableSection);
 
   // All clear? Friendly empty state instead of a blank main column.
@@ -383,7 +387,7 @@ export function buildMaintenanceView(hass: HomeAssistant, config: Simon42Strateg
   // Without the sidebar, activity + video tips + HACS link trail the
   // main content
   if (!sidebar) {
-    const activitySection = buildMaintenanceActivitySection(hass, config);
+    const activitySection = buildMaintenanceActivitySection(hass, config, undefined, scan);
     if (activitySection) sections.push(activitySection);
     const videoTipsSection = buildVideoTipsSection(hass, config);
     if (videoTipsSection) sections.push(videoTipsSection);

@@ -1,10 +1,10 @@
 // ====================================================================
-// Overview Section Builder
+// Overview Section Builders
 // ====================================================================
 // Ported from dist/utils/simon42-section-builder.js (createOverviewSection)
 // with full TypeScript types.
-// Creates the "Übersicht" section with clock, alarm, search, summaries,
-// and favorites.
+// Creates the overview blocks: alarm, house mode, search, summaries,
+// favorites, and custom cards/sections.
 // ====================================================================
 
 import type { HomeAssistant } from '../types/homeassistant';
@@ -16,13 +16,6 @@ import { buildAdaptiveTileCardConfig, buildClimateTileCardConfig } from '../util
 import { buildCompleteCustomSection } from './CustomSections';
 import { getViewVisibleUsers, unionVisibleUsers, userVisibilityConditions } from '../utils/view-visibility';
 import { isUtilityViewEnabled } from '../utils/summary-view-utils';
-
-export interface OverviewSectionParams {
-  someSensorId: string | null;
-  showSearchCard: boolean;
-  config: Simon42StrategyConfig;
-  hass: HomeAssistant;
-}
 
 export function createSummaryCards(config: Simon42StrategyConfig, compact = false, slim = false): LovelaceCardConfig[] {
   const showCoversSummary = config.show_covers_summary !== false;
@@ -163,12 +156,7 @@ export function createSummariesSection(
   return cards.length > 0 ? { type: 'grid', cards } : null;
 }
 
-/**
- * Climate-only summary used when a custom weather-start layout omits the
- * aggregate summaries block. This avoids duplicating user-configured light,
- * security, and battery summaries while still surfacing available climate
- * entities automatically.
- */
+/** Summaries block of the overview; `mini` uses the compact tiles. */
 export function createWeatherStartSummariesSection(
   config: Simon42StrategyConfig,
   size: 'mini' | 'normal' = 'mini',
@@ -274,117 +262,6 @@ export function createHouseModeSection(config: Simon42StrategyConfig): LovelaceS
         grid_options: { columns: 'full' },
       },
     ],
-  };
-}
-
-/**
- * Creates the overview section with summaries, clock, optional alarm,
- * optional search card, and favorites.
- */
-export function createOverviewSection(data: OverviewSectionParams): LovelaceSectionConfig | null {
-  const { showSearchCard, config, hass } = data;
-  const showClockCard = config.show_clock_card !== false;
-  const hidden = new Set(config.hidden_section_headings || []);
-
-  // Check if alarm entity is configured
-  const alarmEntity = config.alarm_entity;
-
-  const cards: LovelaceCardConfig[] = [];
-
-  // Only show "Übersicht" heading if clock, alarm or house mode is visible
-  if ((showClockCard || alarmEntity || config.house_mode_entity) && !hidden.has('overview')) {
-    cards.push({
-      type: 'heading',
-      heading: localize('sections.overview'),
-      heading_style: 'title',
-      icon: 'mdi:overscan',
-    });
-  }
-
-  if (showClockCard) {
-    if (alarmEntity) {
-      // Clock and alarm panel side-by-side
-      cards.push({
-        type: 'clock',
-        clock_size: 'small',
-        show_seconds: false,
-      });
-      cards.push(buildAdaptiveTileCardConfig(hass, alarmEntity, { vertical: false }));
-    } else {
-      // Clock only, full width
-      cards.push({
-        type: 'clock',
-        clock_size: 'small',
-        show_seconds: false,
-        grid_options: {
-          columns: 'full',
-        },
-      });
-    }
-  } else if (alarmEntity) {
-    // No clock, but alarm panel full width
-    cards.push(
-      buildAdaptiveTileCardConfig(hass, alarmEntity, {
-        vertical: false,
-        grid_options: {
-          columns: 'full',
-        },
-      })
-    );
-  }
-
-  const houseModeSection = createHouseModeSection(config);
-  if (houseModeSection?.cards) cards.push(...houseModeSection.cards);
-
-  // Add search card if enabled
-  if (showSearchCard) {
-    const searchSection = createSearchSection(true, config.search_card_variant);
-    cards.push(...(searchSection?.cards?.slice(1) || []));
-  }
-
-  appendSummaryCards(
-    cards,
-    config,
-    config.compact_overview_summaries === true,
-    config.compact_overview_summaries === true
-  );
-
-  // Favorites section
-  const favoriteEntities = (config.favorite_entities || []).filter((entityId) => hass.states[entityId] !== undefined);
-
-  if (favoriteEntities.length > 0) {
-    if (!hidden.has('favorites')) {
-      cards.push({
-        type: 'heading',
-        heading: localize('sections.favorites'),
-      });
-    }
-
-    const showState = config.favorites_show_state === true;
-    const hideLastChanged = config.favorites_hide_last_changed === true;
-    const stateContent: string[] = [];
-    if (showState) stateContent.push('state');
-    if (!hideLastChanged) stateContent.push('last_changed');
-
-    for (const entityId of favoriteEntities) {
-      cards.push(
-        buildClimateTileCardConfig(hass, entityId, config, {
-          show_entity_picture: true,
-          vertical: false,
-          ...(stateContent.length > 0 ? { state_content: stateContent } : {}),
-        })
-      );
-    }
-  }
-
-  // If nothing is visible, skip the entire section
-  if (cards.length === 0) {
-    return null;
-  }
-
-  return {
-    type: 'grid',
-    cards,
   };
 }
 
