@@ -170,7 +170,7 @@ function buildCamerasSection(blocks: CameraBlock[], cameraViewEnabled: boolean):
         heading: localize('security.cameras'),
         heading_style: 'subtitle',
         icon: 'mdi:cctv',
-        ...(cameraViewEnabled ? { tap_action: { action: 'navigate', navigation_path: 'cameras' } } : {}),
+        ...(cameraViewEnabled ? { tap_action: { action: 'navigate', navigation_path: 'cctv' } } : {}),
       },
       ...blocks.map(leanCameraCard),
     ],

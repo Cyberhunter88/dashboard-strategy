@@ -113,3 +113,97 @@ it('renders closed covers into a pooled tile that survives unrelated updates', a
   expect(card.shadowRoot?.querySelector('hui-tile-card')).toBe(tile);
   card.remove();
 });
+
+const floorSpec = {
+  floors: [
+    { floor_id: 'eg', name: 'Ground floor' },
+    { floor_id: 'og', name: 'Upper floor' },
+  ],
+  areas: [
+    { area_id: 'kitchen', name: 'Kitchen', floor_id: 'eg' },
+    { area_id: 'bedroom', name: 'Bedroom', floor_id: 'og' },
+  ],
+};
+
+function withStates(hass: HomeAssistant, states: Record<string, string>): HomeAssistant {
+  const next = { ...hass.states };
+  for (const [id, state] of Object.entries(states)) next[id] = { ...next[id], state };
+  return { ...hass, states: next };
+}
+
+/** Floor name → entities rendered below it, as the user sees it. */
+function floorLayout(card: TestCard): Array<[string, string[]]> {
+  return [...(card.shadowRoot?.querySelectorAll('.floor-section') ?? [])].map((section) => [
+    [...section.querySelectorAll('hui-heading-card')]
+      .map((heading) => String((heading as FakeNativeCard).config?.heading).replace(/ \(\d+\)$/, ''))
+      .join('+'),
+    [...section.querySelectorAll('hui-tile-card')].map((tile) => String((tile as FakeNativeCard).config?.entity)),
+  ]);
+}
+
+it.each([
+  {
+    tag: 'dashboard-strategy-lights-group-card',
+    config: { group_type: 'on' },
+    ids: ['light.kitchen', 'light.bedroom'],
+    attributes: {},
+    shown: 'on',
+    hidden: 'off',
+  },
+  {
+    tag: 'dashboard-strategy-covers-group-card',
+    config: { group_type: 'open', device_classes: ['shutter'] },
+    ids: ['cover.kitchen', 'cover.bedroom'],
+    attributes: { device_class: 'shutter' },
+    shown: 'open',
+    hidden: 'closed',
+  },
+])('keeps floor headings with their floor while entities change state: $tag', async (testCase) => {
+  const { tag, config, ids, attributes, shown, hidden } = testCase;
+  const [kitchen, bedroom] = ids;
+  const hass = makeHass({
+    ...floorSpec,
+    entities: [
+      { entity_id: kitchen, state: shown, area_id: 'kitchen', attributes },
+      { entity_id: bedroom, state: shown, area_id: 'bedroom', attributes },
+    ],
+  });
+  Registry.initialize(hass, strategyConfig);
+  const card = mount(tag, { ...config, config: strategyConfig, group_by_floors: true }, hass);
+  await settle(card);
+  const both = [
+    ['Ground floor', [kitchen]],
+    ['Upper floor', [bedroom]],
+  ];
+  expect(floorLayout(card)).toEqual(both);
+
+  card.hass = withStates(hass, { [kitchen]: hidden });
+  await settle(card);
+  expect(floorLayout(card)).toEqual([['Upper floor', [bedroom]]]);
+
+  card.hass = withStates(hass, {});
+  await settle(card);
+  expect(floorLayout(card)).toEqual(both);
+
+  card.hass = withStates(hass, { [kitchen]: hidden, [bedroom]: hidden });
+  await settle(card);
+  card.hass = withStates(hass, {});
+  await settle(card);
+  expect(floorLayout(card)).toEqual(both);
+  card.remove();
+});
+
+it('keeps a configured light order instead of sorting by last change', async () => {
+  const hass = makeHass({ entities: [{ entity_id: 'light.a' }, { entity_id: 'light.b' }, { entity_id: 'light.c' }] });
+  hass.states['light.b'].last_changed = '2026-06-01T00:00:00+00:00';
+  Registry.initialize(hass, strategyConfig);
+  const card = mount(
+    'dashboard-strategy-lights-group-card',
+    { group_type: 'all', config: strategyConfig, keep_order: true, entities: ['light.c', 'light.a', 'light.b'] },
+    hass
+  );
+  await settle(card);
+  const tiles = [...(card.shadowRoot?.querySelectorAll('hui-tile-card') ?? [])] as FakeNativeCard[];
+  expect(tiles.map((tile) => tile.config?.entity)).toEqual(['light.c', 'light.a', 'light.b']);
+  card.remove();
+});

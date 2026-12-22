@@ -271,10 +271,11 @@ class DashboardStrategyAreaNavigationCard extends HTMLElement {
   }
 
   private _updateLabel(): void {
-    this.setAttribute(
-      'aria-label',
-      String(this._config?.name ?? this._hass?.areas[String(this._config?.area)]?.name ?? this._config?.area ?? '')
+    const label = String(
+      this._config?.name ?? this._hass?.areas[String(this._config?.area)]?.name ?? this._config?.area ?? ''
     );
+    // Runs on every hass update; only touch the DOM when the name changed.
+    if (this.getAttribute('aria-label') !== label) this.setAttribute('aria-label', label);
   }
 }
 

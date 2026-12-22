@@ -342,3 +342,28 @@ describe('room garage door and radon badges', () => {
     ]);
   });
 });
+
+describe('room light order', () => {
+  it('hands a configured order to the lights card', async () => {
+    const lightsHass = makeHass({
+      areas: [area],
+      entities: [
+        { entity_id: 'light.a', area_id: 'kitchen' },
+        { entity_id: 'light.b', area_id: 'kitchen' },
+      ],
+    });
+    const lightsCard = async (groups_options: Record<string, unknown>) => {
+      const dashboardConfig = {};
+      Registry.initialize(lightsHass, dashboardConfig);
+      const view = await generate({ area, dashboardConfig, groups_options }, lightsHass);
+      return (view.sections ?? [])
+        .flatMap((section) => section.cards ?? [])
+        .find((card) => card.type === 'custom:dashboard-strategy-lights-group-card');
+    };
+    expect(await lightsCard({ lights: { order: ['light.b', 'light.a'] } })).toMatchObject({
+      entities: ['light.b', 'light.a'],
+      keep_order: true,
+    });
+    expect(await lightsCard({})).not.toHaveProperty('keep_order');
+  });
+});

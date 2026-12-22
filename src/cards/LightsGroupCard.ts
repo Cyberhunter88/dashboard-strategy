@@ -22,6 +22,8 @@ import {
   haveEntityStatesChanged,
   haveEntityMembershipChanged,
   hasHassPresentationChanged,
+  placePooledCard,
+  prunePool,
   setPooledCardConfig,
   propagateHassToCards,
   type LovelaceCardElement,
@@ -39,6 +41,8 @@ interface LightsGroupConfig {
   heading_icon?: string;
   area?: AreaRegistryEntry;
   default_expanded?: boolean;
+  /** `entities` carries a configured order; do not sort them again. */
+  keep_order?: boolean;
 }
 
 interface FloorGroup {
@@ -290,9 +294,7 @@ class Simon42LightsGroupCard extends LitElement {
     const availableSourceIds = sourceIds.filter((id) => isEntityCurrentlyAvailable(this.hass, id, this._config.config));
     if (availableSourceIds.length === 0) return [];
 
-    if (this._config.group_type === 'all') {
-      return availableSourceIds.sort((a, b) => this._compareLightIds(a, b));
-    }
+    if (this._config.group_type === 'all') return this._sortLightIds(availableSourceIds);
 
     const targetState = this._config.group_type === 'on' ? 'on' : 'off';
 
@@ -302,7 +304,7 @@ class Simon42LightsGroupCard extends LitElement {
       if (state && state.state === targetState) relevant.push(id);
     }
 
-    return relevant.sort((a, b) => this._compareLightIds(a, b));
+    return this._sortLightIds(relevant);
   }
 
   private _calculateRenderKey(lights: Iterable<string>): string {
@@ -315,6 +317,11 @@ class Simon42LightsGroupCard extends LitElement {
         this._config.nested_groups === true ? getGroupMembers(attrs) : null,
       ];
     });
+  }
+
+  private _sortLightIds(lightIds: string[]): string[] {
+    if (this._config.keep_order === true) return lightIds;
+    return lightIds.sort((a, b) => this._compareLightIds(a, b));
   }
 
   private _compareLightIds(a: string, b: string): number {
@@ -357,7 +364,9 @@ class Simon42LightsGroupCard extends LitElement {
       (id): id is string => typeof id === 'string' && id.startsWith('light.') && id !== entityId && candidateSet.has(id)
     );
 
-    return [...new Set(childIds)].sort((a, b) => this._compareLightIds(a, b));
+    // Follow the candidate order, so a configured order also applies to nested members.
+    const childSet = new Set(childIds);
+    return this._sortLightIds([...candidateSet].filter((id) => childSet.has(id)));
   }
 
   private _collectDescendants(
@@ -415,9 +424,7 @@ class Simon42LightsGroupCard extends LitElement {
       }
     }
 
-    const topLevelIds = lightIds
-      .filter((entityId) => !allNestedChildIds.has(entityId))
-      .sort((a, b) => this._compareLightIds(a, b));
+    const topLevelIds = this._sortLightIds(lightIds.filter((entityId) => !allNestedChildIds.has(entityId)));
 
     return { topLevelIds, nodes };
   }
@@ -732,20 +739,40 @@ class Simon42LightsGroupCard extends LitElement {
     `;
   }
 
-  private _getOrCreateFloorHeadingCard(key: string): LovelaceCardElement {
-    let card = this._floorHeadingCards.get(key);
-    if (card) return card;
-    card = createHeadingCardElement();
-    this._floorHeadingCards.set(key, card);
+  /** Renders a pooled heading into its slot; unchanged configs are not set again. */
+  private _renderHeading(slotId: string, card: LovelaceCardElement, config: Record<string, unknown>): void {
+    const slot = this.shadowRoot?.getElementById(slotId);
+    if (!slot) return;
+    setPooledCardConfig(card, config);
+    card.hass = this.hass;
+    placePooledCard(slot, card);
+  }
+
+  private _getOrCreateHeadingCard(pool: Map<string, LovelaceCardElement>, key: string): LovelaceCardElement {
+    let card = pool.get(key);
+    if (!card) {
+      card = createHeadingCardElement();
+      pool.set(key, card);
+    }
     return card;
   }
 
-  private _getOrCreateAreaHeadingCard(key: string): LovelaceCardElement {
-    let card = this._areaHeadingCards.get(key);
-    if (card) return card;
-    card = createHeadingCardElement();
-    this._areaHeadingCards.set(key, card);
-    return card;
+  private _renderGrid(gridId: string, lights: string[]): void {
+    const grid = this.shadowRoot?.getElementById(gridId);
+    if (!grid) return;
+    const hierarchy = this._buildHierarchy(lights);
+    this._reconcileHierarchy(grid, hierarchy.topLevelIds, hierarchy.nodes);
+  }
+
+  private _renderAreaGroup(group: AreaGroup, floorId: string | null | undefined, activeAreaKeys: Set<string>): void {
+    const key = this._areaSlotKey(group.areaId, floorId);
+    activeAreaKeys.add(key);
+    this._renderHeading(
+      `area-heading-${key}`,
+      this._getOrCreateHeadingCard(this._areaHeadingCards, key),
+      this._buildAreaHeadingConfig(group)
+    );
+    this._renderGrid(`area-grid-${key}`, group.lights);
   }
 
   protected updated(changedProps: PropertyValues): void {
@@ -759,145 +786,41 @@ class Simon42LightsGroupCard extends LitElement {
 
     if (lights.length === 0) return;
 
+    this._headingCard ??= createHeadingCardElement();
+    this._renderHeading('heading', this._headingCard, this._buildHeadingConfig(lights));
+
+    const activeFloorKeys = new Set<string>();
+    const activeAreaKeys = new Set<string>();
     if (this._config.group_by_floors) {
-      const floorGroups = this._renderedFloorGroups;
-
-      // Reconcile main heading (total count)
-      const headingSlot = this.shadowRoot?.getElementById('heading');
-      if (headingSlot) {
-        if (!this._headingCard) {
-          this._headingCard = createHeadingCardElement();
-        }
-        const mainHeadingCard = this._headingCard;
-        headingSlot.appendChild(mainHeadingCard);
-        mainHeadingCard.hass = this.hass;
-        mainHeadingCard.setConfig(this._buildHeadingConfig(lights));
-      }
-
-      // Reconcile per-floor sections
-      const allActiveIds = new Set(lights);
-      const activeAreaKeys = new Set<string>();
-      for (const group of floorGroups) {
-        const key = group.floorId || '_none';
-        const floorHeadingSlot = this.shadowRoot?.getElementById(`floor-heading-${key}`);
-        if (floorHeadingSlot) {
-          const headingCard = this._getOrCreateFloorHeadingCard(key);
-          if (!headingCard.parentNode) floorHeadingSlot.appendChild(headingCard);
-          headingCard.hass = this.hass;
-          headingCard.setConfig(
-            this._config.group_by_areas
-              ? { type: 'heading', heading: group.floorName, heading_style: 'title', icon: group.floorIcon }
-              : this._buildHeadingConfig(group.lights, group.floorName, group.floorIcon)
-          );
-        }
-
+      for (const group of this._renderedFloorGroups) {
+        const key = this._getFloorDomKey(group.floorId);
+        activeFloorKeys.add(key);
+        this._renderHeading(
+          `floor-heading-${key}`,
+          this._getOrCreateHeadingCard(this._floorHeadingCards, key),
+          this._config.group_by_areas
+            ? { type: 'heading', heading: group.floorName, heading_style: 'title', icon: group.floorIcon }
+            : this._buildHeadingConfig(group.lights, group.floorName, group.floorIcon)
+        );
         if (this._config.group_by_areas) {
           for (const areaGroup of this._groupByAreas(group.lights)) {
-            const areaKey = this._areaSlotKey(areaGroup.areaId, group.floorId);
-            activeAreaKeys.add(areaKey);
-            const slot = this.shadowRoot?.getElementById(`area-heading-${areaKey}`);
-            if (slot) {
-              const card = this._getOrCreateAreaHeadingCard(areaKey);
-              slot.replaceChildren(card);
-              card.hass = this.hass;
-              card.setConfig(this._buildAreaHeadingConfig(areaGroup));
-            }
-            const grid = this.shadowRoot?.getElementById(`area-grid-${areaKey}`);
-            if (grid) {
-              const hierarchy = this._buildHierarchy(areaGroup.lights);
-              this._reconcileHierarchy(grid, hierarchy.topLevelIds, hierarchy.nodes);
-            }
+            this._renderAreaGroup(areaGroup, group.floorId, activeAreaKeys);
           }
         } else {
-          const grid = this.shadowRoot?.getElementById(`floor-grid-${key}`);
-          if (grid) {
-            const hierarchy = this._buildHierarchy(group.lights);
-            this._reconcileHierarchy(grid, hierarchy.topLevelIds, hierarchy.nodes);
-          }
+          this._renderGrid(`floor-grid-${key}`, group.lights);
         }
       }
-
-      // Clean up stale pool entries
-      for (const [id, card] of this._tileCards) {
-        if (!allActiveIds.has(id)) {
-          if (card.parentNode) card.parentNode.removeChild(card);
-          this._tileCards.delete(id);
-        }
-      }
-      for (const [id, container] of this._groupContainers) {
-        if (!allActiveIds.has(id)) {
-          if (container.parentNode) container.parentNode.removeChild(container);
-          this._groupContainers.delete(id);
-        }
-      }
-      for (const [key, card] of this._areaHeadingCards) {
-        if (!activeAreaKeys.has(key)) {
-          card.remove();
-          this._areaHeadingCards.delete(key);
-        }
-      }
-      return;
+    } else if (this._config.group_by_areas) {
+      for (const group of this._renderedAreaGroups) this._renderAreaGroup(group, undefined, activeAreaKeys);
+    } else {
+      this._renderGrid('grid', lights);
     }
 
-    // Flat mode (no floor grouping)
-    const headingSlot = this.shadowRoot?.getElementById('heading');
-    if (headingSlot) {
-      if (!this._headingCard) {
-        this._headingCard = createHeadingCardElement();
-      }
-      const mainHeadingCard = this._headingCard;
-      headingSlot.appendChild(mainHeadingCard);
-      mainHeadingCard.hass = this.hass;
-      mainHeadingCard.setConfig(this._buildHeadingConfig(lights));
-    }
-
-    // Clean up stale pool entries
     const activeIds = new Set(lights);
-    for (const [id, card] of this._tileCards) {
-      if (!activeIds.has(id)) {
-        if (card.parentNode) card.parentNode.removeChild(card);
-        this._tileCards.delete(id);
-      }
-    }
-
-    for (const [id, container] of this._groupContainers) {
-      if (!activeIds.has(id)) {
-        if (container.parentNode) container.parentNode.removeChild(container);
-        this._groupContainers.delete(id);
-      }
-    }
-
-    if (this._config.group_by_areas) {
-      const activeAreaKeys = new Set<string>();
-      for (const group of this._renderedAreaGroups) {
-        const key = this._areaSlotKey(group.areaId);
-        activeAreaKeys.add(key);
-        const slot = this.shadowRoot?.getElementById(`area-heading-${key}`);
-        if (slot) {
-          const card = this._getOrCreateAreaHeadingCard(key);
-          slot.replaceChildren(card);
-          card.hass = this.hass;
-          card.setConfig(this._buildAreaHeadingConfig(group));
-        }
-        const grid = this.shadowRoot?.getElementById(`area-grid-${key}`);
-        if (grid) {
-          const hierarchy = this._buildHierarchy(group.lights);
-          this._reconcileHierarchy(grid, hierarchy.topLevelIds, hierarchy.nodes);
-        }
-      }
-      for (const [key, card] of this._areaHeadingCards) {
-        if (!activeAreaKeys.has(key)) {
-          card.remove();
-          this._areaHeadingCards.delete(key);
-        }
-      }
-      return;
-    }
-
-    const grid = this.shadowRoot?.getElementById('grid');
-    if (!grid) return;
-    const hierarchy = this._buildHierarchy(lights);
-    this._reconcileHierarchy(grid, hierarchy.topLevelIds, hierarchy.nodes);
+    prunePool(this._tileCards, activeIds);
+    prunePool(this._groupContainers, activeIds);
+    prunePool(this._floorHeadingCards, activeFloorKeys);
+    prunePool(this._areaHeadingCards, activeAreaKeys);
   }
 
   getCardSize(): number {

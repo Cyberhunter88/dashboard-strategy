@@ -678,7 +678,8 @@ class Simon42ViewRoomStrategy extends HTMLElement {
     }
 
     // Sort lights by last_changed (unless custom order)
-    if (!groupsOptions.lights?.order) {
+    const hasLightOrder = (groupsOptions.lights?.order?.length ?? 0) > 0;
+    if (!hasLightOrder) {
       roomEntities.lights.sort((a, b) =>
         sortLights(a, b, hass, dashboardConfig.lights_sort_by, (entityId) => stripAreaName(entityId, area, hass))
       );
@@ -712,6 +713,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
             heading_icon: 'mdi:lightbulb',
             area,
             default_expanded: true,
+            ...(hasLightOrder ? { keep_order: true } : {}),
             nested_groups: dashboardConfig.nested_light_groups === true,
           },
         ],

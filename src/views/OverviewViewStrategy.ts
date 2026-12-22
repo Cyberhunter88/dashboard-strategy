@@ -172,6 +172,46 @@ function createCompactWeatherSection(weatherEntity: string): LovelaceSectionConf
   };
 }
 
+const WEATHER_BLOCKS = {
+  weather_current: {
+    heading: 'sections.weather',
+    icon: 'mdi:weather-partly-cloudy',
+    card: { show_current: true, show_forecast: false },
+  },
+  weather_hourly: {
+    heading: 'sections.weather_today',
+    icon: 'mdi:clock-outline',
+    card: { forecast_type: 'hourly', show_current: false, show_forecast: true },
+  },
+  weather_daily: {
+    heading: 'sections.weather_next_days',
+    icon: 'mdi:calendar-outline',
+    card: { forecast_type: 'daily', show_current: false, show_forecast: true },
+  },
+} as const;
+
+/** One native weather block, shared by the generated order and the free layout. */
+function createWeatherBlock(
+  key: keyof typeof WEATHER_BLOCKS,
+  weatherEntity: string | null,
+  config: Simon42StrategyConfig
+): LovelaceSectionConfig | null {
+  if (!weatherEntity || config.show_weather === false) return null;
+  if (getWeatherStartWeatherMode(config) === 'compact_hourly') {
+    // The compact tile already contains the hourly forecast.
+    if (key === 'weather_current') return createCompactWeatherSection(weatherEntity);
+    if (key === 'weather_hourly') return null;
+  }
+  const { heading, icon, card } = WEATHER_BLOCKS[key];
+  return {
+    type: 'grid',
+    cards: [
+      { type: 'heading', heading: localize(heading), heading_style: 'title', icon },
+      { type: 'weather-forecast', entity: weatherEntity, ...card, grid_options: { columns: 'full' } },
+    ],
+  };
+}
+
 function withBlockOverride(
   key: WeatherStartKey,
   defaultSection: LovelaceSectionConfig | null,
@@ -316,7 +356,6 @@ function createWeatherStartSectionsFromItems(
   additionalBlocks: Partial<Record<WeatherStartKey, LovelaceSectionConfig | null>> = {}
 ): LovelaceSectionConfig[] {
   const compactDefaultPresentation = usesDefaultWeatherStartLayout(dashboardConfig);
-  const weatherStartMode = getWeatherStartWeatherMode(dashboardConfig);
   const areasById = new Map(visibleAreas.map((area) => [area.area_id, area]));
   const normalizedItems = normalizeWeatherStartLayoutItemsForRender(
     withEnabledOptionalBlocks(items, dashboardConfig),
@@ -388,77 +427,9 @@ function createWeatherStartSectionsFromItems(
         section = additionalBlocks.overview ?? null;
         break;
       case 'weather_current':
-        section =
-          weatherEntity && dashboardConfig.show_weather !== false
-            ? weatherStartMode === 'compact_hourly'
-              ? createCompactWeatherSection(weatherEntity)
-              : {
-                  type: 'grid',
-                  cards: [
-                    {
-                      type: 'heading',
-                      heading: localize('sections.weather'),
-                      heading_style: 'title',
-                      icon: 'mdi:weather-partly-cloudy',
-                    },
-                    {
-                      type: 'weather-forecast',
-                      entity: weatherEntity,
-                      show_current: true,
-                      show_forecast: false,
-                      grid_options: { columns: 'full' },
-                    },
-                  ],
-                }
-            : null;
-        break;
       case 'weather_hourly':
-        section =
-          weatherEntity && dashboardConfig.show_weather !== false && weatherStartMode !== 'compact_hourly'
-            ? {
-                type: 'grid',
-                cards: [
-                  {
-                    type: 'heading',
-                    heading: localize('sections.weather_today'),
-                    heading_style: 'title',
-                    icon: 'mdi:clock-outline',
-                  },
-                  {
-                    type: 'weather-forecast',
-                    entity: weatherEntity,
-                    forecast_type: 'hourly',
-                    show_current: false,
-                    show_forecast: true,
-                    grid_options: { columns: 'full' },
-                  },
-                ],
-              }
-            : null;
-        break;
       case 'weather_daily':
-        section =
-          weatherEntity && dashboardConfig.show_weather !== false
-            ? {
-                type: 'grid',
-                cards: [
-                  {
-                    type: 'heading',
-                    heading: localize('sections.weather_next_days'),
-                    heading_style: 'title',
-                    icon: 'mdi:calendar-outline',
-                  },
-                  {
-                    type: 'weather-forecast',
-                    entity: weatherEntity,
-                    forecast_type: 'daily',
-                    show_current: false,
-                    show_forecast: true,
-                    grid_options: { columns: 'full' },
-                  },
-                ],
-              }
-            : null;
+        section = createWeatherBlock(item.type, weatherEntity, dashboardConfig);
         break;
       case 'weather_details':
         section =
@@ -603,7 +574,6 @@ function createWeatherStartSections(
   additionalBlocks: Partial<Record<WeatherStartKey, LovelaceSectionConfig | null>> = {}
 ): LovelaceSectionConfig[] {
   const compactDefaultPresentation = usesDefaultWeatherStartLayout(dashboardConfig);
-  const weatherStartMode = getWeatherStartWeatherMode(dashboardConfig);
   const normalizedOrder = mergeConfiguredOrder(order, DEFAULT_WEATHER_START_ORDER);
 
   const blockMap = new Map<WeatherStartKey, LovelaceSectionConfig | LovelaceSectionConfig[] | null>();
@@ -650,93 +620,9 @@ function createWeatherStartSections(
   blockMap.set('light_favorites', createLightFavoritesSection(hass, dashboardConfig));
   blockMap.set('house_mode', createHouseModeSection(dashboardConfig));
 
-  blockMap.set(
-    'weather_current',
-    withBlockOverride(
-      'weather_current',
-      weatherEntity && dashboardConfig.show_weather !== false
-        ? weatherStartMode === 'compact_hourly'
-          ? createCompactWeatherSection(weatherEntity)
-          : {
-              type: 'grid',
-              cards: [
-                {
-                  type: 'heading',
-                  heading: localize('sections.weather'),
-                  heading_style: 'title',
-                  icon: 'mdi:weather-partly-cloudy',
-                },
-                {
-                  type: 'weather-forecast',
-                  entity: weatherEntity,
-                  show_current: true,
-                  show_forecast: false,
-                  grid_options: { columns: 'full' },
-                },
-              ],
-            }
-        : null,
-      blocksConfig
-    )
-  );
-
-  blockMap.set(
-    'weather_hourly',
-    withBlockOverride(
-      'weather_hourly',
-      weatherEntity && dashboardConfig.show_weather !== false && weatherStartMode !== 'compact_hourly'
-        ? {
-            type: 'grid',
-            cards: [
-              {
-                type: 'heading',
-                heading: localize('sections.weather_today'),
-                heading_style: 'title',
-                icon: 'mdi:clock-outline',
-              },
-              {
-                type: 'weather-forecast',
-                entity: weatherEntity,
-                forecast_type: 'hourly',
-                show_current: false,
-                show_forecast: true,
-                grid_options: { columns: 'full' },
-              },
-            ],
-          }
-        : null,
-      blocksConfig
-    )
-  );
-
-  blockMap.set(
-    'weather_daily',
-    withBlockOverride(
-      'weather_daily',
-      weatherEntity && dashboardConfig.show_weather !== false
-        ? {
-            type: 'grid',
-            cards: [
-              {
-                type: 'heading',
-                heading: localize('sections.weather_next_days'),
-                heading_style: 'title',
-                icon: 'mdi:calendar-outline',
-              },
-              {
-                type: 'weather-forecast',
-                entity: weatherEntity,
-                forecast_type: 'daily',
-                show_current: false,
-                show_forecast: true,
-                grid_options: { columns: 'full' },
-              },
-            ],
-          }
-        : null,
-      blocksConfig
-    )
-  );
+  for (const key of ['weather_current', 'weather_hourly', 'weather_daily'] as const) {
+    blockMap.set(key, withBlockOverride(key, createWeatherBlock(key, weatherEntity, dashboardConfig), blocksConfig));
+  }
 
   blockMap.set('custom_cards', customCardsSection);
   blockMap.set('custom_sections', customSections.length > 0 ? customSections : null);
@@ -764,6 +650,50 @@ function createWeatherStartSections(
   }
 
   return sections;
+}
+
+function hasAreaCard(section: LovelaceSectionConfig): boolean {
+  return !!section.cards?.some((card) => card.type === 'custom:dashboard-strategy-area-card');
+}
+
+/**
+ * One badge per player with live conditions: the strategy only regenerates on
+ * registry changes. Each badge also requires the earlier players to be quiet,
+ * so at most one shows at a time.
+ */
+function createNowPlayingBadges(playerIds: string[]): LovelaceBadgeConfig[] {
+  return playerIds.map((entity, index) => ({
+    type: 'entity',
+    entity,
+    icon: 'mdi:play-circle',
+    color: 'green',
+    show_state: false,
+    tap_action: { action: 'more-info' },
+    visibility: [
+      { condition: 'state', entity, state: 'playing' },
+      ...playerIds.slice(0, index).map((earlier) => ({ condition: 'state', entity: earlier, state_not: 'playing' })),
+    ],
+  }));
+}
+
+/** Day and night variant of the sun badge; live conditions show one of them. */
+function createSunBadges(): LovelaceBadgeConfig[] {
+  const badge = { type: 'entity', entity: 'sun.sun', name: '', tap_action: { action: 'more-info' } };
+  const above = 'above_horizon';
+  return [
+    {
+      ...badge,
+      icon: 'mdi:weather-sunset-down',
+      color: 'amber',
+      visibility: [{ condition: 'state', entity: 'sun.sun', state: above }],
+    },
+    {
+      ...badge,
+      icon: 'mdi:weather-sunset-up',
+      color: 'indigo',
+      visibility: [{ condition: 'state', entity: 'sun.sun', state_not: above }],
+    },
+  ];
 }
 
 class Simon42ViewOverviewStrategy extends HTMLElement {
@@ -810,37 +740,39 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       customCardsBySection.set(target, list);
     }
 
-    // Build sections
-    const createdAreasSections = createAreasSection(
-      visibleAreas,
-      groupByFloors,
-      hass,
-      hiddenHeadings.has('areas'),
-      hiddenHeadings.has('areas_other')
-    );
-    const areasSections = Array.isArray(createdAreasSections) ? createdAreasSections : [createdAreasSections];
-    const assignedAreaCards = customCardsBySection.get('areas') || [];
-    const renderedAreaCards = renderParsedCustomCards(assignedAreaCards, 'subtitle');
-    if (renderedAreaCards.length > 0) {
-      const lastAreaSection = areasSections[areasSections.length - 1];
-      const hasGeneratedAreaCards = areasSections.some((section) =>
-        section.cards?.some((card) => card.type === 'custom:dashboard-strategy-area-card')
-      );
-      if (hasGeneratedAreaCards) {
-        attachCustomCardsToSection(lastAreaSection, assignedAreaCards);
-      } else {
-        const cards: LovelaceCardConfig[] = [];
-        if (!hiddenHeadings.has('areas')) {
-          cards.push({
-            type: 'heading',
-            heading: localize('sections.areas'),
-            heading_style: 'title',
-            icon: 'mdi:floor-plan',
-          });
-        }
-        cards.push(...renderedAreaCards);
-        areasSections.push({ type: 'grid', cards });
-      }
+    // Build sections. The free layout places its area cards itself.
+    const usesFreeLayout = !!dashboardConfig.weather_start_layout_items?.length;
+    const areasSections = usesFreeLayout
+      ? []
+      : [
+          createAreasSection(
+            visibleAreas,
+            groupByFloors,
+            hass,
+            hiddenHeadings.has('areas'),
+            hiddenHeadings.has('areas_other')
+          ),
+        ].flat();
+    // Custom cards of the areas section join the last section with area cards
+    // below; without any area card they get their own section.
+    const areaExtras = renderParsedCustomCards(customCardsBySection.get('areas') || [], 'subtitle');
+    if (areaExtras.length > 0 && !areasSections.some(hasAreaCard)) {
+      areasSections.push({
+        type: 'grid',
+        cards: [
+          ...(hiddenHeadings.has('areas')
+            ? []
+            : [
+                {
+                  type: 'heading',
+                  heading: localize('sections.areas'),
+                  heading_style: 'title' as const,
+                  icon: 'mdi:floor-plan',
+                },
+              ]),
+          ...areaExtras,
+        ],
+      });
     }
 
     const customBadges = (dashboardConfig.custom_badges || [])
@@ -880,35 +812,11 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       }
     }
 
-    const nowPlayingBadges: LovelaceBadgeConfig[] = [];
-    if (dashboardConfig.show_now_playing_badge === true) {
-      const playing = Registry.getVisibleEntityIdsForDomain('media_player').find(
-        (id) => hass.states[id]?.state === 'playing'
-      );
-      if (playing) {
-        nowPlayingBadges.push({
-          type: 'entity',
-          entity: playing,
-          icon: 'mdi:play-circle',
-          color: 'green',
-          show_state: false,
-          tap_action: { action: 'more-info' },
-        });
-      }
-    }
-
-    const sunBadges: LovelaceBadgeConfig[] = [];
-    if (dashboardConfig.show_sun_badge === true && hass.states['sun.sun']) {
-      const isAbove = hass.states['sun.sun'].state === 'above_horizon';
-      sunBadges.push({
-        type: 'entity',
-        entity: 'sun.sun',
-        name: '',
-        icon: isAbove ? 'mdi:weather-sunset-down' : 'mdi:weather-sunset-up',
-        color: isAbove ? 'amber' : 'indigo',
-        tap_action: { action: 'more-info' },
-      });
-    }
+    const nowPlayingBadges =
+      dashboardConfig.show_now_playing_badge === true
+        ? createNowPlayingBadges(Registry.getVisibleEntityIdsForDomain('media_player'))
+        : [];
+    const sunBadges = dashboardConfig.show_sun_badge === true && hass.states['sun.sun'] ? createSunBadges() : [];
 
     const updatesBadges: LovelaceBadgeConfig[] = [];
     if (dashboardConfig.show_updates_badge === true) {
@@ -1061,50 +969,43 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       ),
     };
 
-    {
-      const overviewSections = dashboardConfig.weather_start_layout_items?.length
-        ? createWeatherStartSectionsFromItems(
-            dashboardConfig.weather_start_layout_items,
-            weatherEntity ?? null,
-            visibleAreas,
-            dashboardConfig,
-            hass,
-            additionalBlocks
-          )
-        : createWeatherStartSections(
-            weatherEntity ?? null,
-            areasSections,
-            createCustomCardsSection(
-              customCardsBySection.get('custom_cards') || [],
-              dashboardConfig.custom_cards_heading,
-              dashboardConfig.custom_cards_icon,
-              hiddenHeadings.has('custom_cards')
-            ),
-            createCustomSectionsArray(dashboardConfig.custom_sections || [], hiddenHeadings.has('custom_sections')),
-            dashboardConfig,
-            hass,
-            dashboardConfig.weather_start_order ?? [...DEFAULT_WEATHER_START_ORDER],
-            dashboardConfig.weather_start_blocks_config ?? {},
-            additionalBlocks
-          );
-      const areaExtras = renderParsedCustomCards(customCardsBySection.get('areas') || [], 'subtitle');
-      if (areaExtras.length > 0) {
-        for (let index = overviewSections.length - 1; index >= 0; index--) {
-          const section = overviewSections[index];
-          if (section.cards?.some((card) => card.type === 'custom:dashboard-strategy-area-card')) {
-            section.cards.push(...areaExtras);
-            break;
-          }
-        }
+    const overviewSections = usesFreeLayout
+      ? createWeatherStartSectionsFromItems(
+          dashboardConfig.weather_start_layout_items ?? [],
+          weatherEntity ?? null,
+          visibleAreas,
+          dashboardConfig,
+          hass,
+          additionalBlocks
+        )
+      : createWeatherStartSections(
+          weatherEntity ?? null,
+          areasSections,
+          createCustomCardsSection(
+            customCardsBySection.get('custom_cards') || [],
+            dashboardConfig.custom_cards_heading,
+            dashboardConfig.custom_cards_icon,
+            hiddenHeadings.has('custom_cards')
+          ),
+          createCustomSectionsArray(dashboardConfig.custom_sections || [], hiddenHeadings.has('custom_sections')),
+          dashboardConfig,
+          hass,
+          dashboardConfig.weather_start_order ?? [...DEFAULT_WEATHER_START_ORDER],
+          dashboardConfig.weather_start_blocks_config ?? {},
+          additionalBlocks
+        );
+    if (areaExtras.length > 0) {
+      for (let index = overviewSections.length - 1; index >= 0; index--) {
+        if (!hasAreaCard(overviewSections[index])) continue;
+        overviewSections[index].cards?.push(...areaExtras);
+        break;
       }
-      const totalCards = overviewSections.reduce((sum, s) => sum + (s.cards?.length || 0), 0);
-      timeEnd('overview-generate');
-      debugLog(
-        `Weather start: ${overviewSections.length} sections, ${totalCards} cards, ${personBadges.length} badges`
-      );
-
-      return createOverviewView(overviewSections, overviewBadges, dashboardConfig);
     }
+    const totalCards = overviewSections.reduce((sum, s) => sum + (s.cards?.length || 0), 0);
+    timeEnd('overview-generate');
+    debugLog(`Weather start: ${overviewSections.length} sections, ${totalCards} cards, ${personBadges.length} badges`);
+
+    return createOverviewView(overviewSections, overviewBadges, dashboardConfig);
   }
 }
 

@@ -13,7 +13,6 @@ import type {
   AreaCustomCard,
   CustomCard,
   CustomSection,
-  SectionKey,
   Simon42StrategyConfig,
   WeatherStartKey,
   WeatherStartLayoutItem,
@@ -29,19 +28,6 @@ type BlockMeta = { icon: string; labelKey: string };
 const WEATHER_START_BLOCK_META_MAP = new Map<WeatherStartKey, BlockMeta>(
   Object.entries(WEATHER_START_BLOCK_META) as [WeatherStartKey, BlockMeta][]
 );
-
-const SECTION_META = new Map<SectionKey, BlockMeta>([
-  ['overview', { icon: 'mdi:home-outline', labelKey: 'sections.overview' }],
-  ['custom_cards', { icon: 'mdi:cards', labelKey: 'sections.custom_cards' }],
-  ['areas', { icon: 'mdi:floor-plan', labelKey: 'sections.areas' }],
-  ['weather', { icon: 'mdi:weather-partly-cloudy', labelKey: 'sections.weather' }],
-  ['energy', { icon: 'mdi:lightning-bolt', labelKey: 'sections.energy' }],
-]);
-
-/** Translation key for a legacy overview section heading. */
-export function getSectionLabelKey(key: SectionKey): string {
-  return SECTION_META.get(key)!.labelKey;
-}
 
 export function getWeatherStartOrder(config: Simon42StrategyConfig): WeatherStartKey[] {
   return config.weather_start_order || [...DEFAULT_WEATHER_START_ORDER];
