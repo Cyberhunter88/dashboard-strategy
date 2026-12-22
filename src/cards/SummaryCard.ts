@@ -17,6 +17,7 @@ import {
 } from '../utils/card-element-utils';
 import { getBatteryStatus } from '../utils/battery-utils';
 import { countOpenCoverEntities } from '../utils/cover-state-utils';
+import { collectSecurityEntities, isSecurityStateActive } from '../utils/security-utils';
 import { countActiveClimateEntities } from '../utils/summary-view-utils';
 import { getReportedClimateActivity } from '../utils/climate-state-utils';
 
@@ -42,9 +43,6 @@ interface DisplayConfig {
 }
 
 const COVER_DEVICE_CLASSES = new Set(['awning', 'blind', 'curtain', 'shade', 'shutter', 'window']);
-
-const SECURITY_COVER_CLASSES = new Set(['door', 'garage', 'gate', 'window']);
-const SECURITY_BINARY_SENSOR_CLASSES = new Set(['door', 'window', 'garage_door', 'opening', 'smoke', 'gas']);
 
 /** Domains whose state metadata decides which entities a summary counts. */
 const SUMMARY_CANDIDATE_DOMAINS: Record<SummaryType, readonly string[]> = {
@@ -286,37 +284,10 @@ class Simon42SummaryCard extends LitElement {
         });
         break;
 
-      case 'security': {
-        const lockIds = Registry.getVisibleEntityIdsForDomain('lock');
-        const coverIds = Registry.getVisibleEntityIdsForDomain('cover');
-        const binarySensorIds = Registry.getVisibleEntityIdsForDomain('binary_sensor');
-
-        result = [];
-        for (const id of lockIds) {
-          if (hass.states[id] && this._isEntityRelevant(id, hass.states[id])) {
-            result.push(id);
-          }
-        }
-        for (const id of coverIds) {
-          const state = hass.states[id];
-          if (!state || !this._isEntityRelevant(id, state)) continue;
-          const deviceClass = state.attributes?.device_class;
-          if (deviceClass !== undefined && SECURITY_COVER_CLASSES.has(deviceClass)) {
-            result.push(id);
-          }
-        }
-        for (const id of binarySensorIds) {
-          const state = hass.states[id];
-          if (!state || !this._isEntityRelevant(id, state)) continue;
-          const entry = Registry.getEntity(id);
-          if (entry?.platform && SECURITY_EXCLUDED_PLATFORMS.has(entry.platform)) continue;
-          const deviceClass = state.attributes?.device_class;
-          if (deviceClass !== undefined && SECURITY_BINARY_SENSOR_CLASSES.has(deviceClass)) {
-            result.push(id);
-          }
-        }
+      case 'security':
+        // Same entities as the security view, including its hidden-area option.
+        result = Object.values(collectSecurityEntities(hass, Registry.config)).flat();
         break;
-      }
 
       case 'batteries': {
         result = getBatteryEntities(hass, this._config);
@@ -386,11 +357,7 @@ class Simon42SummaryCard extends LitElement {
       case 'security':
         for (const id of this._relevantEntityIds) {
           if (!isEntityCurrentlyAvailable(hass, id, this._config)) continue;
-          const state = hass.states[id];
-          if (!state) continue;
-          if (id.startsWith('lock.') && state.state === 'unlocked') count++;
-          else if (id.startsWith('cover.') && state.state === 'open') count++;
-          else if (id.startsWith('binary_sensor.') && state.state === 'on') count++;
+          if (isSecurityStateActive(id, hass.states[id]?.state)) count++;
         }
         return count;
 

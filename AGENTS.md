@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.49.1`. Unit tests live beside source modules;
+Current development version: `1.49.2`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -105,6 +105,8 @@ Important behavior:
 - Climate activity comes only from `src/utils/climate-state-utils.ts`. Build climate tiles with
   `buildClimateTileCardConfig()` so `show_climate_activity` (default on) is respected; the wrapper card keeps the native
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.
+- Security entities and their attention states come only from `src/utils/security-utils.ts`, shared by the security view
+  and the security summary; do not classify them separately.
 - The security category layout renders each entity once per state group with opposite `visibility` conditions. Never
   filter by live state in a view strategy.
 - Entity display names come from `formatEntityDisplayName()` in `src/utils/name-utils.ts` (`hass.formatEntityName`

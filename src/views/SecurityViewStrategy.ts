@@ -16,104 +16,27 @@ import type { CameraBlock } from './CctvViewStrategy';
 import { Registry } from '../Registry';
 import { localize } from '../utils/localize';
 import { isUnavailableState, shouldHideUnavailableEntities } from '../utils/availability-utils';
-import { SECURITY_EXCLUDED_PLATFORMS } from '../utils/entity-filter';
+import {
+  collectSecurityEntities,
+  resolveAreaId,
+  SECURITY_ACTIVE_STATES,
+  type SecurityCategoryKey,
+  type SecurityEntities,
+} from '../utils/security-utils';
 import { getVisibleAreasFromHass } from '../utils/name-utils';
 import { collectCameraBlocks, cameraBlockAreaId, leanCameraCard } from './CctvViewStrategy';
 import { defineViewStrategy } from './view-strategy-base';
 import { densePlacement } from '../utils/view-builder';
 
 /** Typed category access without a dynamic object-index expression. */
-function categoryEntities(entities: SecurityEntities, category: keyof SecurityEntities): string[] {
+function categoryEntities(entities: SecurityEntities, category: SecurityCategoryKey): string[] {
   return Reflect.get(entities, category) as string[];
-}
-
-// -- Entity collection --------------------------------------------------
-
-/** Category buckets of the security view. Order = render order. */
-interface SecurityEntities {
-  locks: string[];
-  doors: string[]; // cover.door + cover.gate (security: open/closed)
-  motorizedWindows: string[]; // cover.window (electric Velux etc.)
-  garages: string[];
-  windows: string[]; // binary_sensor.door/window/opening (contact sensors)
-  smokeGas: string[];
-  waterLeak: string[];
-  /** binary_sensor safety/tamper/lock — e.g. Versatile Thermostat's
-   *  per-room "Sicherheitsstatus" (device_class safety). Matches the
-   *  filter set of HA's security panel. */
-  safety: string[];
-}
-
-function resolveAreaId(entityId: string): string | null {
-  const entry = Registry.getEntity(entityId);
-  if (!entry) return null;
-  if (entry.area_id) return entry.area_id;
-  if (entry.device_id) return Registry.getDeviceAreaId(entry.device_id);
-  return null;
-}
-
-function securityHiddenAreas(dashboardConfig: Simon42StrategyConfig): Set<string> {
-  if (dashboardConfig.hide_hidden_areas_in_security !== true) return new Set();
-  return new Set(dashboardConfig.areas_display?.hidden || []);
-}
-
-function collectSecurityEntities(hass: HomeAssistant, dashboardConfig: Simon42StrategyConfig): SecurityEntities {
-  const hiddenAreas = securityHiddenAreas(dashboardConfig);
-  const result: SecurityEntities = {
-    locks: [],
-    doors: [],
-    motorizedWindows: [],
-    garages: [],
-    windows: [],
-    smokeGas: [],
-    waterLeak: [],
-    safety: [],
-  };
-
-  for (const id of [
-    ...Registry.getVisibleEntityIdsForDomain('lock'),
-    ...Registry.getVisibleEntityIdsForDomain('cover'),
-    ...Registry.getVisibleEntityIdsForDomain('binary_sensor'),
-  ]) {
-    if (!hass.states[id]) continue;
-    const areaId = resolveAreaId(id);
-    if (areaId && hiddenAreas.has(areaId)) continue;
-
-    const state = hass.states[id];
-    const deviceClass = state.attributes?.device_class;
-
-    if (id.startsWith('lock.')) {
-      result.locks.push(id);
-    } else if (id.startsWith('cover.')) {
-      if (deviceClass === 'garage') result.garages.push(id);
-      else if (deviceClass === 'window') result.motorizedWindows.push(id);
-      else if (deviceClass === 'door' || deviceClass === 'gate') result.doors.push(id);
-    } else if (id.startsWith('binary_sensor.')) {
-      const entry = Registry.getEntity(id);
-      if (entry?.platform && SECURITY_EXCLUDED_PLATFORMS.has(entry.platform)) continue;
-      // Drop relay-style devices that incidentally expose an opening
-      // binary_sensor (e.g. SONOFF ZBMINIR2/L2 — they're switches whose
-      // "opening" state mirrors the relay, not a real door/window contact).
-      // Heuristic: if the same parent device also exposes a switch.*
-      // entity, the binary_sensor is the relay-state indicator.
-      if (deviceClass === 'opening' && entry?.device_id) {
-        const siblings = Registry.getEntityIdsForDevice(entry.device_id);
-        if (siblings.some((sid) => sid.startsWith('switch.'))) continue;
-      }
-      if (deviceClass && ['door', 'window', 'garage_door', 'opening'].includes(deviceClass)) result.windows.push(id);
-      else if (deviceClass && ['smoke', 'gas', 'heat', 'carbon_monoxide'].includes(deviceClass))
-        result.smokeGas.push(id);
-      else if (deviceClass === 'moisture') result.waterLeak.push(id);
-      else if (deviceClass && ['safety', 'tamper', 'lock'].includes(deviceClass)) result.safety.push(id);
-    }
-  }
-  return result;
 }
 
 // -- Shared card builders ------------------------------------------------
 
 /** Tile config per security category — same in category and area mode. */
-function securityTileCard(id: string, category: keyof SecurityEntities): LovelaceCardConfig {
+function securityTileCard(id: string, category: SecurityCategoryKey): LovelaceCardConfig {
   if (category === 'locks') {
     return { type: 'tile', entity: id, features: [{ type: 'lock-commands' }], state_content: 'last_changed' };
   }
@@ -179,7 +102,7 @@ function buildCamerasSection(blocks: CameraBlock[], cameraViewEnabled: boolean):
 
 // -- Area-grouped layout ---------------------------------------------
 
-const AREA_MODE_CATEGORY_ORDER: (keyof SecurityEntities)[] = [
+const AREA_MODE_CATEGORY_ORDER: SecurityCategoryKey[] = [
   'locks',
   'doors',
   'motorizedWindows',
@@ -392,70 +315,58 @@ export function buildSecurityActivitySidebar(
 // -- Category layout ---------------------------------------------------
 
 interface SecurityCategory {
-  key: keyof SecurityEntities;
-  /** States that need attention; everything else belongs to the quiet group. */
-  activeStates: string[];
+  key: SecurityCategoryKey;
   active: { labelKey: string; icon: string };
   quiet: { labelKey: string; icon: string };
   /** Heading button that secures the whole category. */
   action?: { service: string; icon: string };
 }
 
-const LOCK_ACTIVE_STATES = ['unlocked', 'unlocking', 'open', 'opening', 'jammed'];
-const COVER_ACTIVE_STATES = ['open', 'opening', 'closing'];
 const CLOSE_COVERS = { service: 'cover.close_cover', icon: 'mdi:arrow-down' };
 
 /** Render order of the category layout. */
 const SECURITY_CATEGORIES: readonly SecurityCategory[] = [
   {
     key: 'locks',
-    activeStates: LOCK_ACTIVE_STATES,
     active: { labelKey: 'security.locks_unlocked', icon: 'mdi:lock-open' },
     quiet: { labelKey: 'security.locks_locked', icon: 'mdi:lock' },
     action: { service: 'lock.lock', icon: 'mdi:lock' },
   },
   {
     key: 'doors',
-    activeStates: COVER_ACTIVE_STATES,
     active: { labelKey: 'security.doors_open', icon: 'mdi:door-open' },
     quiet: { labelKey: 'security.doors_closed', icon: 'mdi:door-closed' },
     action: CLOSE_COVERS,
   },
   {
     key: 'motorizedWindows',
-    activeStates: COVER_ACTIVE_STATES,
     active: { labelKey: 'security.motorized_windows_open', icon: 'mdi:window-open-variant' },
     quiet: { labelKey: 'security.motorized_windows_closed', icon: 'mdi:window-closed-variant' },
     action: CLOSE_COVERS,
   },
   {
     key: 'garages',
-    activeStates: COVER_ACTIVE_STATES,
     active: { labelKey: 'security.garages_open', icon: 'mdi:garage-open' },
     quiet: { labelKey: 'security.garages_closed', icon: 'mdi:garage' },
     action: CLOSE_COVERS,
   },
   {
     key: 'windows',
-    activeStates: ['on'],
     active: { labelKey: 'security.windows_open', icon: 'mdi:window-open' },
     quiet: { labelKey: 'security.windows_closed', icon: 'mdi:window-closed' },
   },
   {
     key: 'smokeGas',
-    activeStates: ['on'],
     active: { labelKey: 'security.smoke_gas_active', icon: 'mdi:smoke-detector-alert' },
     quiet: { labelKey: 'security.smoke_gas_inactive', icon: 'mdi:smoke-detector' },
   },
   {
     key: 'waterLeak',
-    activeStates: ['on'],
     active: { labelKey: 'security.water_leak_active', icon: 'mdi:water-alert' },
     quiet: { labelKey: 'security.water_leak_inactive', icon: 'mdi:water-check' },
   },
   {
     key: 'safety',
-    activeStates: ['on'],
     active: { labelKey: 'security.safety_active', icon: 'mdi:shield-alert' },
     quiet: { labelKey: 'security.safety_inactive', icon: 'mdi:shield-check' },
   },
@@ -477,7 +388,8 @@ function buildCategorySection(
   hideUnavailable: boolean
 ): LovelaceSectionConfig | null {
   if (ids.length === 0) return null;
-  const { activeStates, active, quiet, action } = category;
+  const { active, quiet, action } = category;
+  const activeStates = SECURITY_ACTIVE_STATES[category.key];
   const quietExcluded = hideUnavailable ? [...activeStates, 'unavailable', 'unknown'] : activeStates;
   const isActive = (id: string): LovelaceCondition => ({ condition: 'state', entity: id, state: [...activeStates] });
   const isQuiet = (id: string): LovelaceCondition => ({
