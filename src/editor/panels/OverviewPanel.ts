@@ -122,7 +122,6 @@ export function renderBasicOverviewSection(host: OptionPanelHost): TemplateResul
 
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_overview')}</div>
       ${renderDesignSection(host.editor)}
       ${entitySelectRow(
         host,
@@ -176,16 +175,12 @@ export function renderBasicOverviewSection(host: OptionPanelHost): TemplateResul
 
 export function renderOverviewDetailsSection(host: OptionPanelHost): TemplateResult {
   const config = host.config;
-  const showSearchCard = config.show_search_card === true;
-  const tipVariant = config.search_card_variant === 'tip';
-  // The custom search card needs two HACS frontend modules; the tip variant needs none.
+  // The custom search card needs two HACS frontend modules.
   const searchCardAvailable =
-    tipVariant || (customElements.get('search-card') !== undefined && customElements.get('card-tools') !== undefined);
+    customElements.get('search-card') !== undefined && customElements.get('card-tools') !== undefined;
 
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_overview_details')}</div>
-
       <div class="subsection-title">${localize('editor.header_badges')}</div>
       ${toggleRow(host, 'show_person_badges', { defaultOn: true })}
       ${selectRow(
@@ -247,24 +242,6 @@ export function renderOverviewDetailsSection(host: OptionPanelHost): TemplateRes
             : html`<span>&#x26A0;&#xFE0F; ${unsafeHTML(localize('editor.show_search_card_missing'))}</span>`
         }
       </div>
-      ${
-        showSearchCard
-          ? selectRow(
-              'search-card-variant',
-              localize('editor.search_card_variant'),
-              tipVariant ? 'tip' : 'custom',
-              [
-                { value: 'custom', label: localize('editor.search_card_variant_custom') },
-                { value: 'tip', label: localize('editor.search_card_variant_tip') },
-              ],
-              (value) =>
-                host.update((next) => {
-                  if (value === 'tip') next.search_card_variant = 'tip';
-                  else delete next.search_card_variant;
-                })
-            )
-          : nothing
-      }
     </div>
   `;
 }
@@ -297,12 +274,11 @@ export function renderOverviewSectionsPanel(host: OptionPanelHost): TemplateResu
   const hiddenHeadings = new Set(host.config.hidden_section_headings || []);
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_overview_sections')}</div>
-      <div class="description description-intro">${localize('editor.overview_sections_desc')}</div>
+      <div class="description">${localize('editor.overview_sections_desc')}</div>
       ${SECTION_REGISTRY.filter((meta) => meta.toggle).map((meta) => {
         const { flag, defaultOn } = meta.toggle!;
         return html`
-          <div class="form-row">
+          <div class="form-row toggle-row">
             <input
               type="checkbox"
               id=${flag.replace(/_/g, '-')}
@@ -315,7 +291,7 @@ export function renderOverviewSectionsPanel(host: OptionPanelHost): TemplateResu
           </div>
         `;
       })}
-      <div class="description description-intro">${localize('editor.overview_sections_hint')}</div>
+      <div class="description">${localize('editor.overview_sections_hint')}</div>
 
       ${
         host.config.show_agenda_section === true
@@ -325,7 +301,7 @@ export function renderOverviewSectionsPanel(host: OptionPanelHost): TemplateResu
       ${host.config.show_todos_section === true ? entityListField(host, 'todos_entities', 'todo.') : nothing}
 
       <div class="subsection-title">${localize('editor.hidden_section_headings')}</div>
-      <div class="description description-intro">${localize('editor.hidden_section_headings_desc')}</div>
+      <div class="description">${localize('editor.hidden_section_headings_desc')}</div>
       ${HIDEABLE_HEADINGS.map((key) =>
         host.checkbox(
           `hide-heading-${key.replace(/_/g, '-')}`,
@@ -348,7 +324,6 @@ export function renderOverviewSectionsPanel(host: OptionPanelHost): TemplateResu
 export function renderAdvancedOptionsSection(host: OptionPanelHost): TemplateResult {
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_advanced_options')}</div>
       ${toggleRow(host, 'hide_unavailable_entities')} ${toggleRow(host, 'dense_section_placement')}
       ${toggleRow(host, 'hide_completed_todos')}
     </div>

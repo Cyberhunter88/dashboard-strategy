@@ -183,6 +183,24 @@ async function checkCards() {
   assert(getComputedStyle(tint).pointerEvents === 'none', 'Climate tint blocks the tile controls');
   assert(climate.shadowRoot!.querySelector('hui-tile-card') === nativeClimate, 'Climate tile was rebuilt');
 
+  // Real browsers reject custom elements that set attributes in their constructor.
+  // `hui-badge` removes badges whose `hidden` property is set.
+  const updateHass = (state: string): HomeAssistant => ({ ...hass, entities: { ...hass.entities, 'update.browser': { entity_id: 'update.browser', labels: [] } as any }, states: { ...hass.states, 'update.browser': { entity_id: 'update.browser', state, attributes: {} } as any } });
+  const noUpdates = updateHass('off');
+  const countBadge = card('dashboard-strategy-count-badge', { count: 'updates', navigation_path: 'maintenance' }, noUpdates);
+  assert(countBadge.hidden, 'Empty count badge is not hidden');
+  countBadge.hass = { ...noUpdates, states: updateHass('on').states };
+  assert(!countBadge.hidden, 'Count badge did not appear');
+  assert(countBadge.shadowRoot!.querySelector('ha-badge')?.textContent === '1', 'Count badge shows no number');
+  countBadge.remove();
+
+  const maintenance = card('dashboard-strategy-maintenance-card', { config, show_updates: true }, noUpdates);
+  await settle(maintenance);
+  maintenance.hass = { ...noUpdates, states: updateHass('on').states };
+  await settle(maintenance);
+  assert(maintenance.shadowRoot!.querySelector('[data-group="updates"] hui-tile-card'), 'Pending update missing in the maintenance card');
+  maintenance.remove();
+
   const summary = card('dashboard-strategy-summary-card', { summary_type: 'lights' }, hass);
   await settle(summary);
   let actions = 0;
@@ -366,27 +384,34 @@ async function checkEditor() {
   await settle(editor);
   const events: any[] = [];
   editor.addEventListener('config-changed', (event: CustomEvent) => events.push(event.detail.config));
-  const jump = editor.shadowRoot.querySelector('#panel-navigation-select') as HTMLSelectElement;
-  assert(jump, 'Editor panel navigation is missing');
-  jump.value = 'details';
-  jump.dispatchEvent(new Event('change', { bubbles: true }));
-  await settle(editor);
+  const search = editor.shadowRoot.querySelector('.option-search-input') as HTMLInputElement;
+  const jumpTo = async (option: string) => {
+    search.value = option;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle(editor);
+    (editor.shadowRoot.querySelector('.option-search-result') as HTMLButtonElement).click();
+    await settle(editor);
+  };
+  await jumpTo('battery_low_threshold');
   assert(editor._expandedPanels.has('details'), 'Panel navigation did not expand its target');
   assert(editor.shadowRoot.querySelector('[data-panel-key="details"] .panel-header') ===
     editor.shadowRoot.activeElement, 'Panel navigation did not focus its target');
   assert(events.length === 0, 'Panel navigation changed configuration');
-  jump.value = 'summaries';
-  jump.dispatchEvent(new Event('change', { bubbles: true }));
-  await settle(editor);
+  await jumpTo('compact_overview_summaries');
   (editor.shadowRoot.querySelector('#compact-overview-summaries') as HTMLInputElement).click();
   await settle(editor);
   assert(events.at(-1)?.compact_overview_summaries === true, 'Compact overview option did not save');
-  jump.value = 'advanced';
-  jump.dispatchEvent(new Event('change', { bubbles: true }));
-  await settle(editor);
+  await jumpTo('hide_completed_todos');
   (editor.shadowRoot.querySelector('#hide-completed-todos') as HTMLInputElement).click();
   await settle(editor);
   assert(events.at(-1)?.hide_completed_todos === true, 'Completed to-do option did not save');
+  search.value = '';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle(editor);
+  const toggleRow = editor.shadowRoot.querySelector('.toggle-row') as HTMLElement;
+  const toggle = toggleRow.querySelector('input')!.getBoundingClientRect();
+  const toggleLabel = toggleRow.querySelector('label')!.getBoundingClientRect();
+  assert(toggle.left >= toggleLabel.right && toggle.top < toggleLabel.bottom, 'Switch is not beside its label');
   const panel = editor.shadowRoot.querySelector('.panel-header') as HTMLButtonElement;
   panel.click(); await settle(editor);
   const expanded = [...editor._expandedPanels];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildAreaCard, resolveAreaDisplayType } from './AreasSection';
+import { buildAreaCard, classifyFloor, resolveAreaDisplayType } from './AreasSection';
 import { Registry } from '../Registry';
 import type { AreaRegistryEntry } from '../types/registries';
 import { makeHass } from '../../tests/fixtures/hass';
@@ -89,5 +89,24 @@ describe('area card sensor replacement', () => {
     expect(card.sensor_classes).toEqual(['temperature']);
     expect(card.area_sensor_overrides).toEqual({ temperature_entity_id: 'sensor.thermometer_temperature' });
     expect(card.exclude_entities).toEqual(['sensor.trv_temperature']);
+  });
+});
+
+describe('floor columns', () => {
+  it.each([
+    ['eg', 'EG', 1, 'ground'],
+    ['floor_1', 'Erdgeschoss', null, 'ground'],
+    ['ground_floor', 'Ground floor', null, 'ground'],
+    ['ug', 'UG', null, 'basement'],
+    ['cellar', 'Heizungskeller', 0, 'basement'],
+    // Short codes inside other words are not a match.
+    ['integration', 'Integration', 2, 'upper'],
+    ['flugzeug', 'Flugzeugzimmer', null, 'upper'],
+    // Other names follow the Home Assistant floor level.
+    ['main', 'Main floor', 0, 'ground'],
+    ['down', 'Downstairs', -1, 'basement'],
+    ['up', 'Upstairs', 1, 'upper'],
+  ] as const)('sorts %s (%s, level %s) as %s', (id, name, level, expected) => {
+    expect(classifyFloor(id, { name, level })).toBe(expected);
   });
 });

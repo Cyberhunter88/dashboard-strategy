@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.49.2`. Unit tests live beside source modules;
+Current development version: `1.50.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -14,7 +14,8 @@ Do not rename or remove these identifiers:
 - config type: `custom:dashboard-strategy`
 - strategy: `ll-strategy-dashboard-strategy`
 - views: `ll-strategy-dashboard-strategy-view-{overview,lights,covers,security,batteries,climate,room,cctv,maintenance,energy}`
-- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,area,camera,editable,video-tip}-card`
+- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,maintenance,top-consumers,area,camera,editable,video-tip}-card`
+- badge: `dashboard-strategy-count-badge`
 - editor: `dashboard-strategy-editor`
 - HACS file: `dashboard-strategy.js`
 - HACS resource path: `/hacsfiles/dashboard-strategy/` (Home Assistant 2026.11+ Marketplace serves `/local/community/dashboard-strategy/`; the runtime chunk public path handles both)
@@ -23,7 +24,7 @@ Do not rename or remove these identifiers:
 - HACS name: `Dashboard Strategy`
 - dashboard picker metadata: `custom:dashboard-strategy`, title `Dashboard Strategy`, icon `mdi:view-dashboard`. `window.customStrategies` entries carry the bare names `dashboard-strategy` and `dashboard-strategy-room`, because Home Assistant prefixes `custom:` itself; register them only through `registerCustomStrategy()` in `src/utils/custom-strategy-registry.ts`
 
-`dashboard-strategy-editable-card` is reserved but currently unused: its implementation was removed in 1.41.1 because nothing imported it, so it was never part of the bundle.
+`dashboard-strategy-editable-card` and `dashboard-strategy-video-tip-card` are reserved but currently unused: the first was removed in 1.41.1 because nothing imported it, the second with the video tips in 1.50.0.
 
 Backwards-compatible YAML aliases are normalized at the entry point. Keep `show_camera_view` as an alias for `show_cctv_view` and `show_maintenance_summary` as an alias for `show_maintenance_view`; explicit fork-native options win.
 
@@ -54,8 +55,7 @@ Source layout:
 src/
 |-- dashboard-strategy.ts       # entry, version, registration, generate()
 |-- Registry.ts                 # registry indexes and visibility
-|-- cards/                      # area, camera, groups, summary, editable, video tip
-|-- data/                       # static user-facing data such as video-tip metadata
+|-- cards/                      # area, camera, groups, summary, maintenance, top consumers, count badge
 |-- editor/                     # StrategyEditor, panels, YAML/config helpers
 |-- loaders/                    # bounded eager runtime chunk entry points
 |-- sections/                   # overview, areas, weather/energy, custom, plants, agenda, todos, persons, vacuums, maintenance
@@ -83,8 +83,8 @@ Important behavior:
 
 - The `no_dboard` label (upstream `no-dboard`) is strict and dashboard-wide: an entity labeled directly or through its device never renders in generated content. Detect it only with `isEntityDashboardLabelExcluded()`/`isDashboardLabelExcluded()` in `src/utils/entity-exclusion.ts`. Entity-valued strategy options are filtered once in `generate()` by `applyDashboardLabelExclusion()` (`src/utils/label-exclusion.ts`); add every new entity option there. Hand-written YAML (custom cards, sections, badges, view overrides) is never rewritten.
 - Area temperature/humidity and room primary temperature/humidity use explicit Home Assistant area assignments; other sensor badges may be auto-detected. Resolve them only through `resolveAreaPrimarySensor()` in `src/utils/badge-utils.ts`: `no_dboard`, HA-hidden/disabled entities and a missing state suppress them, while the explicit assignment wins over a config/diagnostic category and configured hidden lists. A suppressed assignment is replaced by the best visible room sensor of the same kind (room sensor, then thermostat sensor, then device-less helper); unassigned areas get no automatic sensor. Overview area cards must not pass shown area sensors in `exclude_entities` and hand replacements to the native card through `area_sensor_overrides`.
-- Automatic badge buckets come only from `classifyBadgeSensor()`; the room view and the editor badge list must not reimplement the classification. Low-battery room badges follow `battery_critical_threshold`.
-- `groups_options.badges.hidden` is badge-local and must never enter the Registry's dashboard-wide exclusion set. Automatic badges show one entity per sensor type (motion and occupancy/presence: one per device) until that type is manually curated; then all still-selected entities of that type render. Explicit `badges.additional` entries remain supported.
+- Automatic badge buckets come only from `classifyBadgeSensor()`; the room view and the editor badge list must not reimplement the classification. Low-battery room badges follow `battery_critical_threshold` through live visibility conditions.
+- `groups_options.badges.hidden` is badge-local and must never enter the Registry's dashboard-wide exclusion set. Automatic badges show one entity per sensor type (motion and occupancy/presence: one per device; batteries: every critical one) until that type is manually curated; then all still-selected entities of that type render. Explicit `badges.additional` entries remain supported.
 - Power, energy, water, and gas sensors belong to the room energy block and are not automatic badge candidates. Config and diagnostic registry entities must not appear in editor entity pickers.
 - UPS detection uses only visible pre-filtered entities and is enabled by default.
 - `house_mode_entity` accepts user-facing `input_select.*` and `select.*` entities. It renders as a full-width native tile with `select-options`; categorized config/diagnostic selects are excluded from the editor picker.
@@ -107,6 +107,8 @@ Important behavior:
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.
 - Security entities and their attention states come only from `src/utils/security-utils.ts`, shared by the security view
   and the security summary; do not classify them separately.
+- Maintenance data comes only from `src/utils/maintenance-utils.ts`, shared by the maintenance card, the overview section
+  and the header count badge. Counters and lists are computed live in the card and badge, never in a view strategy.
 - The security category layout renders each entity once per state group with opposite `visibility` conditions. Never
   filter by live state in a view strategy.
 - Entity display names come from `formatEntityDisplayName()` in `src/utils/name-utils.ts` (`hass.formatEntityName`
@@ -124,6 +126,10 @@ Important behavior:
   (free weather-start layout). Add new room option updates there instead of copying the nested update code.
   Sortable editor lists use `createDragSortHandlers()`/`moveKey()` from `src/editor/drag-sort.ts`; YAML-backed items
   are updated with `withParsedYaml()` from `src/editor/editor-yaml.ts`.
+- Editor panels are listed only in `EDITOR_NAV_GROUPS` (`src/editor/editor-panel-registry.ts`): each panel appears in one
+  group and needs a label plus `editor.panel_desc_<key>`. The panel row already shows the title, so panel bodies start
+  without one. Use `toggle-row` (switch), `choice-row` (radio) and `form-label` for rows, `renderYamlStatus()` for YAML
+  results, and `ha-icon` with an existing MDI name instead of text glyphs.
 - Overview sections are driven by `src/sections/section-registry.ts`: a new toggle-backed section needs its registry
   entry, a `SectionKey`/`WeatherStartKey`/`HeadingKey`, the default order, the editor block meta, translations in all
   five languages, and a builder wired into `OverviewViewStrategy`. Sections that react to live state (media, air

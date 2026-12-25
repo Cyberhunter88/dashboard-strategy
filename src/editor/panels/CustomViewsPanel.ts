@@ -3,6 +3,7 @@ import type { HomeAssistant } from '../../types/homeassistant';
 import type { AreaRegistryEntry } from '../../types/registries';
 import type { CustomView, Simon42StrategyConfig } from '../../types/strategy';
 import { localize } from '../../utils/localize';
+import { renderYamlStatus } from '../yaml-status';
 import { isUtilityViewEnabled } from '../../utils/summary-view-utils';
 
 export interface RefDashboardOption {
@@ -33,16 +34,15 @@ export function renderCustomViewsPanel(host: CustomViewsPanelHost, nested = fals
 
   return html`
     <div class=${nested ? 'editor-subsection' : 'section'}>
-      <div class=${nested ? 'subsection-title' : 'section-title'} style="display: flex; align-items: center; gap: 8px;">
+      <div class=${nested ? 'subsection-title' : 'section-title'}>
         ${localize('editor.section_custom_views')}
         <a
           href="https://github.com/Cyberhunter88/dashboard-strategy/blob/main/assets/Custom-View-hinzufugen.webp"
           target="_blank"
           rel="noopener"
-          style="color: var(--primary-color); text-decoration: none; font-size: 18px;"
           title=${localize('editor.video_tutorial')}
-          >&#x1F3AC;</a
-        >
+          ><ha-icon icon="mdi:help-circle-outline"></ha-icon
+        ></a>
       </div>
 
       <div id="custom-views-list">
@@ -69,17 +69,15 @@ export function renderCustomViewsPanel(host: CustomViewsPanelHost, nested = fals
 
 function renderCustomViewItem(host: CustomViewsPanelHost, view: CustomView, index: number): TemplateResult {
   const isReference = view.ref_dashboard !== undefined;
-  const validationMsg = view._yaml_error
-    ? html`<span style="color: var(--error-color);">&#x274C; ${view._yaml_error}</span>`
-    : view.yaml
-      ? html`<span style="color: var(--success-color, green);">&#x2705; ${localize('editor.yaml_valid')}</span>`
-      : nothing;
+  const validationMsg = renderYamlStatus(view._yaml_error, Boolean(view.yaml));
 
   return html`
     <div class="custom-item" data-index=${index}>
       <div class="custom-item-header">
         <strong>${view.title || localize('editor.new_view')}</strong>
-        <button class="btn-remove" @click=${() => host._removeCustomView(index)}>&#x2715;</button>
+        <button class="btn-remove" @click=${() => host._removeCustomView(index)}>
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
       </div>
       <div class="custom-item-fields">
         <div class="custom-item-row">

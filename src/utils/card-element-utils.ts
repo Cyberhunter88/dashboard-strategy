@@ -74,6 +74,13 @@ export function placePooledCard(slot: Element | null | undefined, card: Lovelace
   slot.replaceChildren(card);
 }
 
+/** Fill a slot with pooled cards; moves them only when the order changed, so an open control keeps its state. */
+export function placePooledCards(slot: Element | null | undefined, cards: LovelaceCardElement[]): void {
+  if (!slot) return;
+  if (slot.children.length === cards.length && cards.every((card, index) => slot.children[index] === card)) return;
+  slot.replaceChildren(...cards);
+}
+
 /** Drop pooled elements whose key is no longer rendered. */
 export function prunePool(pool: Map<string, HTMLElement>, activeKeys: ReadonlySet<string>): void {
   for (const [key, element] of pool) {

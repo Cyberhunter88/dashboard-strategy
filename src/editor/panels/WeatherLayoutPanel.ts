@@ -1,23 +1,18 @@
 import { requireYaml, withYaml } from '../editor-yaml';
-import { html, nothing, type TemplateResult } from 'lit';
+import { html, type TemplateResult } from 'lit';
 import type { CustomCard, CustomSection, Simon42StrategyConfig, WeatherStartLayoutItem } from '../../types/strategy';
 import { localize } from '../../utils/localize';
+import { renderYamlStatus } from '../yaml-status';
 import type { Simon42DashboardStrategyEditor } from '../StrategyEditor';
 import { renderWeatherStartOrderPanel } from '../panels/WeatherStartPanel';
 type PanelHost = ReturnType<Simon42DashboardStrategyEditor['createWeatherLayoutHost']>;
 
 export function renderWeatherStartCustomCardEditor(host: PanelHost, card: CustomCard, index: number): TemplateResult {
-  const validationMsg = card._yaml_error
-    ? html`<div style="color: var(--error-color); font-size: 12px; margin-top: 4px;">&#x274C; ${card._yaml_error}</div>`
-    : card.yaml
-      ? html`<div style="color: var(--success-color, green); font-size: 12px; margin-top: 4px;">
-          &#x2705; ${localize('editor.yaml_valid')}
-        </div>`
-      : nothing;
+  const validationMsg = renderYamlStatus(card._yaml_error, Boolean(card.yaml));
 
   return html`
-    <label class="form-row" style="margin: 0 0 8px 0;">
-      <span style="min-width: 150px;">${localize('editor.card_editor_title_label')}</span>
+    <label class="form-row">
+      <span class="form-label">${localize('editor.card_editor_title_label')}</span>
       <input
         type="text"
         style="flex: 1;"
@@ -27,9 +22,9 @@ export function renderWeatherStartCustomCardEditor(host: PanelHost, card: Custom
           host._updateCustomCardField(index, 'editor_title', (e.target as HTMLInputElement).value)}
       />
     </label>
-    <div class="description" style="margin: 0 0 8px 0;">${localize('editor.card_editor_title_help')}</div>
-    <label class="form-row" style="margin: 0 0 8px 0;">
-      <span style="min-width: 150px;">${localize('editor.card_dashboard_title_label')}</span>
+    <div class="description">${localize('editor.card_editor_title_help')}</div>
+    <label class="form-row">
+      <span class="form-label">${localize('editor.card_dashboard_title_label')}</span>
       <input
         type="text"
         style="flex: 1;"
@@ -38,7 +33,7 @@ export function renderWeatherStartCustomCardEditor(host: PanelHost, card: Custom
         @change=${(e: Event) => host._updateCustomCardField(index, 'title', (e.target as HTMLInputElement).value)}
       />
     </label>
-    <div class="description" style="margin: 0 0 6px 0;">${localize('editor.weather_start_card_yaml_desc')}</div>
+    <div class="description">${localize('editor.weather_start_card_yaml_desc')}</div>
     <textarea
       rows="8"
       style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;resize:vertical;"
@@ -79,18 +74,12 @@ export function renderWeatherStartCustomSectionEditor(
           host._updateCustomSectionField(sectionIndex, 'icon', (e.target as HTMLInputElement).value)}
       />
     </div>
-    <div class="description" style="margin: 0 0 8px 0;">${localize('editor.weather_start_section_cards_desc')}</div>
+    <div class="description">${localize('editor.weather_start_section_cards_desc')}</div>
     ${
       cards.length === 0
         ? html`<div class="empty-state">${localize('editor.no_custom_cards')}</div>`
         : cards.map((card, cardIndex) => {
-            const validationMsg = card._yaml_error
-              ? html`<span style="color: var(--error-color);">&#x274C; ${card._yaml_error}</span>`
-              : card.yaml
-                ? html`<span style="color: var(--success-color, green);"
-                    >&#x2705; ${localize('editor.yaml_valid')}</span
-                  >`
-                : nothing;
+            const validationMsg = renderYamlStatus(card._yaml_error, Boolean(card.yaml));
             return html`
               <div class="custom-item" style="margin-bottom: 8px;">
                 <div class="custom-item-header">
@@ -98,7 +87,7 @@ export function renderWeatherStartCustomSectionEditor(
                     >${host._getCustomCardEditorLabel(card, `${localize('editor.new_card')} ${cardIndex + 1}`)}</strong
                   >
                   <button class="btn-remove" @click=${() => host._removeCardFromSection(sectionIndex, cardIndex)}>
-                    &#x2715;
+                    <ha-icon icon="mdi:close"></ha-icon>
                   </button>
                 </div>
                 <div class="custom-item-fields">
@@ -115,7 +104,7 @@ export function renderWeatherStartCustomSectionEditor(
                         (e.target as HTMLInputElement).value
                       )}
                   />
-                  <div class="description" style="margin: 0 0 4px 0;">${localize('editor.card_editor_title_help')}</div>
+                  <div class="description">${localize('editor.card_editor_title_help')}</div>
                   <label>${localize('editor.card_dashboard_title_label')}</label>
                   <input
                     type="text"

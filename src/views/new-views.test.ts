@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { makeHass } from '../../tests/fixtures/hass';
 import { Registry } from '../Registry';
 import { buildAirQualitySection, collectAirQualityAlerts } from './ClimateAirQuality';
-import { buildEnergyView, collectTopConsumers, MAX_TOP_CONSUMERS, powerInWatts } from './EnergyViewStrategy';
+import { MAX_TOP_CONSUMERS, powerInWatts, rankTopConsumers } from '../utils/power-utils';
+import { buildEnergyView } from './EnergyViewStrategy';
 
 beforeEach(() => Registry.resetForTesting());
 
@@ -32,12 +33,23 @@ describe('energy view', () => {
       ...Array.from({ length: MAX_TOP_CONSUMERS + 3 }, (_, index) => power(`sensor.load_${index}`, String(10 + index))),
     ];
     const hass = makeHass({ entities });
-    Registry.initialize(hass, {});
-    const ranked = collectTopConsumers(hass);
+    const ranked = rankTopConsumers(hass, Object.keys(hass.states));
     expect(ranked[0]).toBe('sensor.kettle');
     expect(ranked[1]).toBe('sensor.tv');
     expect(ranked).toHaveLength(MAX_TOP_CONSUMERS);
     expect(ranked).not.toContain('sensor.idle');
+  });
+
+  it('hands every power sensor to the live ranking and hides it while nothing draws power', () => {
+    const hass = makeHass({ entities: [power('sensor.tv', '0'), power('sensor.pc', 'unavailable')] });
+    Registry.initialize(hass, {});
+    const section = buildEnergyView(hass, {}).sections?.[0];
+    const above = (entity: string) => ({ condition: 'numeric_state', entity, above: 0 });
+    expect(section?.cards?.[1]).toMatchObject({
+      type: 'custom:dashboard-strategy-top-consumers-card',
+      entities: ['sensor.tv', 'sensor.pc'],
+    });
+    expect(section?.visibility).toEqual([{ condition: 'or', conditions: [above('sensor.tv'), above('sensor.pc')] }]);
   });
 
   it('groups sensors per room and shows a hint without any', () => {

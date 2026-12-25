@@ -14,19 +14,21 @@ const extractedPanelStyles = css`
     overflow-wrap: anywhere;
   }
   @media (max-width: 480px) {
-    :host .form-row {
+    :host .form-row:not(.toggle-row, .choice-row) {
       flex-direction: column;
       align-items: stretch;
+      gap: 4px;
     }
-    :host .form-row > select,
-    :host .form-row > input {
+    :host .form-row:not(.toggle-row, .choice-row) > select,
+    :host .form-row:not(.toggle-row, .choice-row) > input {
       width: 100%;
       min-width: 0;
       box-sizing: border-box;
       flex: none !important;
     }
-    :host .form-row > label {
-      min-width: 0 !important;
+    :host .form-row > .form-label {
+      flex-basis: auto;
+      min-width: 0;
       overflow-wrap: anywhere;
     }
   }
@@ -43,50 +45,34 @@ export const strategyEditorStyles = [
       font-size: var(--ha-font-size-m, var(--mdc-typography-body1-font-size, 14px));
       color: var(--primary-text-color);
     }
-    .panel-navigation {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 20px;
-      padding: 12px 16px;
-      border: 1px solid var(--divider-color, #e8e8e8);
-      border-radius: var(--ha-card-border-radius, 12px);
-      background: var(--card-background-color, #fff);
-    }
-    .panel-navigation label {
-      font-weight: 500;
-    }
-    .panel-navigation select {
-      min-width: 0;
-      max-width: 100%;
-      flex: 1 1 220px;
-      padding: 7px 9px;
-      border: 1px solid var(--divider-color, #e8e8e8);
-      border-radius: 8px;
-      background: var(--secondary-background-color);
-      color: var(--primary-text-color);
-      font: inherit;
-    }
     .option-search {
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-bottom: 20px;
-      padding: 12px 16px;
-      border: 1px solid var(--divider-color, #e8e8e8);
-      border-radius: var(--ha-card-border-radius, 12px);
-      background: var(--card-background-color, #fff);
+      gap: 4px;
+    }
+    .option-search-icon {
+      --mdc-icon-size: 20px;
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      color: var(--secondary-text-color);
+      pointer-events: none;
     }
     .option-search-input {
       width: 100%;
+      height: 44px;
       box-sizing: border-box;
-      padding: 8px 10px;
-      border: 1px solid var(--divider-color, #e8e8e8);
-      border-radius: 8px;
+      padding: 0 16px 0 44px;
+      border: 1px solid transparent;
+      border-radius: 22px;
       background: var(--secondary-background-color);
       color: var(--primary-text-color);
       font: inherit;
+    }
+    .option-search-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
     }
     .option-search-results {
       display: flex;
@@ -104,7 +90,7 @@ export const strategyEditorStyles = [
       gap: 2px;
       width: 100%;
       padding: 8px 10px;
-      border: 1px solid var(--divider-color, #e8e8e8);
+      border: 1px solid transparent;
       border-radius: 8px;
       background: var(--secondary-background-color);
       color: var(--primary-text-color);
@@ -124,48 +110,80 @@ export const strategyEditorStyles = [
       color: var(--secondary-text-color);
       font-size: 0.85em;
     }
-    .section {
-      margin-bottom: 16px;
-      background: var(--card-background-color, #fff);
+    /* Rounded card per group; the panels inside are rows separated by lines. */
+    .panel-group-title {
+      margin: 24px 4px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--secondary-text-color);
+    }
+    .panel-group {
       border: 1px solid var(--divider-color, #e8e8e8);
       border-radius: var(--ha-card-border-radius, 12px);
-      padding: 16px;
-      transition: box-shadow 0.2s ease;
+      background: var(--card-background-color, #fff);
     }
     .section.panel {
-      padding: 0;
       overflow: visible;
     }
     .section.panel.collapsed {
       overflow: hidden;
     }
+    .section.panel + .section.panel {
+      border-top: 1px solid var(--divider-color, #e8e8e8);
+    }
     .panel-header {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 14px;
       width: 100%;
-      padding: 13px 16px;
+      min-height: 64px;
+      padding: 10px 14px;
       background: none;
       border: none;
+      border-radius: var(--ha-card-border-radius, 12px);
       cursor: pointer;
       font: inherit;
       color: var(--primary-text-color);
       text-align: left;
     }
     .panel-header:hover {
-      background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
+      background: color-mix(in srgb, var(--primary-text-color) 4%, transparent);
+    }
+    .panel-header:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
     }
     .panel-icon {
-      --mdc-icon-size: 20px;
+      --mdc-icon-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--primary-color) 14%, transparent);
       color: var(--primary-color);
     }
-    .panel-title {
+    .panel-text {
+      display: flex;
       flex: 1;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .panel-title {
       font-size: 15px;
       font-weight: 500;
     }
+    .panel-description {
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--secondary-text-color);
+    }
     .panel-chevron {
       --mdc-icon-size: 22px;
+      flex: none;
       color: var(--secondary-text-color);
       transition: transform 0.2s ease;
     }
@@ -173,53 +191,129 @@ export const strategyEditorStyles = [
       transform: rotate(-90deg);
     }
     .panel-body {
-      padding: 12px 16px 16px;
+      padding: 4px 16px 20px;
+    }
+    .panel-body > .section + .section {
+      margin-top: 24px;
+      padding-top: 20px;
       border-top: 1px solid var(--divider-color, #e8e8e8);
     }
     .section-title {
+      margin: 0 0 8px;
       font-size: 15px;
       font-weight: 500;
-      margin: 0 0 12px 0;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--divider-color, #e8e8e8);
       color: var(--primary-text-color);
-      letter-spacing: 0.01em;
     }
 
     /* -- Form rows ----------------------------------------------------- */
     .form-row {
       display: flex;
       align-items: center;
+      gap: 12px;
       margin-bottom: 8px;
     }
-    .form-row input[type='checkbox'],
-    .form-row input[type='radio'] {
-      margin-right: 8px;
+    .form-row label {
+      font-size: 14px;
+      color: var(--primary-text-color);
+    }
+    .form-row > .form-label {
+      flex: 0 0 38%;
+      min-width: 0;
+    }
+    .form-row > .form-control,
+    .form-row > .form-label + select,
+    .form-row > .form-label + input[type='range'],
+    .form-row > ha-input,
+    .form-row > ha-textfield {
+      flex: 1;
+      min-width: 0;
+    }
+    /* Label on the left, control on the right, like Home Assistant's own settings. */
+    .toggle-row,
+    .choice-row {
+      min-height: 40px;
+      margin-bottom: 0;
+      cursor: pointer;
+    }
+    .toggle-row > label,
+    .toggle-row > span {
+      flex: 1;
+      padding: 8px 0;
+      cursor: pointer;
+    }
+    .toggle-row > input[type='checkbox'] {
+      position: relative;
+      order: 1;
+      flex: none;
+      width: 40px;
+      height: 24px;
+      margin: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--primary-text-color) 28%, transparent);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .toggle-row > input[type='checkbox']::before {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
       width: 18px;
       height: 18px;
-      cursor: pointer;
-      accent-color: var(--primary-color);
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s ease;
     }
-    .form-row input[type='checkbox']:disabled,
-    .form-row input[type='radio']:disabled {
+    .toggle-row > input[type='checkbox']:checked {
+      background: var(--primary-color);
+    }
+    .toggle-row > input[type='checkbox']:checked::before {
+      transform: translateX(16px);
+    }
+    .toggle-row > input[type='checkbox']:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+    .toggle-row > input[type='checkbox']:disabled {
       cursor: not-allowed;
       opacity: 0.5;
     }
-    .form-row label {
+    .choice-row > input[type='radio'] {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--primary-color);
       cursor: pointer;
-      user-select: none;
-      font-size: 14px;
-      color: var(--primary-text-color);
+    }
+    .choice-row > label {
+      flex: 1;
+      cursor: pointer;
+    }
+    @media (forced-colors: active) {
+      .toggle-row > input[type='checkbox'] {
+        appearance: auto;
+        -webkit-appearance: auto;
+      }
+      .toggle-row > input[type='checkbox']::before {
+        content: none;
+      }
     }
     .form-row label.disabled-label {
       cursor: not-allowed;
       opacity: 0.5;
     }
     .description {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--secondary-text-color);
-      margin: 2px 0 12px 26px;
+      margin: 0 0 12px;
       line-height: 1.4;
+    }
+    .toggle-row + .description {
+      margin: -4px 52px 10px 0;
     }
     .description strong {
       font-weight: 600;
@@ -227,33 +321,22 @@ export const strategyEditorStyles = [
     }
     .option-groups {
       display: grid;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .option-group {
-      border: 1px solid var(--divider-color);
-      border-radius: 8px;
-      padding: 12px;
-      background: var(--secondary-background-color);
+      gap: 24px;
     }
     .option-group-title {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--primary-text-color);
+      margin-bottom: 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--primary-color);
     }
     .option-group-title ha-icon {
-      --mdc-icon-size: 18px;
-      color: var(--secondary-text-color);
+      --mdc-icon-size: 20px;
     }
-    .option-group .description {
-      margin-bottom: 10px;
-    }
-    .option-group .description:last-child {
-      margin-bottom: 0;
+    .option-group + .option-group:not(.option-groups > *) {
+      margin-top: 16px;
     }
 
     /* -- Native <select> — HA-like ------------------------------------- */
@@ -264,7 +347,7 @@ export const strategyEditorStyles = [
       font-size: 14px;
       padding: 10px 32px 10px 12px;
       border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: 8px;
       background-color: var(--card-background-color);
       color: var(--primary-text-color);
       appearance: none;
@@ -293,7 +376,7 @@ export const strategyEditorStyles = [
       font-size: 14px;
       padding: 10px 12px;
       border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: 8px;
       background: var(--card-background-color);
       color: var(--primary-text-color);
       transition: border-color 0.2s ease;
@@ -321,7 +404,7 @@ export const strategyEditorStyles = [
       line-height: 1.5;
       padding: 12px;
       border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: 8px;
       background: var(--card-background-color);
       color: var(--primary-text-color);
       resize: vertical;
@@ -350,41 +433,67 @@ export const strategyEditorStyles = [
       font-size: 14px;
     }
     .btn-primary {
-      padding: 10px 20px;
-      border-radius: var(--ha-card-border-radius, 12px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 18px;
       border: none;
-      background: var(--primary-color);
-      color: var(--text-primary-color, #fff);
+      border-radius: 20px;
+      background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+      color: var(--primary-color);
       cursor: pointer;
       font-weight: 500;
-      transition:
-        opacity 0.2s ease,
-        box-shadow 0.2s ease;
-      white-space: nowrap;
+      transition: background-color 0.15s ease;
+    }
+    .btn-primary + .description,
+    .custom-item-row + .description {
+      margin-top: 12px;
+    }
+    .custom-item > .text-btn {
+      margin-top: 12px;
     }
     .btn-primary:hover {
-      opacity: 0.85;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      background: color-mix(in srgb, var(--primary-color) 24%, transparent);
     }
-    .btn-primary:active {
-      opacity: 0.75;
+    .btn-primary ha-icon {
+      --mdc-icon-size: 18px;
     }
-    .btn-remove {
-      padding: 6px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--divider-color);
-      background: var(--card-background-color);
+    .card-picker-footer .btn-primary {
+      background: var(--primary-color);
+      color: var(--text-primary-color, #fff);
+    }
+    .card-picker-footer .btn-primary:hover {
+      opacity: 0.9;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+    .btn-remove,
+    .badge-remove-btn {
+      --mdc-icon-size: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: none;
       color: var(--secondary-text-color);
       cursor: pointer;
-      font-size: 14px;
       transition:
-        color 0.2s ease,
-        border-color 0.2s ease;
-      line-height: 1;
+        color 0.15s ease,
+        background-color 0.15s ease;
     }
-    .btn-remove:hover {
+    .btn-remove:hover,
+    .badge-remove-btn:hover {
+      background: color-mix(in srgb, var(--error-color, #db4437) 12%, transparent);
       color: var(--error-color, #db4437);
-      border-color: var(--error-color, #db4437);
     }
     .icon-btn {
       background: none;
@@ -400,19 +509,29 @@ export const strategyEditorStyles = [
     .icon-btn:hover {
       color: var(--primary-text-color);
     }
-    .text-btn {
+    .text-btn,
+    .tag-button {
       background: none;
       border: 1px solid var(--divider-color);
       cursor: pointer;
       color: var(--secondary-text-color);
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 6px 14px;
+      border-radius: 16px;
       font-size: 13px;
       transition:
         color 0.15s ease,
         border-color 0.15s ease;
     }
-    .text-btn:hover {
+    .tag-button {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+    .text-btn:hover,
+    .tag-button:hover {
       color: var(--primary-text-color);
       border-color: var(--primary-color);
     }
@@ -439,39 +558,51 @@ export const strategyEditorStyles = [
     .area-header {
       display: flex;
       align-items: center;
-      padding: 12px 16px;
+      gap: 10px;
+      min-height: 52px;
+      padding: 4px 8px;
+      box-sizing: border-box;
     }
-    .drag-handle {
-      margin-right: 12px;
+    .drag-handle,
+    .entity-list-item .drag-icon {
+      --mdc-icon-size: 20px;
+      flex: none;
       color: var(--secondary-text-color);
       cursor: grab;
       user-select: none;
-      padding: 4px;
     }
-    .drag-handle:active {
+    .drag-handle:active,
+    .entity-list-item .drag-icon:active {
       cursor: grabbing;
     }
-    .area-checkbox {
-      margin-right: 12px;
+    .area-checkbox,
+    .group-checkbox,
+    .entity-checkbox {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
       accent-color: var(--primary-color);
     }
     .area-name {
       flex: 1;
+      min-width: min-content;
       font-size: 14px;
       font-weight: 500;
     }
     .area-icon {
-      margin-left: 8px;
-      margin-right: 12px;
+      --mdc-icon-size: 22px;
+      flex: none;
       color: var(--secondary-text-color);
     }
     .nav-pin-button {
       background: none;
       border: none;
-      padding: 4px;
+      padding: 8px;
       cursor: pointer;
       color: var(--secondary-text-color);
-      opacity: 0.4;
+      opacity: 0.5;
       transition:
         opacity 0.15s,
         color 0.15s;
@@ -492,10 +623,9 @@ export const strategyEditorStyles = [
     .expand-button {
       background: none;
       border: none;
-      padding: 4px 8px;
+      padding: 8px;
       cursor: pointer;
       color: var(--secondary-text-color);
-      transition: transform 0.2s;
     }
     .expand-button:disabled {
       opacity: 0.3;
@@ -505,11 +635,31 @@ export const strategyEditorStyles = [
       transform: rotate(90deg);
     }
     .expand-icon {
-      display: inline-block;
+      --mdc-icon-size: 22px;
       transition: transform 0.2s;
     }
+    .area-content > *,
+    .area-content .custom-item {
+      min-width: 0;
+      margin: 0;
+    }
+    .area-custom-cards {
+      display: grid;
+      gap: 12px;
+    }
+    .area-custom-cards-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .area-custom-cards .description {
+      margin: 0;
+    }
     .area-content {
-      padding: 0 12px 12px 48px;
+      display: grid;
+      gap: 12px;
+      padding: 12px;
+      border-top: 1px solid var(--divider-color);
       background: var(--secondary-background-color);
     }
     .loading-placeholder {
@@ -528,13 +678,12 @@ export const strategyEditorStyles = [
     .section-order-item {
       display: flex;
       align-items: center;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--divider-color);
+      gap: 10px;
+      min-height: 52px;
+      padding: 4px 8px;
+      box-sizing: border-box;
       background: var(--card-background-color);
       transition: opacity 0.2s;
-    }
-    .section-order-item:last-child {
-      border-bottom: none;
     }
     .section-order-item.dragging {
       opacity: 0.4;
@@ -545,20 +694,23 @@ export const strategyEditorStyles = [
     .section-order-item.disabled {
       opacity: 0.5;
     }
-    .section-order-item .drag-handle {
-      margin-right: 12px;
-      color: var(--secondary-text-color);
-      cursor: grab;
-      user-select: none;
-      padding: 4px;
-    }
-    .section-order-item .drag-handle:active {
-      cursor: grabbing;
-    }
     .section-order-item .section-icon {
-      margin-right: 10px;
+      --mdc-icon-size: 22px;
+      flex: none;
       color: var(--secondary-text-color);
-      --mdc-icon-size: 20px;
+    }
+    .section-order-list > div + div > .section-order-item,
+    .section-order-list > .section-order-item + .section-order-item {
+      border-top: 1px solid var(--divider-color);
+    }
+    .section-order-details {
+      padding: 12px;
+      border-top: 1px solid var(--divider-color);
+      background: var(--secondary-background-color);
+    }
+    .override-icon {
+      --mdc-icon-size: 18px;
+      color: var(--primary-color);
     }
     .section-order-item .section-label {
       flex: 1;
@@ -626,10 +778,11 @@ export const strategyEditorStyles = [
 
     /* -- Entity groups ------------------------------------------------- */
     .entity-groups {
-      padding-top: 8px;
+      display: grid;
+      gap: 8px;
     }
     .entity-group {
-      margin-bottom: 8px;
+      min-width: 0;
       border: 1px solid var(--divider-color);
       border-radius: 8px;
       background: var(--card-background-color);
@@ -638,7 +791,10 @@ export const strategyEditorStyles = [
     .entity-group-header {
       display: flex;
       align-items: center;
-      padding: 10px 12px;
+      gap: 10px;
+      min-height: 48px;
+      padding: 4px 12px;
+      box-sizing: border-box;
       cursor: pointer;
       user-select: none;
       transition: background-color 0.15s ease;
@@ -646,19 +802,11 @@ export const strategyEditorStyles = [
     .entity-group-header:hover {
       background: var(--secondary-background-color);
     }
-    .group-checkbox {
-      margin-right: 8px;
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-      accent-color: var(--primary-color);
-    }
     .group-checkbox[data-indeterminate='true'] {
       opacity: 0.6;
     }
     .entity-group-header ha-icon {
-      margin-right: 8px;
-      --mdc-icon-size: 18px;
+      --mdc-icon-size: 20px;
       color: var(--secondary-text-color);
     }
     .group-name {
@@ -667,9 +815,14 @@ export const strategyEditorStyles = [
       font-size: 14px;
     }
     .entity-count {
+      min-width: 24px;
+      padding: 2px 6px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      background: var(--secondary-background-color);
       color: var(--secondary-text-color);
       font-size: 12px;
-      margin-right: 8px;
+      text-align: center;
     }
     .expand-button-small {
       background: none;
@@ -682,27 +835,20 @@ export const strategyEditorStyles = [
       transform: rotate(90deg);
     }
     .expand-icon-small {
-      display: inline-block;
-      font-size: 12px;
+      --mdc-icon-size: 20px;
       transition: transform 0.2s;
     }
 
     /* -- Entity list --------------------------------------------------- */
     .entity-list {
-      padding: 8px 12px 8px 36px;
+      padding: 8px 12px;
       border-top: 1px solid var(--divider-color);
     }
     .entity-item {
       display: flex;
       align-items: center;
+      gap: 10px;
       padding: 6px 0;
-    }
-    .entity-checkbox {
-      margin-right: 8px;
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-      accent-color: var(--primary-color);
     }
     .entity-name {
       flex: 1;
@@ -712,13 +858,15 @@ export const strategyEditorStyles = [
       font-size: 11px;
       color: var(--secondary-text-color);
       font-family: 'Roboto Mono', monospace;
-      margin-left: 8px;
+      overflow-wrap: anywhere;
     }
     .empty-state {
-      padding: 24px;
+      margin-bottom: 12px;
+      padding: 16px;
+      border: 1px dashed var(--divider-color);
+      border-radius: 8px;
       text-align: center;
       color: var(--secondary-text-color);
-      font-style: italic;
     }
 
     /* -- Badge entity management --------------------------------------- */
@@ -733,20 +881,6 @@ export const strategyEditorStyles = [
     .badge-additional-item {
       padding-left: 0;
     }
-    .badge-remove-btn {
-      background: none;
-      border: none;
-      padding: 2px 6px;
-      cursor: pointer;
-      color: var(--error-color, #db4437);
-      font-size: 14px;
-      margin-left: 8px;
-      border-radius: 4px;
-      transition: background-color 0.15s ease;
-    }
-    .badge-remove-btn:hover {
-      background: var(--secondary-background-color);
-    }
     .badge-add-section {
       display: flex;
       gap: 8px;
@@ -758,24 +892,19 @@ export const strategyEditorStyles = [
       padding: 8px 12px;
       border: 1px solid var(--divider-color);
       border-radius: 8px;
-      background: var(--card-background-color);
+      background-color: var(--card-background-color);
       color: var(--primary-text-color);
       font-size: 13px;
     }
     .badge-add-button {
-      padding: 8px 16px;
+      min-height: 36px;
+      padding: 0 16px;
       border: none;
-      border-radius: 8px;
-      background: var(--primary-color);
-      color: var(--text-primary-color, #fff);
+      border-radius: 18px;
+      background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+      color: var(--primary-color);
       cursor: pointer;
-      font-size: 13px;
       font-weight: 500;
-      white-space: nowrap;
-      transition: opacity 0.2s ease;
-    }
-    .badge-add-button:hover {
-      opacity: 0.85;
     }
     .badge-name-checkbox {
       margin-left: auto;
@@ -798,11 +927,14 @@ export const strategyEditorStyles = [
       flex: 1;
       min-width: 0;
     }
+    .entity-search-picker + .description {
+      margin-top: 8px;
+    }
     .entity-search-input {
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--divider-color);
-      border-radius: var(--ha-card-border-radius, 12px);
+      border-radius: 8px;
       background: var(--card-background-color);
       color: var(--primary-text-color);
       font-family: inherit;
@@ -875,7 +1007,10 @@ export const strategyEditorStyles = [
     .entity-list-item {
       display: flex;
       align-items: center;
-      padding: 10px 14px;
+      gap: 10px;
+      min-height: 52px;
+      padding: 4px 8px;
+      box-sizing: border-box;
       border-bottom: 1px solid var(--divider-color);
       background: var(--card-background-color);
       transition: background-color 0.1s ease;
@@ -885,17 +1020,6 @@ export const strategyEditorStyles = [
     }
     .entity-list-item:hover {
       background: var(--secondary-background-color);
-    }
-    .entity-list-item .drag-icon {
-      margin-right: 12px;
-      color: var(--secondary-text-color);
-      font-size: 16px;
-      cursor: grab;
-      user-select: none;
-      padding: 4px;
-    }
-    .entity-list-item .drag-icon:active {
-      cursor: grabbing;
     }
     .entity-list-item.dragging {
       opacity: 0.5;
@@ -913,12 +1037,15 @@ export const strategyEditorStyles = [
       color: var(--primary-text-color);
     }
     .entity-list-item .item-entity-id {
-      margin-left: 8px;
+      display: block;
+      margin-top: 2px;
       font-size: 12px;
       color: var(--secondary-text-color);
       font-family: 'Roboto Mono', monospace;
+      overflow-wrap: anywhere;
     }
     .entity-list-item .item-area {
+      --mdc-icon-size: 14px;
       display: block;
       font-size: 11px;
       color: var(--secondary-text-color);
@@ -956,21 +1083,15 @@ export const strategyEditorStyles = [
     .custom-card-target {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
+      gap: 12px;
     }
     .custom-card-target label {
-      color: var(--secondary-text-color);
-      white-space: nowrap;
+      flex: 0 0 38%;
+      font-size: 14px;
     }
     .custom-card-target select {
       flex: 1;
-      padding: 4px 8px;
-      border: 1px solid var(--divider-color);
-      border-radius: 4px;
-      background: var(--card-background-color);
-      color: var(--primary-text-color);
-      font-size: 13px;
+      min-width: 0;
     }
     .custom-item-row {
       display: flex;
@@ -993,46 +1114,39 @@ export const strategyEditorStyles = [
       flex: 1 1 180px;
       min-width: 160px;
     }
-    .custom-item-validation {
-      font-size: 12px;
-      min-height: 16px;
+    .custom-item-validation:empty {
+      display: none;
+    }
+    .yaml-status {
+      --mdc-icon-size: 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 8px 0 0;
+      font-size: 13px;
+    }
+    .yaml-status.error {
+      color: var(--error-color);
+    }
+    .yaml-status.valid {
+      color: var(--success-color, green);
     }
     .custom-content-grid {
       display: grid;
-      gap: 12px;
-    }
-    .editor-subsection {
-      border: 1px solid var(--divider-color);
-      border-radius: 8px;
-      background: var(--secondary-background-color);
-      padding: 12px;
+      gap: 24px;
     }
     .subsection-title {
       display: flex;
       align-items: center;
       gap: 8px;
-      margin-bottom: 10px;
+      margin: 0 0 8px;
       font-size: 14px;
-      font-weight: 600;
-      color: var(--primary-text-color);
+      font-weight: 500;
+      color: var(--primary-color);
     }
     .subsection-title a {
+      --mdc-icon-size: 20px;
       margin-left: auto;
-      color: var(--primary-color);
-      text-decoration: none;
-      font-size: 16px;
-    }
-
-    /* -- Section dividers ---------------------------------------------- */
-    .section-divider {
-      margin: 28px 0 12px;
-      padding: 0;
-    }
-    .section-divider-title {
-      font-size: 13px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
       color: var(--secondary-text-color);
     }
 
@@ -1041,37 +1155,15 @@ export const strategyEditorStyles = [
       .card-config {
         padding: 12px 8px;
       }
-      .section {
-        margin-bottom: 16px;
-      }
-      .section-title {
-        font-size: 15px;
-        margin-bottom: 8px;
-      }
-      .form-row {
-        flex-wrap: wrap;
-        gap: 4px;
-      }
-      .form-row label {
-        font-size: 13px;
-      }
-      .description {
-        margin-left: 26px;
-        margin-bottom: 12px;
-        font-size: 11px;
-      }
-
       select,
       .form-row select {
         width: 100%;
         min-width: 0;
-        font-size: 13px;
         padding: 8px 28px 8px 10px;
       }
       input[type='text'],
       input[type='number'] {
         width: 100%;
-        font-size: 13px;
         padding: 8px 10px;
       }
       textarea {
@@ -1090,16 +1182,6 @@ export const strategyEditorStyles = [
         padding: 8px 10px;
       }
 
-      .area-header {
-        padding: 10px 12px;
-      }
-      .area-content {
-        padding: 0 8px 8px 24px;
-      }
-      .entity-list {
-        padding: 6px 8px 6px 16px;
-      }
-
       .custom-item {
         padding: 12px;
       }
@@ -1111,22 +1193,9 @@ export const strategyEditorStyles = [
         width: 100%;
       }
 
-      .entity-list-item {
-        padding: 8px 10px;
-      }
-      .entity-list-item .item-entity-id {
-        display: block;
-        margin-left: 0;
-        margin-top: 2px;
-      }
-
-      .badge-add-section {
+      .badge-add-section,
+      .entity-item {
         flex-wrap: wrap;
-      }
-
-      .btn-primary {
-        padding: 8px 16px;
-        font-size: 13px;
       }
     }
 
@@ -1294,32 +1363,22 @@ export const strategyEditorStyles = [
       border-color: var(--primary-color);
     }
     /* -- Option panels (labelled selects, grouped options) ------------- */
-    .form-row > .form-label {
-      margin-right: 8px;
-      min-width: 120px;
-    }
-    .form-row > .form-control {
-      flex: 1;
-      min-width: 0;
-    }
-    .description.description-intro {
-      margin-left: 0;
-    }
     .form-row .row-icon {
-      --mdc-icon-size: 18px;
-      margin-right: 6px;
+      --mdc-icon-size: 20px;
+      margin-right: 10px;
       color: var(--secondary-text-color);
       vertical-align: middle;
     }
+    * + h3.subsection-title,
     .description + .subsection-title,
     .form-row + .subsection-title,
     ha-textfield + .subsection-title,
     ha-input + .subsection-title {
-      margin-top: 18px;
+      margin-top: 24px;
     }
     .description + .option-group-title,
     .form-row + .option-group-title {
-      margin-top: 14px;
+      margin-top: 20px;
     }
   `,
 ];

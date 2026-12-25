@@ -35,7 +35,7 @@ const config: webpack.Configuration = {
       //   core          → Registry, Utils, Sections, OverviewViewStrategy, overview cards
       //                   (SummaryCard, AreaNavigationCard)
       //   views         → non-overview view strategies plus their cards (lights/covers
-      //                   groups, batteries, camera, video tip); loaded eagerly with core
+      //                   groups, batteries, camera, maintenance); loaded eagerly with core
       //   editor        → StrategyEditor (on-demand only)
       //   yaml          → js-yaml, preloaded by the editor in the background
       cacheGroups: {

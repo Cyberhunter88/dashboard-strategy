@@ -20,6 +20,7 @@ import {
   hasHassPresentationChanged,
   haveEntityMembershipChanged,
   haveEntityStatesChanged,
+  placePooledCards,
   propagateHassToCards,
   setPooledCardConfig,
   type LovelaceCardElement,
@@ -156,20 +157,14 @@ class DashboardStrategyClimateGroupCard extends LitElement {
         heading_style: 'title',
         icon,
       });
-      this._place(section.querySelector('.heading')!, [heading]);
-      this._place(
-        section.querySelector('.tiles')!,
+      placePooledCards(section.querySelector('.heading'), [heading]);
+      placePooledCards(
+        section.querySelector('.tiles'),
         ids.map((id) => this._tile(id))
       );
       for (const id of ids) rendered.add(id);
     }
     for (const id of this._tiles.keys()) if (!rendered.has(id)) this._tiles.delete(id);
-  }
-
-  /** Moves pooled cards only when the order changed, so an open control keeps its state. */
-  private _place(slot: Element, cards: LovelaceCardElement[]): void {
-    if (slot.children.length === cards.length && cards.every((card, index) => slot.children[index] === card)) return;
-    slot.replaceChildren(...cards);
   }
 
   private _heading(activity: ClimateActivity): LovelaceCardElement {

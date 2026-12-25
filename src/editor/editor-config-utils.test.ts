@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { stripLegacyAreaWebrtcCameras, stripLegacyOverviewLayoutConfig } from './editor-config-utils';
+import { stripLegacyAreaWebrtcCameras, stripRemovedOptions } from './editor-config-utils';
 
 describe('stripLegacyAreaWebrtcCameras', () => {
   it('removes legacy go2rtc entries and drops areas left empty', () => {
@@ -22,15 +22,17 @@ describe('stripLegacyAreaWebrtcCameras', () => {
   });
 });
 
-describe('stripLegacyOverviewLayoutConfig', () => {
-  it('removes obsolete layout fields while preserving weather-start configuration', () => {
+describe('stripRemovedOptions', () => {
+  it('removes obsolete fields while preserving weather-start configuration', () => {
     expect(
-      stripLegacyOverviewLayoutConfig({
+      stripRemovedOptions({
         overview_layout: 'default',
         sections_order: ['areas', 'weather'],
         weather_start_order: ['clock', 'areas'],
         show_energy: false,
-      })
+        show_video_tips: false,
+        search_card_variant: 'tip',
+      } as Parameters<typeof stripRemovedOptions>[0])
     ).toEqual({
       weather_start_order: ['clock', 'areas'],
       show_energy: false,

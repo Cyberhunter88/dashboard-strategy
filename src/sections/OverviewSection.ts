@@ -31,7 +31,6 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'lights',
-      areas_options: config.areas_options || {},
       hide_unavailable_entities: config.hide_unavailable_entities,
       ...compactConfig,
     });
@@ -41,7 +40,6 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'covers',
-      areas_options: config.areas_options || {},
       hide_unavailable_entities: config.hide_unavailable_entities,
       ...compactConfig,
     });
@@ -51,7 +49,6 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'security',
-      areas_options: config.areas_options || {},
       hide_unavailable_entities: config.hide_unavailable_entities,
       ...compactConfig,
     });
@@ -61,7 +58,6 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'batteries',
-      areas_options: config.areas_options || {},
       hide_mobile_app_batteries: config.hide_mobile_app_batteries,
       hide_battery_notes_entities: config.hide_battery_notes_entities,
       battery_critical_threshold: config.battery_critical_threshold,
@@ -75,7 +71,6 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'climate',
-      areas_options: config.areas_options || {},
       hide_unavailable_entities: config.hide_unavailable_entities,
       ...compactConfig,
     });
@@ -85,10 +80,18 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'windows',
-      areas_options: config.areas_options || {},
       hide_unavailable_entities: config.hide_unavailable_entities,
       // Windows are listed in the security view; without it the tile is informational.
       navigation_path: isUtilityViewEnabled(config, 'security') ? 'security' : '',
+      ...compactConfig,
+    });
+  }
+
+  if (config.show_maintenance_tile === true) {
+    summaryCards.push({
+      type: 'custom:dashboard-strategy-summary-card',
+      summary_type: 'maintenance',
+      navigation_path: config.show_maintenance_view === true ? 'maintenance' : '',
       ...compactConfig,
     });
   }
@@ -203,24 +206,13 @@ export function createAlarmSection(hass: HomeAssistant, config: Simon42StrategyC
   };
 }
 
-export function createSearchSection(
-  enabled: boolean,
-  variant: 'custom' | 'tip' = 'custom'
-): LovelaceSectionConfig | null {
+export function createSearchSection(enabled: boolean): LovelaceSectionConfig | null {
   if (!enabled) return null;
-  const card: LovelaceCardConfig =
-    variant === 'tip'
-      ? {
-          type: 'markdown',
-          content: `### 🔍 ${localize('sections.search_card_tip_title')}\n\n${localize('sections.search_card_tip_body')}`,
-          grid_options: { columns: 'full' },
-        }
-      : { type: 'custom:search-card', grid_options: { columns: 'full' } };
   return {
     type: 'grid',
     cards: [
       { type: 'heading', heading: localize('sections.search'), heading_style: 'title', icon: 'mdi:magnify' },
-      card,
+      { type: 'custom:search-card', grid_options: { columns: 'full' } },
     ],
   };
 }
@@ -239,7 +231,7 @@ export function createLightFavoritesSection(
       type: 'heading',
       heading: localize('sections.light_favorites'),
       heading_style: 'title',
-      icon: 'mdi:lightbulb-star-outline',
+      icon: 'mdi:lightbulb-outline',
     });
   }
   cards.push(...entities.map((entityId) => buildAdaptiveTileCardConfig(hass, entityId, { vertical: false })));

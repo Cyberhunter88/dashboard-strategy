@@ -19,8 +19,6 @@ export function renderAreaOptionsPanel(
 
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_areas')}</div>
-
       <div class="option-groups">
         <div class="option-group">
           <div class="option-group-title">
@@ -30,7 +28,7 @@ export function renderAreaOptionsPanel(
           ${toggleRow(host, 'group_by_floors')}
 
           <div class="form-row">
-            <label for="area-display-type">${localize('editor.area_display_type')}</label>
+            <label for="area-display-type" class="form-label">${localize('editor.area_display_type')}</label>
             <select
               id="area-display-type"
               .value=${areaDisplayType}

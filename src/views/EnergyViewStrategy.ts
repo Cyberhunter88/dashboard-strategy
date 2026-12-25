@@ -12,46 +12,20 @@ import { Registry } from '../Registry';
 import { isEnergyBlockSensor } from '../utils/badge-utils';
 import { localize } from '../utils/localize';
 import { getVisibleAreasFromHass, normalizeAreasDisplay } from '../utils/name-utils';
+import { isPowerSensor } from '../utils/power-utils';
 import { isRoomNavigationAvailable } from '../utils/room-visibility';
 import { createEnergySection } from '../sections/WeatherEnergySection';
 import { createSectionsView } from '../utils/view-builder';
 import { defineViewStrategy } from './view-strategy-base';
 
-/** Never a wall of tiles: the ranking only helps while it stays short. */
-export const MAX_TOP_CONSUMERS = 8;
-
-const POWER_UNIT_FACTORS: Readonly<Record<string, number>> = { W: 1, kW: 1000, MW: 1_000_000, mW: 0.001 };
-
-/** Current power draw in watts, or null when the state is not a usable power reading. */
-export function powerInWatts(hass: HomeAssistant, entityId: string): number | null {
-  const state = hass.states[entityId];
-  if (!state || state.attributes?.device_class !== 'power') return null;
-  const factor = POWER_UNIT_FACTORS[String(state.attributes?.unit_of_measurement ?? '')];
-  const value = Number.parseFloat(state.state);
-  if (factor === undefined || Number.isNaN(value)) return null;
-  return value * factor;
-}
-
 function energyTile(entityId: string): LovelaceCardConfig {
   return { type: 'tile', entity: entityId, vertical: false, state_content: ['state', 'last_changed'] };
 }
 
-/**
- * Power sensors with the highest draw when the dashboard was generated.
- * The order is a snapshot; the tiles themselves stay live.
- */
-export function collectTopConsumers(hass: HomeAssistant): string[] {
-  return Registry.getVisibleEntityIdsForDomain('sensor')
-    .map((entityId) => ({ entityId, watts: powerInWatts(hass, entityId) }))
-    .filter((entry): entry is { entityId: string; watts: number } => entry.watts !== null && entry.watts > 0)
-    .sort((a, b) => b.watts - a.watts || a.entityId.localeCompare(b.entityId))
-    .slice(0, MAX_TOP_CONSUMERS)
-    .map((entry) => entry.entityId);
-}
-
+/** The card ranks live; the section hides while nothing draws power. */
 function buildTopConsumersSection(hass: HomeAssistant): LovelaceSectionConfig | null {
-  const entityIds = collectTopConsumers(hass);
-  if (entityIds.length === 0) return null;
+  const entities = Registry.getVisibleEntityIdsForDomain('sensor').filter((id) => isPowerSensor(hass, id));
+  if (entities.length === 0) return null;
   return {
     type: 'grid',
     cards: [
@@ -61,7 +35,17 @@ function buildTopConsumersSection(hass: HomeAssistant): LovelaceSectionConfig | 
         heading_style: 'title',
         icon: 'mdi:flash',
       },
-      ...entityIds.map((entityId) => energyTile(entityId)),
+      {
+        type: 'custom:dashboard-strategy-top-consumers-card',
+        entities,
+        grid_options: { columns: 'full', rows: 'auto' },
+      },
+    ],
+    visibility: [
+      {
+        condition: 'or',
+        conditions: entities.map((entity) => ({ condition: 'numeric_state', entity, above: 0 })),
+      },
     ],
   };
 }

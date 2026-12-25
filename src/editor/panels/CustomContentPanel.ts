@@ -9,6 +9,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 
 import type { CustomBadge } from '../../types/strategy';
 import { localize } from '../../utils/localize';
+import { renderYamlStatus } from '../yaml-status';
 import { renderCustomViewsPanel, type CustomViewsPanelHost } from './CustomViewsPanel';
 
 /** Typed facade: configuration state and config events stay owned by the editor host. */
@@ -23,20 +24,13 @@ export interface CustomContentPanelHost {
 }
 
 function renderValidation(item: { _yaml_error?: string; yaml?: string }): TemplateResult | typeof nothing {
-  return item._yaml_error
-    ? html`<span style="color: var(--error-color);">&#x274C; ${item._yaml_error}</span>`
-    : item.yaml
-      ? html`<span style="color: var(--success-color, green);">&#x2705; ${localize('editor.yaml_valid')}</span>`
-      : nothing;
+  return renderYamlStatus(item._yaml_error, Boolean(item.yaml));
 }
 
 export function renderCustomContentPanel(host: CustomContentPanelHost): TemplateResult {
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_custom_content')}</div>
-      <div class="description" style="margin-left: 0; margin-bottom: 12px;">
-        ${localize('editor.section_custom_content_desc')}
-      </div>
+      <div class="description">${localize('editor.section_custom_content_desc')}</div>
       <div class="empty-state" style="margin-bottom: 12px;">
         ${localize('editor.custom_content_weather_start_hint')}
       </div>
@@ -52,16 +46,15 @@ function renderCustomBadgesSection(host: CustomContentPanelHost): TemplateResult
 
   return html`
     <div class="editor-subsection">
-      <div class="subsection-title" style="display: flex; align-items: center; gap: 8px;">
+      <div class="subsection-title">
         ${localize('editor.section_custom_badges')}
         <a
           href="https://github.com/Cyberhunter88/dashboard-strategy/blob/main/assets/Custom-Badges-hinzufugen.webp"
           target="_blank"
           rel="noopener"
-          style="color: var(--primary-color); text-decoration: none; font-size: 18px;"
           title=${localize('editor.video_tutorial')}
-          >&#x1F3AC;</a
-        >
+          ><ha-icon icon="mdi:help-circle-outline"></ha-icon
+        ></a>
       </div>
 
       <div id="custom-badges-list">
@@ -85,7 +78,9 @@ function renderCustomBadgeItem(host: CustomContentPanelHost, badge: CustomBadge,
     <div class="custom-item" data-index=${index}>
       <div class="custom-item-header">
         <strong>Badge ${index + 1}</strong>
-        <button class="btn-remove" @click=${() => host._removeCustomBadge(index)}>&#x2715;</button>
+        <button class="btn-remove" @click=${() => host._removeCustomBadge(index)}>
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
       </div>
       <textarea
         rows="4"

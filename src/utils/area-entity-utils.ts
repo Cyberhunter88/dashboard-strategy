@@ -2,7 +2,7 @@ import { Registry } from '../Registry';
 import type { HomeAssistant } from '../types/homeassistant';
 import { isEntityRegistryHidden, type EntityRegistryEntry } from '../types/registries';
 import type { RoomEntities, Simon42StrategyConfig } from '../types/strategy';
-import { classifyBadgeSensor, isCriticalBatteryBadge, isEnergyBlockSensor } from './badge-utils';
+import { classifyBadgeSensor, isEnergyBlockSensor } from './badge-utils';
 import { isEntityDashboardLabelExcluded } from './entity-exclusion';
 import { formatEntityDisplayName } from './name-utils';
 
@@ -201,11 +201,7 @@ export function createRoomEntities(
   return result;
 }
 
-export function getAreaBadgeCandidates(
-  entities: EntityRegistryEntry[],
-  hass: HomeAssistant,
-  criticalBatteryThreshold?: number
-): string[] {
+export function getAreaBadgeCandidates(entities: EntityRegistryEntry[], hass: HomeAssistant): string[] {
   const candidates: string[] = [];
   for (const entity of entities) {
     const state = hass.states[entity.entity_id];
@@ -218,7 +214,6 @@ export function getAreaBadgeCandidates(
       entity.entity_id
     );
     if (!type) continue;
-    if (type === 'battery' && !isCriticalBatteryBadge(state.state, criticalBatteryThreshold)) continue;
     candidates.push(entity.entity_id);
   }
   return candidates;

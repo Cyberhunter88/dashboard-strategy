@@ -6,7 +6,7 @@
 
 import type { HomeAssistant } from '../types/homeassistant';
 import type { GroupOptions } from '../types/strategy';
-import type { LovelaceBadgeConfig } from '../types/lovelace';
+import type { LovelaceBadgeConfig, LovelaceCondition } from '../types/lovelace';
 import { isEntityRegistryHidden } from '../types/registries';
 import { isDashboardLabelExcluded } from './entity-exclusion';
 
@@ -106,8 +106,8 @@ function hasNameToken(entityId: string, token: string): boolean {
  * Single source of truth for the room view and the editor badge list.
  * Energy block classes, temperature, and humidity return null: temperature
  * and humidity come only from the Home Assistant area settings.
- * Battery sensors are classified regardless of level; the caller applies
- * the critical threshold.
+ * Battery sensors are classified regardless of level; their badges show
+ * live through `criticalBatteryVisibility()`.
  */
 export function classifyBadgeSensor(
   domain: string,
@@ -159,10 +159,15 @@ export function classifyBadgeSensor(
 /** Default critical battery threshold shared with the battery views. */
 export const DEFAULT_BATTERY_CRITICAL_THRESHOLD = 20;
 
-/** Whether a battery sensor is below the configured critical threshold. */
-export function isCriticalBatteryBadge(state: string | undefined, criticalThreshold?: number): boolean {
-  const value = parseFloat(state ?? '');
-  return !isNaN(value) && value < (criticalThreshold ?? DEFAULT_BATTERY_CRITICAL_THRESHOLD);
+/** Shows a battery badge only while the level is below the critical threshold. */
+export function criticalBatteryVisibility(entityId: string, criticalThreshold?: number): LovelaceCondition[] {
+  return [
+    {
+      condition: 'numeric_state',
+      entity: entityId,
+      below: criticalThreshold ?? DEFAULT_BATTERY_CRITICAL_THRESHOLD,
+    },
+  ];
 }
 
 // -- Area primary sensors ---------------------------------------------
@@ -330,6 +335,8 @@ export interface BadgeCandidate {
   showName?: boolean;
   /** Render as the native HA 2026.11+ alert badge (colored and pulsing while active). */
   alert?: boolean;
+  /** Live conditions; explicitly added badges always show. */
+  visibility?: LovelaceCondition[];
 }
 
 /** Apply badge-only deselection and explicitly added room badges. */
@@ -339,8 +346,13 @@ export function applyBadgeGroupOptions(
   hass: HomeAssistant
 ): BadgeCandidate[] {
   const hidden = new Set(options?.hidden || []);
-  const result = candidates.filter((candidate) => !hidden.has(candidate.entity));
-  for (const entityId of options?.additional || []) {
+  const additional = new Set(options?.additional || []);
+  const result = candidates
+    .filter((candidate) => !hidden.has(candidate.entity))
+    .map((candidate) =>
+      candidate.visibility && additional.has(candidate.entity) ? { ...candidate, visibility: undefined } : candidate
+    );
+  for (const entityId of additional) {
     if (!hass.states[entityId] || result.some((candidate) => candidate.entity === entityId)) continue;
     result.push({ entity: entityId, color: getColorForEntity(entityId, hass) });
   }
@@ -415,6 +427,7 @@ export function buildRoomBadges(
       color: badge.color,
       tap_action: { action: 'more-info' },
       ...(showName ? { show_name: true } : {}),
+      ...(badge.visibility ? { visibility: badge.visibility } : {}),
     });
   }
   return badges;

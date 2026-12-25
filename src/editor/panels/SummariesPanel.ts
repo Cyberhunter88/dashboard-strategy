@@ -27,7 +27,7 @@ interface NumberRowOptions {
 function numberRow(host: OptionPanelHost, key: NumberOptionKey, options: NumberRowOptions): TemplateResult {
   return html`
     <div class="form-row">
-      <label for=${options.id} style="min-width: 140px;">${options.label}</label>
+      <label for=${options.id} class="form-label">${options.label}</label>
       <input
         type="number"
         id=${options.id}
@@ -48,7 +48,7 @@ function numberRow(host: OptionPanelHost, key: NumberOptionKey, options: NumberR
 
 function radioRow(id: string, name: string, label: string, checked: boolean, change: () => void): TemplateResult {
   return html`
-    <div class="form-row">
+    <div class="form-row choice-row">
       <input type="radio" id=${id} name=${name} ?checked=${checked} @change=${change} />
       <label for=${id}>${label}</label>
     </div>
@@ -70,13 +70,13 @@ export function renderBasicSummariesSection(host: OptionPanelHost): TemplateResu
   const basic = { description: false } as const;
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_summaries')}</div>
       ${toggleRow(host, 'show_light_summary', { ...basic, defaultOn: true, id: 'basic-show-light-summary' })}
       ${toggleRow(host, 'show_covers_summary', { ...basic, defaultOn: true, id: 'basic-show-covers-summary' })}
       ${toggleRow(host, 'show_security_summary', { ...basic, defaultOn: true, id: 'basic-show-security-summary' })}
       ${toggleRow(host, 'show_climate_summary', { ...basic, id: 'basic-show-climate-summary' })}
       ${toggleRow(host, 'show_battery_summary', { ...basic, defaultOn: true, id: 'basic-show-battery-summary' })}
-      ${toggleRow(host, 'show_windows_summary')} ${toggleRow(host, 'compact_overview_summaries')}
+      ${toggleRow(host, 'show_windows_summary')} ${toggleRow(host, 'show_maintenance_tile')}
+      ${toggleRow(host, 'compact_overview_summaries')}
     </div>
   `;
 }
@@ -92,8 +92,6 @@ export function renderSummaryDetailsSection(host: OptionPanelHost): TemplateResu
 
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_summary_details')}</div>
-
       ${radioRow('summaries-2-columns', 'summaries-columns', localize('editor.columns_2'), summariesColumns === 2, () =>
         setOrDelete(host, 'summaries_columns', undefined)
       )}
@@ -107,7 +105,9 @@ export function renderSummaryDetailsSection(host: OptionPanelHost): TemplateResu
       ${toggleRow(host, 'group_security_by_areas')} ${toggleRow(host, 'hide_hidden_areas_in_security')}
       ${toggleRow(host, 'show_security_activity')}
       <div class="form-row">
-        <label for="security-activity-position">${localize('editor.security_activity_position')}</label>
+        <label for="security-activity-position" class="form-label"
+          >${localize('editor.security_activity_position')}</label
+        >
         <select
           id="security-activity-position"
           @change=${(event: Event) =>

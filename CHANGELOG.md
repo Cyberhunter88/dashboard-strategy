@@ -4,6 +4,27 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.50.0
+
+- New editor design: panels are rows with an icon and a short description in three groups (overview, areas and rooms, advanced), options are switches with the label on the left, and the nested frames with repeated titles are gone. The option search replaces the separate jump menu. On phones, switches stay beside their label. Ambiguous panel names are clearer ("Layout & design", "Set up rooms", "Room options", "Header & blocks").
+- New: `show_maintenance_tile` adds a summary tile with the live number of pending updates, unavailable devices and critical batteries. It opens the maintenance view.
+- The now-playing badge shows the title, and the sun badge shows the time of the next sunset or sunrise.
+- The top consumers in the energy view are ranked live (`dashboard-strategy-top-consumers-card`). The order is updated at most every ten seconds so tiles stay readable.
+- The phone battery in the persons section appears only below `battery_critical_threshold`.
+- Summary tiles use the tinted icon circle of Home Assistant's native tiles.
+- Fix: two icons that do not exist in Home Assistant's icon set were replaced; the light favorites heading had no icon.
+- Removed: the video tips in the maintenance view (`show_video_tips`, `dashboard-strategy-video-tip-card`) and the native hint variant of the search card (`search_card_variant: tip`). Existing configurations keep working: both options are ignored, and the editor drops them on the next save. `show_search_card` now always uses `custom:search-card`, which must be installed.
+
+## 1.49.3
+
+- Fix: the updates and unavailable badges in the overview header showed only an icon, never the number, and were decided when the dashboard was generated. Both now count live and disappear at zero. The updates badge also counts updates that Home Assistant files under configuration (for example Shelly firmware), like the maintenance view. The unavailable badge counts devices instead of single entities, so it matches the maintenance view, and opens that view instead of the details of an unrelated sensor.
+- Fix: the maintenance view listed critical batteries and unavailable devices as of the last dashboard generation. The new `dashboard-strategy-maintenance-card` updates the lists, counters and the all-clear message live and now leads the view.
+- Fix: the maintenance section on the overview kept finished updates and missed new ones. It now follows the live state and hides while everything is current.
+- Fix: low-battery room badges were decided at generation time. They now appear and disappear with the battery level; a room with several low batteries shows all of them.
+- Fix: custom cards assigned to the media, timers or maintenance section disappeared together with the section while it was idle, and a block stacked below such a section was hidden with it.
+- Fix: with rooms grouped by floor, "EG" and "UG" were also found inside other words, which put floors into the wrong column. Names without a known term now use the floor level from Home Assistant.
+- The phone battery in the persons section uses Home Assistant's level color instead of always being red, and thermostats among the room pins show heating activity like everywhere else.
+
 ## 1.49.2
 
 - Fix: the security summary now counts the same entities and states as the security view. Water leaks, carbon monoxide, heat, safety, tamper and lock sensors, jammed or opening locks, and moving doors, gates, garages and windows no longer show as "All secure". Relay contacts of switch devices are no longer counted, and `hide_hidden_areas_in_security` also applies to the summary. The displayed number can change.

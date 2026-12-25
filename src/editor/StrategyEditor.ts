@@ -90,7 +90,7 @@ import { formatEntityDisplayName, mergeStacksOrder, normalizeAreasDisplay } from
 import { normalizeStrategyConfig } from '../utils/strategy-config';
 import { withEnabledOptionalBlocks } from '../utils/weather-start-defaults';
 import { setAreaDisplayTypeOverride, setGlobalAreaDisplayType } from './area-display-options';
-import { stripLegacyAreaWebrtcCameras, stripLegacyOverviewLayoutConfig } from './editor-config-utils';
+import { stripLegacyAreaWebrtcCameras, stripRemovedOptions } from './editor-config-utils';
 import { dispatchStrategyConfigChanged } from './editor-host';
 import { editorPanelMeta, EDITOR_NAV_GROUPS, type EditorPanelKey } from './editor-panel-registry';
 import { searchOptions } from './option-search';
@@ -399,77 +399,70 @@ export class Simon42DashboardStrategyEditor extends LitElement {
 
   protected render() {
     if (!this._hass) return nothing;
-    const options = this._optionPanelHost;
-
     return html`
       <div class="card-config">
-        ${this._renderPanelNavigation()} ${this._renderOptionSearch()}
-        ${renderCollapsiblePanel(
-          this,
-          { key: 'diagnostics', icon: 'mdi:clipboard-check-outline', label: localize('editor.diagnostics_title') },
-          () => this._renderDiagnostics()
+        ${this._renderOptionSearch()}
+        ${EDITOR_NAV_GROUPS.map(
+          (group) => html`
+            <h2 class="panel-group-title">${localize(group.labelKey)}</h2>
+            <div class="panel-group">
+              ${group.panels.map((key) =>
+                renderCollapsiblePanel(this, editorPanelMeta(key), () => this._renderPanelBody(key))
+              )}
+            </div>
+          `
         )}
-        ${renderCollapsiblePanel(this, editorPanelMeta('overview'), () => renderBasicOverviewSection(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('summaries'), () => renderBasicSummariesSection(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('overviewSections'), () => renderOverviewSectionsPanel(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('favorites'), () => renderFavoritesSection(options))}
-
-        <div class="section-divider">
-          <div class="section-divider-title">${localize('editor.section_areas_rooms')}</div>
-        </div>
-
-        ${renderCollapsiblePanel(this, editorPanelMeta('areas'), () => this._renderAreasListSection())}
-        ${renderCollapsiblePanel(this, editorPanelMeta('areaOptions'), () => this._renderAreasSection())}
-        ${renderCollapsiblePanel(this, editorPanelMeta('roomPins'), () => renderRoomPinsSection(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('views'), () => this._renderViewsSection())}
-
-        <div class="section-divider">
-          <div class="section-divider-title">${localize('editor.section_advanced')}</div>
-        </div>
-        ${renderCollapsiblePanel(this, editorPanelMeta('appearance'), () => renderOverviewDetailsSection(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('details'), () => renderSummaryDetailsSection(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('sectionOrder'), () => this._renderWeatherStartOrderPanel())}
-        ${renderCollapsiblePanel(this, editorPanelMeta('advanced'), () => renderAdvancedOptionsSection(options))}
-        ${renderCollapsiblePanel(this, editorPanelMeta('customContent'), () => this._renderCustomContentSection())}
       </div>
       ${this._cardPickerOpen ? this._renderCardPickerOverlay() : nothing}
     `;
+  }
+
+  private _renderPanelBody(key: EditorPanelKey): TemplateResult {
+    const options = this._optionPanelHost;
+    switch (key) {
+      case 'overview':
+        return renderBasicOverviewSection(options);
+      case 'overviewSections':
+        return renderOverviewSectionsPanel(options);
+      case 'sectionOrder':
+        return this._renderWeatherStartOrderPanel();
+      case 'appearance':
+        return renderOverviewDetailsSection(options);
+      case 'summaries':
+        return renderBasicSummariesSection(options);
+      case 'details':
+        return renderSummaryDetailsSection(options);
+      case 'favorites':
+        return renderFavoritesSection(options);
+      case 'areas':
+        return this._renderAreasListSection();
+      case 'areaOptions':
+        return this._renderAreasSection();
+      case 'roomPins':
+        return renderRoomPinsSection(options);
+      case 'views':
+        return this._renderViewsSection();
+      case 'advanced':
+        return renderAdvancedOptionsSection(options);
+      case 'customContent':
+        return this._renderCustomContentSection();
+      case 'diagnostics':
+        return this._renderDiagnostics();
+    }
   }
 
   // ====================================================================
   // SECTION RENDERERS
   // ====================================================================
 
-  // -- Section order panel -----------------------------------------------
-
-  private _renderPanelNavigation(): TemplateResult {
-    return html`<nav class="panel-navigation" aria-label=${localize('editor.panel_navigation')}>
-      <label for="panel-navigation-select">${localize('editor.panel_navigation')}</label>
-      <select
-        id="panel-navigation-select"
-        @change=${(event: Event) => {
-          const select = event.target as HTMLSelectElement;
-          const key = select.value as EditorPanelKey;
-          select.value = '';
-          if (key) void this._jumpToPanel(key);
-        }}
-      >
-        <option value="">${localize('editor.panel_navigation')}</option>
-        ${EDITOR_NAV_GROUPS.map(
-          (group) =>
-            html`<optgroup label=${localize(group.labelKey)}>
-              ${group.panels.map((key) => html`<option value=${key}>${editorPanelMeta(key).label}</option>`)}
-            </optgroup>`
-        )}
-      </select>
-    </nav>`;
-  }
+  // -- Option search ----------------------------------------------------
 
   private _renderOptionSearch(): TemplateResult {
     const query = this._optionSearch.trim();
     const active = query !== '' || this._showChangedOnly;
     const results = active ? searchOptions(this._config, query, this._showChangedOnly) : [];
     return html`<section class="option-search" aria-label=${localize('editor.search_options')}>
+      <ha-icon class="option-search-icon" icon="mdi:magnify"></ha-icon>
       <input
         type="search"
         class="option-search-input"
@@ -552,9 +545,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     }
     this.requestUpdate();
     await this.updateComplete;
-    const header = [...(this.shadowRoot?.querySelectorAll('.panel-header') ?? [])].find((element) =>
-      element.textContent?.includes(panel.label)
-    );
+    const header = this.shadowRoot?.querySelector(`[data-panel-key="${panel.key}"] .panel-header`);
     const area = areaId
       ? [...(this.shadowRoot?.querySelectorAll<HTMLElement>('.area-item') ?? [])].find(
           (element) => element.dataset.areaId === areaId
@@ -567,9 +558,10 @@ export class Simon42DashboardStrategyEditor extends LitElement {
   private _renderDiagnostics(): TemplateResult {
     const issues = this._diagnosticsChecked && this._hass ? this._diagnostics.inspect(this._config, this._hass) : [];
     return html`
-      <p>${localize('editor.diagnostics_help')}</p>
+      <div class="description">${localize('editor.diagnostics_help')}</div>
       <button
         type="button"
+        class="btn-primary"
         @click=${() =>
           // The check also reads entity references inside YAML blocks.
           withYaml(() => {
@@ -580,13 +572,19 @@ export class Simon42DashboardStrategyEditor extends LitElement {
         ${localize('editor.diagnostics_check')}
       </button>
       <div role="status" aria-live="polite">
-        ${this._diagnosticsChecked && !issues.length ? html`<p>${localize('editor.diagnostics_ok')}</p>` : nothing}
+        ${
+          this._diagnosticsChecked && !issues.length
+            ? html`<p class="yaml-status valid">
+                <ha-icon icon="mdi:check-circle"></ha-icon>${localize('editor.diagnostics_ok')}
+              </p>`
+            : nothing
+        }
       </div>
       ${(['error', 'warning', 'info'] as const).map(
         (severity) =>
-          html` ${
+          html`${
             issues.some((issue) => issue.severity === severity)
-              ? html`<h3>${localize('editor.diagnostics_severity_' + severity)}</h3>`
+              ? html`<h3 class="subsection-title">${localize('editor.diagnostics_severity_' + severity)}</h3>`
               : nothing
           }
           ${issues
@@ -598,7 +596,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
                     issue.entityId ? html`: ${issue.entityId}` : nothing
                   }
                   <div>${issue.path}</div>
-                  <button type="button" @click=${() => void this._openDiagnosticLocation(issue.path)}>
+                  <button type="button" class="text-btn" @click=${() => void this._openDiagnosticLocation(issue.path)}>
                     ${localize('editor.diagnostics_open')}
                   </button>
                 </div>`
@@ -1003,9 +1001,8 @@ export class Simon42DashboardStrategyEditor extends LitElement {
 
     return html`
       <div class="section">
-        <div class="section-title">${localize('editor.section_area_views')}</div>
-        <div class="description" style="margin-left: 0;">${localize('editor.area_view_override_intro')}</div>
-        <div class="description" style="margin-left: 0;">${localize('editor.area_entity_settings_desc')}</div>
+        <div class="description">${localize('editor.area_view_override_intro')}</div>
+        <div class="description">${localize('editor.area_entity_settings_desc')}</div>
         <div class="area-list" id="area-list">${this._renderAreaItems(allAreas, hiddenAreas, areaOrder, navItems)}</div>
       </div>
     `;
@@ -1026,7 +1023,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     const showCamerasInSecurity = this._config.show_cameras_in_security === true;
     const showMaintenanceView = this._config.show_maintenance_view !== false;
     const showMaintenanceActivity = this._config.show_maintenance_activity !== false;
-    const showVideoTips = this._config.show_video_tips !== false;
     const showEnergyView = this._config.show_energy_view === true;
 
     return html`${renderViewsPanel({
@@ -1038,7 +1034,6 @@ export class Simon42DashboardStrategyEditor extends LitElement {
       showCamerasInSecurity,
       showMaintenanceView,
       showMaintenanceActivity,
-      showVideoTips,
       showEnergyView,
       checkbox: (id, label, checked, change) => this._renderCheckbox(id, label, checked, change),
       change: (key, checked, defaultValue = false) => {
@@ -1069,7 +1064,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     disabled = false
   ): TemplateResult {
     return html`
-      <div class="form-row">
+      <div class="form-row toggle-row">
         <input
           type="checkbox"
           id=${id}
@@ -1185,11 +1180,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     );
     const hiddenEntities = getHiddenEntitiesForArea(areaId, this._config);
     const entityOrders = getEntityOrdersForArea(areaId, this._config);
-    const badgeCandidates = getAreaBadgeCandidates(
-      visibleEntities,
-      this._hass,
-      this._config.battery_critical_threshold
-    );
+    const badgeCandidates = getAreaBadgeCandidates(visibleEntities, this._hass);
     const additionalBadges = getAdditionalBadgesForArea(areaId, this._config);
     const availableEntities = getAvailableBadgeEntities(visibleEntities, this._hass, [
       ...badgeCandidates,
@@ -1220,11 +1211,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     const hiddenEntities = getHiddenEntitiesForArea(areaId, this._config);
     const entityOrders = getEntityOrdersForArea(areaId, this._config);
     const visibleEntities = getEditableAreaEntities(areaId, this._hass, this._config);
-    const badgeCandidates = getAreaBadgeCandidates(
-      visibleEntities,
-      this._hass,
-      this._config.battery_critical_threshold
-    );
+    const badgeCandidates = getAreaBadgeCandidates(visibleEntities, this._hass);
     const additionalBadges = getAdditionalBadgesForArea(areaId, this._config);
     const availableEntities = getAvailableBadgeEntities(visibleEntities, this._hass, [
       ...badgeCandidates,
@@ -1831,7 +1818,7 @@ export class Simon42DashboardStrategyEditor extends LitElement {
     this._isUpdatingConfig = true;
 
     // Strip internal fields before saving
-    const cleanConfig: Simon42StrategyConfig = stripLegacyOverviewLayoutConfig(config);
+    const cleanConfig: Simon42StrategyConfig = stripRemovedOptions(config);
     delete (cleanConfig as Record<string, unknown>).inline_editor;
     if (cleanConfig.custom_views) {
       cleanConfig.custom_views = cleanConfig.custom_views.map((cv) => {

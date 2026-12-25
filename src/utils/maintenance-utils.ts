@@ -1,9 +1,9 @@
 // ====================================================================
-// Maintenance Utils — shared collectors for the maintenance summary
-// card and the maintenance view
+// Maintenance Utils — shared collectors for the maintenance view, its
+// live card, the overview section and the header badges
 // ====================================================================
-// Lives in utils/ (core chunk) so the SummaryCard (core) and the
-// MaintenanceViewStrategy (views chunk) count exactly the same things:
+// Lives in utils/ (core chunk) so the count badge (core) and the
+// maintenance card (views chunk) count exactly the same things:
 // pending updates, unavailable devices, and critical batteries.
 //
 // "Unavailable device" definition: a device counts as unavailable when
@@ -14,8 +14,11 @@
 // ====================================================================
 
 import type { HomeAssistant, HassEntity } from '../types/homeassistant';
+import type { LovelaceCardConfig } from '../types/lovelace';
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { Registry } from '../Registry';
+import { shouldHideUnavailableEntities } from './availability-utils';
+import { DEFAULT_BATTERY_CRITICAL_THRESHOLD } from './badge-utils';
 import { getBatteryEntities } from './entity-filter';
 import { formatEntityDisplayName } from './name-utils';
 
@@ -54,7 +57,7 @@ export interface MaintenanceScan {
  * firmware = config), and HA's own updates card ignores the category
  * too — filtering them out silently drops real pending updates.
  */
-function collectUpdateIds(): string[] {
+export function collectUpdateIds(): string[] {
   return Registry.getEntityIdsForDomain('update').filter(function isDashboardRelevant(id) {
     if (Registry.isExcludedByLabel(id)) return false;
     if (Registry.isHiddenByConfig(id)) return false;
@@ -156,9 +159,9 @@ function groupUnavailable(hass: HomeAssistant, entityIds: string[]): boolean {
 /**
  * Count unavailable devices + unavailable orphan entities.
  * Single pass with early exit per device — cheap enough for the
- * reactive summary card (runs on every relevant hass update).
+ * reactive header badge (runs on every relevant hass update).
  */
-function countUnavailable(hass: HomeAssistant, scan: MaintenanceScan): number {
+export function countUnavailable(hass: HomeAssistant, scan: MaintenanceScan): number {
   let count = 0;
   for (const group of scan.deviceGroups) {
     if (groupUnavailable(hass, group)) count++;
@@ -182,6 +185,31 @@ export function criticalBatteryIds(hass: HomeAssistant, scan: MaintenanceScan, c
   });
 }
 
+/** Critical batteries, lowest level first; binary sensors have no level and lead. */
+export function listCriticalBatteries(
+  hass: HomeAssistant,
+  scan: MaintenanceScan,
+  config: Pick<Simon42StrategyConfig, 'battery_critical_threshold'>
+): string[] {
+  const threshold = config.battery_critical_threshold ?? DEFAULT_BATTERY_CRITICAL_THRESHOLD;
+  const level = (id: string): number => {
+    const value = parseFloat(stateFor(hass, id)?.state ?? '');
+    return Number.isNaN(value) ? -1 : value;
+  };
+  return criticalBatteryIds(hass, scan, threshold).sort((a, b) => level(a) - level(b) || a.localeCompare(b));
+}
+
+/** Tile for one pending update, shared by the overview section and the maintenance card. */
+export function buildUpdateTile(entityId: string): LovelaceCardConfig {
+  return {
+    type: 'tile',
+    entity: entityId,
+    vertical: false,
+    state_content: ['state', 'installed_version'],
+    color: 'orange',
+  };
+}
+
 /** Total maintenance count: pending updates + unavailable + critical batteries. */
 export function countMaintenanceItems(hass: HomeAssistant, scan: MaintenanceScan, criticalThreshold: number): number {
   return (
@@ -189,6 +217,20 @@ export function countMaintenanceItems(hass: HomeAssistant, scan: MaintenanceScan
     countUnavailable(hass, scan) +
     criticalBatteryIds(hass, scan, criticalThreshold).length
   );
+}
+
+/** The same count as the lists of the maintenance view, which respects `hide_unavailable_entities`. */
+export function countListedMaintenanceItems(
+  hass: HomeAssistant,
+  scan: MaintenanceScan,
+  config: Simon42StrategyConfig
+): number {
+  const total = countMaintenanceItems(
+    hass,
+    scan,
+    config.battery_critical_threshold ?? DEFAULT_BATTERY_CRITICAL_THRESHOLD
+  );
+  return shouldHideUnavailableEntities(config) ? total - countUnavailable(hass, scan) : total;
 }
 
 // -- View-side helpers (names resolved for display) --------------------

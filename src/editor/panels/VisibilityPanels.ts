@@ -10,7 +10,7 @@ export function renderRoomVisibilityPanel(host: StrategyEditorHost): TemplateRes
   if (!host._hass) return html``;
   return html`<div class="section">
     <div class="section-title">${localize('editor.room_visibility')}</div>
-    <div class="description" style="margin-left: 0;">${localize('editor.room_visibility_desc')}</div>
+    <div class="description">${localize('editor.room_visibility_desc')}</div>
     ${host._getSortedAreas().map((area) => {
       const rule = host._config.room_visibility?.[area.area_id];
       return html`<div class="option-group">
@@ -111,7 +111,7 @@ export function renderUserVisibilityPanel(host: StrategyEditorHost): TemplateRes
     });
   return html`<div class="section">
     <div class="section-title">${localize('editor.user_visibility')}</div>
-    <div class="description" style="margin-left: 0;">${localize('editor.user_visibility_warning')}</div>
+    <div class="description">${localize('editor.user_visibility_warning')}</div>
     <div class="description" style="margin-left: 0; color: var(--warning-color, #ffa600);">
       ${localize('editor.user_visibility_no_person_warning')}
     </div>

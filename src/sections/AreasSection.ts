@@ -8,7 +8,7 @@
 
 import type { HomeAssistant } from '../types/homeassistant';
 import type { LovelaceCardConfig, LovelaceCondition, LovelaceSectionConfig } from '../types/lovelace';
-import type { AreaRegistryEntry, EntityRegistryEntry } from '../types/registries';
+import type { AreaRegistryEntry, EntityRegistryEntry, FloorRegistryEntry } from '../types/registries';
 import type { AreaDisplayType, AreaOptions, Simon42StrategyConfig } from '../types/strategy';
 import { Registry } from '../Registry';
 import { resolveAreaPrimarySensor } from '../utils/badge-utils';
@@ -215,11 +215,30 @@ function areaHeadingVisibility(
  * Fallback floor icons based on HA's floor icons (mdi:home-floor-0 to mdi:home-floor-3, mdi:home-floor-negative-1).
  * HA doesn't provide a default icon for floors, but these are commonly used in custom floor plans.
  */
-function getFloorIcon(level: number | null | undefined): string {
+export function getFloorIcon(level: number | null | undefined): string {
   if (level == null) return 'mdi:floor-plan';
   if (level === -1) return 'mdi:home-floor-negative-1';
   if (level >= 0 && level <= 3) return `mdi:home-floor-${level}`;
   return 'mdi:floor-plan';
+}
+
+const BASEMENT_PATTERN = /keller|basement|untergeschoss|souterrain|(^|[^\p{L}])ug([^\p{L}]|$)/iu;
+const GROUND_PATTERN = /erdgeschoss|(^|[^\p{L}])(eg|ground)([^\p{L}]|$)/iu;
+
+/**
+ * Column of a floor in the overview. Names win; short codes such as "EG" only
+ * count as whole words. Other names fall back to Home Assistant's floor level.
+ */
+export function classifyFloor(
+  floorId: string,
+  floor: Pick<FloorRegistryEntry, 'name' | 'level'> | undefined
+): 'basement' | 'ground' | 'upper' {
+  const text = `${floorId.replace(/_/g, ' ')} ${floor?.name ?? ''}`;
+  if (BASEMENT_PATTERN.test(text)) return 'basement';
+  if (GROUND_PATTERN.test(text)) return 'ground';
+  const level = floor?.level;
+  if (level == null) return 'upper';
+  return level < 0 ? 'basement' : level === 0 ? 'ground' : 'upper';
 }
 
 /**
@@ -322,41 +341,16 @@ export function createAreasSection(
   const rightFloors: string[] = [];
 
   for (const floorId of sortedFloors) {
-    const floor = hass.floors[floorId] as (typeof hass.floors)[string] | undefined;
-    const name = (floor?.name || floorId).toLowerCase();
-    const id = floorId.toLowerCase();
-
-    const isKeller =
-      id.includes('keller') ||
-      name.includes('keller') ||
-      id.includes('ug') ||
-      name.includes('ug') ||
-      id.includes('basement') ||
-      name.includes('basement') ||
-      id.includes('untergeschoss') ||
-      name.includes('untergeschoss');
-
-    const isEg =
-      id.includes('eg') ||
-      name.includes('eg') ||
-      id.includes('erdgeschoss') ||
-      name.includes('erdgeschoss') ||
-      id.includes('ground') ||
-      name.includes('ground');
-
-    if (isKeller) {
-      kellerFloors.push(floorId);
-    } else if (isEg) {
-      rightFloors.push(floorId);
-    } else {
-      leftFloors.push(floorId);
-    }
+    const kind = classifyFloor(floorId, hass.floors[floorId]);
+    if (kind === 'basement') kellerFloors.push(floorId);
+    else if (kind === 'ground') rightFloors.push(floorId);
+    else leftFloors.push(floorId);
   }
 
   // Spacer card helper to add vertical spacing between floor groups in the same column.
   // Uses heading card (transparent, no ha-card background) instead of markdown+<style> hacks
   // which HA sanitizes away in recent versions.
-  const buildSpacerCard = (_heightPx: number): LovelaceCardConfig => {
+  const buildSpacerCard = (): LovelaceCardConfig => {
     return {
       type: 'heading',
       heading: '',
@@ -378,7 +372,7 @@ export function createAreasSection(
   let firstKeller = true;
   for (const floorId of kellerFloors) {
     if (firstKeller && leftColCards.length > 0) {
-      leftColCards.push(buildSpacerCard(32));
+      leftColCards.push(buildSpacerCard());
       firstKeller = false;
     }
     leftColCards.push(...buildFloorCards(floorId));
@@ -392,7 +386,7 @@ export function createAreasSection(
   // Add spacer before Weitere Bereiche if there are already cards in the right column
   if (areasWithoutFloor.length > 0) {
     if (rightColCards.length > 0) {
-      rightColCards.push(buildSpacerCard(32));
+      rightColCards.push(buildSpacerCard());
     }
     rightColCards.push(...buildOtherAreasCards());
   }

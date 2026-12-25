@@ -6,8 +6,7 @@
 // orphan entities are checked individually, categorized update entities
 // (Shelly firmware = config etc.) still count, the built-in admin cards
 // live in a sidebar gated to HA >= 2026.3 (with a tiles fallback for
-// older frontends), unavailable devices render last, video tips are
-// opt-in and match on components/platform, and the summary count matches
+// older frontends), the live card leads the view, and the count matches
 // the view contents.
 // ============================================================================
 
@@ -18,13 +17,15 @@ import {
   buildAdminCards,
   buildMaintenanceSidebar,
   buildMaintenanceActivitySection,
-  buildUpdatesFallbackSection,
-  buildUnavailableSection,
-  buildCriticalBatteriesSection,
-  buildVideoTipsSection,
 } from './MaintenanceViewStrategy';
-import { buildMaintenanceScan, countMaintenanceItems, haVersionAtLeast } from '../utils/maintenance-utils';
-import { matchVideoTips } from '../utils/video-tips';
+import {
+  buildMaintenanceScan,
+  countMaintenanceItems,
+  haVersionAtLeast,
+  listCriticalBatteries,
+  listUnavailableBlocks,
+  pendingUpdateIds,
+} from '../utils/maintenance-utils';
 import { Registry } from '../Registry';
 import { makeHass, type HassFixtureSpec } from '../../tests/fixtures/hass';
 import type { HomeAssistant } from '../types/homeassistant';
@@ -86,91 +87,29 @@ beforeEach(function resetRegistry() {
   Registry.resetForTesting();
 });
 
-describe('buildUpdatesFallbackSection', () => {
-  it('lists pending updates even when they carry a config entity_category', () => {
-    const hass = initHass();
-    const cards = cardsOf(buildUpdatesFallbackSection(hass, {}));
-    const tiles = cards.filter(function isTile(c) {
-      return c.type === 'tile';
-    });
-    expect(
-      tiles.map(function toEntity(c) {
-        return c.entity;
-      })
-    ).toEqual(['update.core']);
+describe('maintenance collectors', () => {
+  const collect = (spec?: HassFixtureSpec) => {
+    const hass = initHass(spec);
+    return { hass, scan: buildMaintenanceScan(hass, {}) };
+  };
+
+  it('keeps pending updates that carry a config entity_category', () => {
+    const { hass, scan } = collect();
+    expect(pendingUpdateIds(hass, scan)).toEqual(['update.core']);
   });
 
-  it('returns null when nothing is pending', () => {
-    const hass = initHass({
-      entities: [{ entity_id: 'update.frontend', state: 'off' }],
-    });
-    expect(buildUpdatesFallbackSection(hass, {})).toBeNull();
-  });
-});
-
-describe('buildUnavailableSection', () => {
-  it('lists a fully unavailable device exactly once, with area-prefixed device name', () => {
-    const hass = initHass();
-    const cards = cardsOf(buildUnavailableSection(hass, {}));
-    const tiles = cards.filter(function isTile(c) {
-      return c.type === 'tile';
-    });
-
-    const deadTiles = tiles.filter(function fromDeadDevice(c) {
-      return c.entity === 'sensor.dead_temp' || c.entity === 'sensor.dead_humidity';
-    });
-    expect(deadTiles).toHaveLength(1);
-    expect(deadTiles[0].name).toBe('Wohnzimmer • Toter Sensor');
+  it('lists a fully unavailable device once and skips partially available ones', () => {
+    const { hass, scan } = collect();
+    expect(listUnavailableBlocks(hass, scan)).toEqual([
+      { representativeId: 'sensor.dead_temp', name: 'Toter Sensor', areaName: 'Wohnzimmer' },
+      { representativeId: 'sensor.template_kaputt', name: 'Template kaputt', areaName: null },
+    ]);
   });
 
-  it('skips devices that still have available entities', () => {
-    const hass = initHass();
-    const cards = cardsOf(buildUnavailableSection(hass, {}));
-    const halfTiles = cards.filter(function fromHalfDevice(c) {
-      return c.entity === 'sensor.half_temp' || c.entity === 'sensor.half_humidity';
-    });
-    expect(halfTiles).toHaveLength(0);
-  });
-
-  it('lists unavailable orphan entities individually', () => {
-    const hass = initHass();
-    const cards = cardsOf(buildUnavailableSection(hass, {}));
-    const orphan = cards.find(function isOrphan(c) {
-      return c.entity === 'sensor.template_kaputt';
-    });
-    expect(orphan).toBeDefined();
-    expect(orphan?.name).toBe('Template kaputt');
-  });
-
-  it('returns null when everything is available', () => {
-    const hass = initHass({
-      entities: [{ entity_id: 'light.ok', state: 'on' }],
-    });
-    expect(buildUnavailableSection(hass, {})).toBeNull();
-  });
-});
-
-describe('buildCriticalBatteriesSection', () => {
   it('lists only batteries below the critical threshold', () => {
-    const hass = initHass();
-    const cards = cardsOf(buildCriticalBatteriesSection(hass, {}));
-    const tiles = cards.filter(function isTile(c) {
-      return c.type === 'tile';
-    });
-    expect(
-      tiles.map(function toEntity(c) {
-        return c.entity;
-      })
-    ).toEqual(['sensor.tuer_batterie']);
-  });
-
-  it('deep-links the heading to the batteries view only when that view exists', () => {
-    const hass = initHass();
-    const withView = cardsOf(buildCriticalBatteriesSection(hass, {}))[0];
-    expect(withView.tap_action?.navigation_path).toBe('batteries');
-
-    const withoutView = cardsOf(buildCriticalBatteriesSection(hass, { show_battery_summary: false }))[0];
-    expect(withoutView.tap_action).toBeUndefined();
+    const { hass, scan } = collect();
+    expect(listCriticalBatteries(hass, scan, {})).toEqual(['sensor.tuer_batterie']);
+    expect(listCriticalBatteries(hass, scan, { battery_critical_threshold: 5 })).toEqual([]);
   });
 });
 
@@ -254,150 +193,35 @@ describe('buildMaintenanceActivitySection', () => {
     expect(buildMaintenanceActivitySection(allClear, {})).toBeNull();
   });
 
-  it('renders in the sidebar between the admin cards and the video tips', () => {
+  it('renders in the sidebar after the admin cards', () => {
     const hass = initHass({ ...maintenanceSpec(), components: ['logbook'] });
     setHaVersion(hass, '2026.7.1');
     const sidebarIcons = (buildMaintenanceSidebar(hass, {})?.sections || []).map(function headingIcon(s) {
       return s.cards?.[0]?.icon ?? s.cards?.[0]?.type;
     });
-    expect(sidebarIcons).toEqual(['repairs', 'mdi:history', 'mdi:school-outline']);
-  });
-});
-
-describe('buildVideoTipsSection (default on, opt-out)', () => {
-  it('renders by default and returns null when show_video_tips is false', () => {
-    const hass = initHass({ ...maintenanceSpec(), components: ['hacs'] });
-    expect(buildVideoTipsSection(hass, {})).not.toBeNull();
-    expect(buildVideoTipsSection(hass, { show_video_tips: false })).toBeNull();
-  });
-
-  it('renders matching tips as full-width cards with the tip id', () => {
-    const hass = initHass({ ...maintenanceSpec(), components: ['hacs'] });
-    const cards = cardsOf(buildVideoTipsSection(hass, {}));
-    const tipCards = cards.filter(function isTipCard(c) {
-      return c.type === 'custom:dashboard-strategy-video-tip-card';
-    });
-    expect(tipCards.length).toBeGreaterThan(0);
-    expect(
-      tipCards.every(function hasFields(c) {
-        return typeof c.tip_id === 'string' && typeof c.url === 'string' && c.grid_options?.columns === 'full';
-      })
-    ).toBe(true);
-  });
-});
-
-describe('matchVideoTips', () => {
-  it('matches on loaded components and skips dismissed tips', () => {
-    const hass = initHass({ ...maintenanceSpec(), components: ['hacs'] });
-    const tips = matchVideoTips(hass, new Set());
-    const ids = tips.map(function toId(t) {
-      return t.id;
-    });
-    expect(ids).toContain('haghs-check');
-
-    const withoutDismissed = matchVideoTips(hass, new Set(['haghs-check']));
-    expect(
-      withoutDismissed.map(function toId(t) {
-        return t.id;
-      })
-    ).not.toContain('haghs-check');
-  });
-
-  it('hides setup videos once the taught integration is installed (notComponentsAny)', () => {
-    const withoutHaghs = initHass({ ...maintenanceSpec(), components: ['hacs'] });
-    expect(
-      matchVideoTips(withoutHaghs, new Set()).map(function toId(t) {
-        return t.id;
-      })
-    ).toContain('haghs-check');
-
-    const withHaghs = initHass({ ...maintenanceSpec(), components: ['hacs', 'haghs'] });
-    expect(
-      matchVideoTips(withHaghs, new Set()).map(function toId(t) {
-        return t.id;
-      })
-    ).not.toContain('haghs-check');
-
-    const withMcp = initHass({ ...maintenanceSpec(), components: ['mcp'] });
-    const mcpIds = matchVideoTips(withMcp, new Set()).map(function toId(t) {
-      return t.id;
-    });
-    expect(mcpIds).not.toContain('ha-mcp-setup');
-    expect(mcpIds).toContain('claude-bilanz');
-  });
-
-  it('matches device-model tips only for the specific model, not the whole brand', () => {
-    const withPro3em = initHass({
-      devices: [{ id: 'dev_3em', name: 'Stromzähler', model: 'Shelly Pro 3EM' }],
-      entities: [{ entity_id: 'sensor.pro3em_power', state: '5', device_id: 'dev_3em', platform: 'shelly' }],
-    });
-    expect(
-      matchVideoTips(withPro3em, new Set()).map(function toId(t) {
-        return t.id;
-      })
-    ).toContain('shelly-3em');
-
-    // A Shelly plug is NOT a Pro 3EM — the video must not match
-    const withOtherShelly = initHass({
-      devices: [{ id: 'dev_plug', name: 'Steckdose', model: 'Shelly Plus Plug S' }],
-      entities: [{ entity_id: 'switch.plug', state: 'on', device_id: 'dev_plug', platform: 'shelly' }],
-    });
-    expect(
-      matchVideoTips(withOtherShelly, new Set()).map(function toId(t) {
-        return t.id;
-      })
-    ).not.toContain('shelly-3em');
-  });
-
-  it('caps the result at three tips', () => {
-    const hass = initHass({
-      ...maintenanceSpec(),
-      components: ['hacs', 'ollama', 'mcp'],
-      entities: [...maintenanceSpec().entities!, { entity_id: 'sensor.shelly_power', state: '5', platform: 'shelly' }],
-    });
-    expect(matchVideoTips(hass, new Set()).length).toBeLessThanOrEqual(3);
+    expect(sidebarIcons).toEqual(['repairs', 'mdi:history']);
   });
 });
 
 describe('buildMaintenanceView', () => {
-  it('orders main content updates(fallback) → batteries → unavailable → tips without a sidebar', () => {
-    const hass = initHass();
-    const view = buildMaintenanceView(hass, {});
+  const leadingTypes = (sections: LovelaceSectionConfig[] | undefined) =>
+    (sections || []).map((section) => section.cards?.[0]?.icon ?? section.cards?.[0]?.type);
+
+  it('leads with the live card including updates when there is no sidebar', () => {
+    const view = buildMaintenanceView(initHass(), {});
     expect(view.type).toBe('sections');
     expect(view.sidebar).toBeUndefined();
-    const headings = (view.sections || []).map(function firstCardType(s) {
-      return s.cards?.[0]?.type === 'heading' ? s.cards?.[0]?.icon : s.cards?.[0]?.type;
-    });
-    // fixture has no components → the MCP setup tip matches, trailing
-    expect(headings).toEqual(['mdi:update', 'mdi:battery-alert', 'mdi:lan-disconnect', 'mdi:school-outline']);
+    expect(leadingTypes(view.sections)).toEqual(['custom:dashboard-strategy-maintenance-card']);
+    expect(view.sections?.[0].cards?.[0].show_updates).toBe(true);
   });
 
-  it('moves updates and video tips into the sidebar on HA >= 2026.3', () => {
+  it('leaves updates to the sidebar on HA >= 2026.3', () => {
     const hass = initHass();
     setHaVersion(hass, '2026.7.1');
     const view = buildMaintenanceView(hass, {});
-    expect(view.sidebar).toBeDefined();
-    const icons = (view.sections || []).map(function headingIcon(s) {
-      return s.cards?.[0]?.icon;
-    });
-    expect(icons).not.toContain('mdi:update');
-    expect(icons).not.toContain('mdi:school-outline');
-    expect(icons[icons.length - 1]).toBe('mdi:lan-disconnect');
-    // tips = second sidebar section, after the admin cards
-    const sidebarIcons = (view.sidebar?.sections || []).map(function headingIcon(s) {
-      return s.cards?.[0]?.icon ?? s.cards?.[0]?.type;
-    });
-    expect(sidebarIcons).toEqual(['repairs', 'mdi:school-outline']);
-  });
-
-  it('shows a friendly all-clear card when nothing is pending (tips may trail)', () => {
-    const hass = initHass({
-      entities: [{ entity_id: 'light.ok', state: 'on' }],
-    });
-    const view = buildMaintenanceView(hass, {});
-    const first = view.sections?.[0]?.cards?.[0];
-    expect(first?.type).toBe('markdown');
-    expect(first?.content).toContain('✅');
+    expect(leadingTypes(view.sections)).toEqual(['custom:dashboard-strategy-maintenance-card']);
+    expect(view.sections?.[0].cards?.[0]).not.toHaveProperty('show_updates');
+    expect(leadingTypes(view.sidebar?.sections)).toEqual(['repairs']);
   });
 });
 

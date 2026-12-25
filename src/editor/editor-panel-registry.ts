@@ -15,25 +15,27 @@ export type EditorPanelKey =
   | 'advanced'
   | 'sectionOrder'
   | 'overviewSections'
-  | 'customContent';
+  | 'customContent'
+  | 'diagnostics';
 
+/** Editor layout: every panel appears in exactly one group, in this order. */
 export const EDITOR_NAV_GROUPS: readonly { labelKey: string; panels: readonly EditorPanelKey[] }[] = [
   {
     labelKey: 'editor.section_overview',
-    panels: ['overview', 'summaries', 'overviewSections', 'favorites', 'appearance', 'details', 'sectionOrder'],
+    panels: ['overview', 'overviewSections', 'sectionOrder', 'appearance', 'summaries', 'details', 'favorites'],
   },
   { labelKey: 'editor.section_areas_rooms', panels: ['areas', 'areaOptions', 'roomPins', 'views'] },
-  { labelKey: 'editor.section_advanced', panels: ['advanced', 'customContent'] },
+  { labelKey: 'editor.section_advanced', panels: ['advanced', 'customContent', 'diagnostics'] },
 ];
 
 const PANEL_DEFINITIONS: Record<EditorPanelKey, { key: string; icon: string; labelKey: string }> = {
-  overview: { key: 'overview', icon: 'mdi:view-dashboard-outline', labelKey: 'editor.section_overview' },
+  overview: { key: 'overview', icon: 'mdi:view-dashboard-outline', labelKey: 'editor.panel_overview' },
   summaries: { key: 'summaries', icon: 'mdi:counter', labelKey: 'editor.section_summaries' },
   favorites: { key: 'favorites', icon: 'mdi:star-outline', labelKey: 'editor.section_favorites' },
-  areas: { key: 'areas', icon: 'mdi:floor-plan', labelKey: 'editor.section_areas_rooms' },
+  areas: { key: 'areas', icon: 'mdi:floor-plan', labelKey: 'editor.section_area_views' },
   appearance: { key: 'appearance', icon: 'mdi:palette-outline', labelKey: 'editor.section_overview_details' },
   details: { key: 'details', icon: 'mdi:tune-variant', labelKey: 'editor.section_summary_details' },
-  areaOptions: { key: 'area-options', icon: 'mdi:home-cog-outline', labelKey: 'editor.section_areas' },
+  areaOptions: { key: 'area-options', icon: 'mdi:home-edit-outline', labelKey: 'editor.section_areas' },
   roomPins: { key: 'room-pins', icon: 'mdi:pin-outline', labelKey: 'editor.section_room_pins' },
   views: { key: 'views', icon: 'mdi:tab', labelKey: 'editor.section_views' },
   advanced: { key: 'advanced-options', icon: 'mdi:cog-outline', labelKey: 'editor.section_advanced_options' },
@@ -48,11 +50,17 @@ const PANEL_DEFINITIONS: Record<EditorPanelKey, { key: string; icon: string; lab
     icon: 'mdi:view-grid-plus-outline',
     labelKey: 'editor.section_custom_content',
   },
+  diagnostics: { key: 'diagnostics', icon: 'mdi:clipboard-check-outline', labelKey: 'editor.diagnostics_title' },
 };
 
 export function editorPanelMeta(key: EditorPanelKey): PanelMeta {
   const definition = PANEL_DEFINITIONS[key];
-  return { key: definition.key, icon: definition.icon, label: localize(definition.labelKey) };
+  return {
+    key: definition.key,
+    icon: definition.icon,
+    label: localize(definition.labelKey),
+    description: localize(`editor.panel_desc_${key}`),
+  };
 }
 
 export const WEATHER_START_BLOCK_META: Readonly<Record<WeatherStartKey, { icon: string; labelKey: string }>> = {
@@ -60,7 +68,7 @@ export const WEATHER_START_BLOCK_META: Readonly<Record<WeatherStartKey, { icon: 
   date: { icon: 'mdi:calendar-today', labelKey: 'weather_start_blocks.date' },
   summaries: { icon: 'mdi:view-dashboard-outline', labelKey: 'weather_start_blocks.summaries' },
   favorites: { icon: 'mdi:star', labelKey: 'weather_start_blocks.favorites' },
-  light_favorites: { icon: 'mdi:lightbulb-star-outline', labelKey: 'weather_start_blocks.light_favorites' },
+  light_favorites: { icon: 'mdi:lightbulb-outline', labelKey: 'weather_start_blocks.light_favorites' },
   alarm: { icon: 'mdi:shield-home', labelKey: 'weather_start_blocks.alarm' },
   house_mode: { icon: 'mdi:home-switch-outline', labelKey: 'weather_start_blocks.house_mode' },
   search: { icon: 'mdi:magnify', labelKey: 'weather_start_blocks.search' },

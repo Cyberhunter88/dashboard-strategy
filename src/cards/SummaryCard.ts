@@ -16,6 +16,7 @@ import {
   haveEntityMembershipChanged,
 } from '../utils/card-element-utils';
 import { getBatteryStatus } from '../utils/battery-utils';
+import { buildMaintenanceScan, countListedMaintenanceItems, type MaintenanceScan } from '../utils/maintenance-utils';
 import { countOpenCoverEntities } from '../utils/cover-state-utils';
 import { collectSecurityEntities, isSecurityStateActive } from '../utils/security-utils';
 import { countActiveClimateEntities } from '../utils/summary-view-utils';
@@ -52,6 +53,8 @@ const SUMMARY_CANDIDATE_DOMAINS: Record<SummaryType, readonly string[]> = {
   batteries: ['sensor', 'binary_sensor'],
   climate: ['climate'],
   windows: ['binary_sensor', 'cover'],
+  // Registry changes alone decide what the maintenance scan contains.
+  maintenance: [],
 };
 
 const COLOR_MAP: Record<string, string> = {
@@ -89,6 +92,7 @@ class Simon42SummaryCard extends LitElement {
   private _count = 0;
   private _config!: SummaryCardConfig;
   private _relevantEntityIds: Set<string> | null = null;
+  private _maintenanceScan?: MaintenanceScan;
   /** Membership result of the current update cycle (computed once in shouldUpdate). */
   private _pendingMembershipChanged: boolean | null = null;
 
@@ -129,11 +133,13 @@ class Simon42SummaryCard extends LitElement {
       flex: 0 0 40px;
       width: 40px;
       height: 40px;
-      color: var(--state-icon-color);
+      border-radius: 50%;
+      /* Tinted circle like the native tile card. */
+      background: color-mix(in srgb, currentColor 20%, transparent);
+      transition: color 0.3s;
     }
     .icon {
-      --mdc-icon-size: 28px;
-      transition: color 0.3s;
+      --mdc-icon-size: 24px;
     }
     .content {
       min-width: 0;
@@ -159,7 +165,7 @@ class Simon42SummaryCard extends LitElement {
       height: 32px;
     }
     ha-card.compact .icon {
-      --mdc-icon-size: 22px;
+      --mdc-icon-size: 20px;
     }
     ha-card.compact .name {
       font-size: 13px;
@@ -176,7 +182,7 @@ class Simon42SummaryCard extends LitElement {
       height: 26px;
     }
     ha-card.slim .icon {
-      --mdc-icon-size: 20px;
+      --mdc-icon-size: 16px;
     }
     ha-card.slim .name {
       font-size: 12px;
@@ -314,6 +320,13 @@ class Simon42SummaryCard extends LitElement {
         });
         break;
 
+      case 'maintenance': {
+        const scan = buildMaintenanceScan(hass, Registry.config);
+        this._maintenanceScan = scan;
+        result = [...scan.updateIds, ...scan.deviceGroups.flat(), ...scan.orphanIds, ...scan.batteryIds];
+        break;
+      }
+
       default:
         result = [];
     }
@@ -378,6 +391,9 @@ class Simon42SummaryCard extends LitElement {
           if (id.startsWith('cover.') ? state === 'open' || state === 'opening' : state === 'on') count++;
         }
         return count;
+
+      case 'maintenance':
+        return this._maintenanceScan ? countListedMaintenanceItems(hass, this._maintenanceScan, Registry.config) : 0;
 
       default:
         return 0;
@@ -450,6 +466,15 @@ class Simon42SummaryCard extends LitElement {
           color: hasItems ? 'blue' : 'grey',
           path: 'security',
         };
+      case 'maintenance':
+        return {
+          icon: hasItems ? 'mdi:wrench-clock' : 'mdi:wrench-check',
+          name: hasItems
+            ? `${count} ${localize(count === 1 ? 'summary.maintenance_one' : 'summary.maintenance_many')}`
+            : localize('summary.maintenance_ok'),
+          color: hasItems ? 'orange' : 'grey',
+          path: 'maintenance',
+        };
     }
   }
 
@@ -498,8 +523,8 @@ class Simon42SummaryCard extends LitElement {
           }
         }}
       >
-        <div class="icon-wrap">
-          <ha-icon class="icon" .icon=${display.icon} style="color: ${colorCss}"></ha-icon>
+        <div class="icon-wrap" style="color: ${colorCss}">
+          <ha-icon class="icon" .icon=${display.icon}></ha-icon>
         </div>
         <div class="content">
           <div class="name">${display.name}</div>

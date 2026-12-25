@@ -26,8 +26,9 @@ import type {
   LovelaceCardConfig,
 } from '../types/lovelace';
 import { Registry } from '../Registry';
-import { collectPersons, findWeatherEntity, findDummySensor } from '../utils/entity-filter';
+import { collectPersons, findWeatherEntity } from '../utils/entity-filter';
 import { getVisibleAreas, normalizeAreasDisplay } from '../utils/name-utils';
+import { shouldHideUnavailableEntities } from '../utils/availability-utils';
 import { createPersonBadges } from '../utils/badge-builder';
 import {
   createAlarmSection,
@@ -39,7 +40,7 @@ import {
   createSearchSection,
   createWeatherStartSummariesSection,
 } from '../sections/OverviewSection';
-import { buildAreaCard, createAreaCardBuildContext, createAreasSection } from '../sections/AreasSection';
+import { buildAreaCard, createAreaCardBuildContext, createAreasSection, getFloorIcon } from '../sections/AreasSection';
 import { createWeatherSection, createEnergySection } from '../sections/WeatherEnergySection';
 import { createPlantsSection } from '../sections/PlantsSection';
 import { createAgendaSection } from '../sections/AgendaSection';
@@ -248,7 +249,8 @@ function appendWeatherStartBlock(
   }
 
   const lastSection = sections[sections.length - 1];
-  if (stackWithPrevious && lastSection?.cards && block.cards) {
+  // Joining a conditional section would hide this block together with it.
+  if (stackWithPrevious && lastSection?.cards && !lastSection.visibility && block.cards) {
     sections[sections.length - 1] = { ...lastSection, cards: [...lastSection.cards, ...block.cards] };
     return;
   }
@@ -376,7 +378,8 @@ function createWeatherStartSectionsFromItems(
   const appendSection = (section: LovelaceSectionConfig | null, stackWithPrevious: boolean | undefined): void => {
     if (!section) return;
     const lastSection = sections[sections.length - 1];
-    if (stackWithPrevious && lastSection?.cards && section.cards) {
+    // Joining a conditional section would hide this one together with it.
+    if (stackWithPrevious && lastSection?.cards && !lastSection.visibility && section.cards) {
       sections[sections.length - 1] = { ...lastSection, cards: [...lastSection.cards, ...section.cards] };
       return;
     }
@@ -416,9 +419,7 @@ function createWeatherStartSectionsFromItems(
         section = additionalBlocks.house_mode ?? createHouseModeSection(dashboardConfig);
         break;
       case 'search':
-        section =
-          additionalBlocks.search ??
-          createSearchSection(dashboardConfig.show_search_card === true, dashboardConfig.search_card_variant);
+        section = additionalBlocks.search ?? createSearchSection(dashboardConfig.show_search_card === true);
         break;
       case 'light_favorites':
         section = createLightFavoritesSection(hass, dashboardConfig);
@@ -490,7 +491,8 @@ function createWeatherStartSectionsFromItems(
           createPersonsSection(
             hass,
             dashboardConfig.show_persons_section === true,
-            (dashboardConfig.hidden_section_headings || []).includes('persons')
+            (dashboardConfig.hidden_section_headings || []).includes('persons'),
+            dashboardConfig.battery_critical_threshold
           );
         break;
       case 'vacuums':
@@ -536,7 +538,7 @@ function createWeatherStartSectionsFromItems(
                 type: 'heading',
                 heading_style: 'title',
                 heading: item.title || floor?.name || localize('sections.areas_other'),
-                icon: floor?.icon || 'mdi:floor-plan',
+                icon: floor?.icon || getFloorIcon(floor?.level),
               },
               ...floorAreas.map((area) => buildAreaCard(area, hass, areaCardContext)),
             ],
@@ -667,7 +669,8 @@ function createNowPlayingBadges(playerIds: string[]): LovelaceBadgeConfig[] {
     entity,
     icon: 'mdi:play-circle',
     color: 'green',
-    show_state: false,
+    // Players without a title fall back to their state.
+    state_content: ['media_title'],
     tap_action: { action: 'more-info' },
     visibility: [
       { condition: 'state', entity, state: 'playing' },
@@ -676,20 +679,43 @@ function createNowPlayingBadges(playerIds: string[]): LovelaceBadgeConfig[] {
   }));
 }
 
-/** Day and night variant of the sun badge; live conditions show one of them. */
+const COUNT_BADGE_TYPE = 'custom:dashboard-strategy-count-badge';
+
+/** Unavailable devices; opens the maintenance view only if that view lists them. */
+function createUnavailableBadge(config: Simon42StrategyConfig): LovelaceBadgeConfig[] {
+  if (config.show_unavailable_alert_badge !== true) return [];
+  const listed = config.show_maintenance_view === true && !shouldHideUnavailableEntities(config);
+  return [{ type: COUNT_BADGE_TYPE, count: 'unavailable', ...(listed ? { navigation_path: 'maintenance' } : {}) }];
+}
+
+/** Pending updates; prefers this dashboard's maintenance view, which lists them in context. */
+function createUpdatesBadge(config: Simon42StrategyConfig): LovelaceBadgeConfig[] {
+  if (config.show_updates_badge !== true) return [];
+  return [
+    {
+      type: COUNT_BADGE_TYPE,
+      count: 'updates',
+      navigation_path: config.show_maintenance_view === true ? 'maintenance' : '/config/updates',
+    },
+  ];
+}
+
+/** Time of the next sunset by day and of the next sunrise by night; live conditions show one of them. */
 function createSunBadges(): LovelaceBadgeConfig[] {
-  const badge = { type: 'entity', entity: 'sun.sun', name: '', tap_action: { action: 'more-info' } };
+  const badge = { type: 'entity', entity: 'sun.sun', time_format: 'time', tap_action: { action: 'more-info' } };
   const above = 'above_horizon';
   return [
     {
       ...badge,
       icon: 'mdi:weather-sunset-down',
+      state_content: ['next_setting'],
       color: 'amber',
       visibility: [{ condition: 'state', entity: 'sun.sun', state: above }],
     },
     {
       ...badge,
       icon: 'mdi:weather-sunset-up',
+      state_content: ['next_rising'],
       color: 'indigo',
       visibility: [{ condition: 'state', entity: 'sun.sun', state_not: above }],
     },
@@ -717,7 +743,6 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
     // Collect data for overview
     const persons = collectPersons(hass, dashboardConfig);
     const weatherEntity = dashboardConfig.weather_entity || findWeatherEntity(hass);
-    const someSensorId = findDummySensor(hass);
 
     // Person badges
     const personBadges =
@@ -789,68 +814,19 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       });
     }
 
-    const alertBadges: LovelaceBadgeConfig[] = [];
-    if (dashboardConfig.show_unavailable_alert_badge === true) {
-      let count = 0;
-      for (const [entityId, state] of Object.entries(hass.states)) {
-        if (state.state !== 'unavailable') continue;
-        if (Registry.isExcludedByLabel(entityId)) continue;
-        if (Registry.isHiddenByConfig(entityId)) continue;
-        const entry = Registry.getEntity(entityId);
-        if (entry?.hidden) continue;
-        count++;
-      }
-      if (count > 0 && someSensorId) {
-        alertBadges.push({
-          type: 'entity',
-          entity: someSensorId,
-          name: String(count),
-          icon: 'mdi:alert-circle-outline',
-          color: 'red',
-          show_state: false,
-        });
-      }
-    }
-
     const nowPlayingBadges =
       dashboardConfig.show_now_playing_badge === true
         ? createNowPlayingBadges(Registry.getVisibleEntityIdsForDomain('media_player'))
         : [];
     const sunBadges = dashboardConfig.show_sun_badge === true && hass.states['sun.sun'] ? createSunBadges() : [];
 
-    const updatesBadges: LovelaceBadgeConfig[] = [];
-    if (dashboardConfig.show_updates_badge === true) {
-      let count = 0;
-      let firstId: string | undefined;
-      for (const id of Registry.getVisibleEntityIdsForDomain('update')) {
-        if (hass.states[id]?.state === 'on') {
-          count++;
-          if (!firstId) firstId = id;
-        }
-      }
-      if (count > 0 && firstId) {
-        updatesBadges.push({
-          type: 'entity',
-          entity: firstId,
-          name: String(count),
-          icon: 'mdi:update',
-          color: 'orange',
-          show_state: false,
-          // Prefer the maintenance view of this dashboard; it lists the same updates in context.
-          tap_action: {
-            action: 'navigate',
-            navigation_path: dashboardConfig.show_maintenance_view === true ? 'maintenance' : '/config/updates',
-          },
-        });
-      }
-    }
     const overviewBadges = [
       ...personBadges,
       ...powerBadges,
-      ...alertBadges,
+      ...createUnavailableBadge(dashboardConfig),
       ...nowPlayingBadges,
       ...sunBadges,
-      ...updatesBadges,
+      ...createUpdatesBadge(dashboardConfig),
       ...customBadges,
     ];
 
@@ -860,6 +836,9 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
     };
     const decorateBlock = (key: SectionKey, section: LovelaceSectionConfig | null): LovelaceSectionConfig | null => {
       const assigned = customCardsBySection.get(key);
+      // Media, timers and updates hide themselves while idle. Assigned custom
+      // cards must stay, so then only the generated cards hide.
+      if (section?.visibility && assigned?.length) section = { ...section, visibility: undefined };
       let result = applyVisibility(key, section);
       if (!result && assigned?.length && !isSectionHiddenByConfig(key, dashboardConfig)) {
         const meta = SECTION_META_BY_KEY.get(key);
@@ -879,7 +858,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       favorites: applyVisibility('overview', createFavoritesSection(hass, dashboardConfig)),
       alarm: applyVisibility('overview', createAlarmSection(hass, dashboardConfig)),
       house_mode: applyVisibility('overview', createHouseModeSection(dashboardConfig)),
-      search: applyVisibility('overview', createSearchSection(showSearchCard, dashboardConfig.search_card_variant)),
+      search: applyVisibility('overview', createSearchSection(showSearchCard)),
       overview: decorateBlock(
         'overview',
         createCustomCardsSection(
@@ -937,7 +916,12 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       ),
       persons: decorateBlock(
         'persons',
-        createPersonsSection(hass, dashboardConfig.show_persons_section === true, hiddenHeadings.has('persons'))
+        createPersonsSection(
+          hass,
+          dashboardConfig.show_persons_section === true,
+          hiddenHeadings.has('persons'),
+          dashboardConfig.battery_critical_threshold
+        )
       ),
       vacuums: decorateBlock(
         'vacuums',

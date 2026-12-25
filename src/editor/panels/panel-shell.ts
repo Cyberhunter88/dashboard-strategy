@@ -9,6 +9,7 @@ export interface PanelMeta {
   key: string;
   icon: string;
   label: string;
+  description?: string;
 }
 
 const STORAGE_KEY = 'dashboard-strategy-editor-expanded-panels';
@@ -63,8 +64,11 @@ export function renderCollapsiblePanel(
         aria-expanded=${expanded ? 'true' : 'false'}
         @click=${() => togglePanel(host, meta.key)}
       >
-        <ha-icon class="panel-icon" icon=${meta.icon}></ha-icon>
-        <span class="panel-title">${meta.label}</span>
+        <span class="panel-icon"><ha-icon icon=${meta.icon}></ha-icon></span>
+        <span class="panel-text">
+          <span class="panel-title">${meta.label}</span>
+          ${meta.description ? html`<span class="panel-description">${meta.description}</span>` : nothing}
+        </span>
         <ha-icon class="panel-chevron" icon="mdi:chevron-down"></ha-icon>
       </button>
       ${expanded ? html`<div class="panel-body">${body()}</div>` : nothing}

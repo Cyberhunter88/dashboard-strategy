@@ -341,6 +341,7 @@ describe('overview custom cards and live badges', () => {
     const badges = ((view.badges || []) as LovelaceBadgeConfig[]).filter((badge) =>
       String(badge.entity).startsWith('media_player.')
     );
+    expect(badges.every((badge) => String(badge.state_content) === 'media_title')).toBe(true);
     expect(badges.map((badge) => [badge.entity, badge.visibility])).toEqual([
       ['media_player.tv', [{ condition: 'state', entity: 'media_player.tv', state: 'playing' }]],
       [
@@ -357,9 +358,67 @@ describe('overview custom cards and live badges', () => {
     const hass = makeHass({ entities: [{ entity_id: 'sun.sun', state: 'above_horizon' }] });
     const view = await overviewStrategy.generate({ dashboardConfig: { show_sun_badge: true } }, hass);
     const badges = ((view.badges || []) as LovelaceBadgeConfig[]).filter((badge) => badge.entity === 'sun.sun');
+    expect(badges.map((badge) => badge.time_format)).toEqual(['time', 'time']);
+    expect(badges.map((badge) => badge.state_content)).toEqual([['next_setting'], ['next_rising']]);
     expect(badges.map((badge) => [badge.icon, badge.visibility])).toEqual([
       ['mdi:weather-sunset-down', [{ condition: 'state', entity: 'sun.sun', state: 'above_horizon' }]],
       ['mdi:weather-sunset-up', [{ condition: 'state', entity: 'sun.sun', state_not: 'above_horizon' }]],
     ]);
+  });
+
+  it('uses live count badges for updates and unavailable devices', async () => {
+    const hass = makeHass({ entities: [{ entity_id: 'update.core', state: 'off' }] });
+    const badgesFor = async (config: Simon42StrategyConfig) =>
+      (await overviewStrategy.generate({ dashboardConfig: config }, hass)).badges;
+    const options = { show_updates_badge: true, show_unavailable_alert_badge: true, show_maintenance_view: true };
+    const type = 'custom:dashboard-strategy-count-badge';
+
+    expect(await badgesFor(options)).toEqual([
+      { type, count: 'unavailable', navigation_path: 'maintenance' },
+      { type, count: 'updates', navigation_path: 'maintenance' },
+    ]);
+    expect(await badgesFor({ ...options, show_maintenance_view: false })).toEqual([
+      { type, count: 'unavailable' },
+      { type, count: 'updates', navigation_path: '/config/updates' },
+    ]);
+  });
+
+  it.each([
+    ['generated order', {}],
+    ['free layout', { weather_start_layout_items: [{ id: 'maintenance', type: 'maintenance' as const }] }],
+  ])('keeps custom cards visible in a section that hides while idle (%s)', async (_name, layout) => {
+    const hass = makeHass({ entities: [{ entity_id: 'update.core', state: 'off' }] });
+    const view = await overviewStrategy.generate(
+      {
+        dashboardConfig: {
+          ...layout,
+          show_maintenance_section: true,
+          custom_cards: [{ target_section: 'maintenance', parsed_config: { type: 'markdown', content: 'extra' } }],
+        } as Simon42StrategyConfig,
+      },
+      hass
+    );
+    const section = view.sections?.find((entry) => entry.cards?.some((card) => card.content === 'extra'));
+    expect(section?.visibility).toBeUndefined();
+    expect(section?.cards?.find((card) => card.entity === 'update.core')?.visibility).toHaveLength(1);
+  });
+
+  it('never stacks a block into a section that can hide', async () => {
+    const hass = makeHass({ entities: [{ entity_id: 'media_player.tv', state: 'off' }] });
+    const view = await overviewStrategy.generate(
+      {
+        dashboardConfig: {
+          show_media_section: true,
+          weather_start_layout_items: [
+            { id: 'media', type: 'media' },
+            { id: 'clock', type: 'clock', stack_with_previous: true },
+          ],
+        },
+      },
+      hass
+    );
+    const clock = view.sections?.find((section) => section.cards?.some((card) => card.type === 'clock'));
+    expect(clock?.cards).toHaveLength(1);
+    expect(clock?.visibility).toBeUndefined();
   });
 });

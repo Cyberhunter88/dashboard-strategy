@@ -25,7 +25,7 @@ import {
   ROOM_ENERGY_SENSOR_CLASSES,
   buildRoomBadges,
   classifyBadgeSensor,
-  isCriticalBatteryBadge,
+  criticalBatteryVisibility,
   resolveAreaPrimarySensor,
   type BadgeCandidate,
   isDefaultShowName,
@@ -358,7 +358,6 @@ class Simon42ViewRoomStrategy extends HTMLElement {
 
     // Sort sensors into badge buckets with the classifier shared with the editor.
     // Temperature and humidity are never auto-detected (see area settings below).
-    const criticalBattery = dashboardConfig.battery_critical_threshold;
     for (const entity of visibleEntities) {
       const entityId = entity.entity_id;
       if (usedByUps.has(entityId)) continue;
@@ -373,7 +372,6 @@ class Simon42ViewRoomStrategy extends HTMLElement {
         entityId
       );
       if (!type) continue;
-      if (type === 'battery' && !isCriticalBatteryBadge(state.state, criticalBattery)) continue;
       sensorEntities[type].push(entityId);
     }
 
@@ -439,7 +437,6 @@ class Simon42ViewRoomStrategy extends HTMLElement {
       [sensorEntities.voc, 'volatile_organic_compounds'],
       [sensorEntities.radon, 'radon'],
       [sensorEntities.illuminance, 'illuminance'],
-      [sensorEntities.battery, 'battery'],
       [sensorEntities.motion, 'motion', true],
       [sensorEntities.occupancy, 'occupancy', true],
       [sensorEntities.absolute_humidity, 'moisture'],
@@ -455,6 +452,15 @@ class Simon42ViewRoomStrategy extends HTMLElement {
       )) {
         addCandidate(entityId, colorKey);
       }
+    }
+
+    // Every battery gets a badge that shows live while its level is critical.
+    for (const entity of sensorEntities.battery) {
+      candidates.push({
+        entity,
+        color: BADGE_COLOR_MAP.battery,
+        visibility: criticalBatteryVisibility(entity, dashboardConfig.battery_critical_threshold),
+      });
     }
 
     if (dashboardConfig.show_window_contacts_in_rooms === true) {
@@ -993,7 +999,7 @@ class Simon42ViewRoomStrategy extends HTMLElement {
             const pinStateContent: string[] = [];
             if (dashboardConfig.room_pins_show_state === true) pinStateContent.push('state');
             if (dashboardConfig.room_pins_hide_last_changed !== true) pinStateContent.push('last_changed');
-            return buildAdaptiveTileCardConfig(hass, e, {
+            return buildClimateTileCardConfig(hass, e, dashboardConfig, {
               name: stripAreaName(e, area, hass),
               vertical: false,
               ...(pinStateContent.length > 0 ? { state_content: pinStateContent } : {}),

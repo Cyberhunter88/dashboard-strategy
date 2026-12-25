@@ -145,14 +145,28 @@ describe('room temperature and battery badges', () => {
     const dashboardConfig = {};
     Registry.initialize(livingHass, dashboardConfig);
     const view = await generate({ area: living, dashboardConfig }, livingHass);
-    expect(badgeIds(view)).toEqual(['sensor.diag_humidity']);
+    expect(badgeIds(view)).toEqual(['sensor.diag_humidity', 'sensor.remote_battery']);
   });
 
-  it('applies the configured critical battery threshold to room badges', async () => {
-    const dashboardConfig = { battery_critical_threshold: 30 };
+  it.each([
+    [{}, 20],
+    [{ battery_critical_threshold: 30 }, 30],
+  ])('shows battery badges live below the critical threshold (%o)', async (dashboardConfig, below) => {
     Registry.initialize(livingHass, dashboardConfig);
     const view = await generate({ area: living, dashboardConfig }, livingHass);
-    expect(badgeIds(view)).toEqual(['sensor.diag_humidity', 'sensor.remote_battery']);
+    expect(view.badges?.find((b) => typeof b !== 'string' && b.entity === 'sensor.remote_battery')).toMatchObject({
+      visibility: [{ condition: 'numeric_state', entity: 'sensor.remote_battery', below }],
+    });
+  });
+
+  it('always shows a battery badge that was added explicitly', async () => {
+    const dashboardConfig = {};
+    Registry.initialize(livingHass, dashboardConfig);
+    const groups_options = { badges: { additional: ['sensor.remote_battery'] } };
+    const view = await generate({ area: living, dashboardConfig, groups_options }, livingHass);
+    const badges = (view.badges ?? []).filter((b) => typeof b !== 'string' && b.entity === 'sensor.remote_battery');
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).not.toHaveProperty('visibility');
   });
 });
 

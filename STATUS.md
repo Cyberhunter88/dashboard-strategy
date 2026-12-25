@@ -1,10 +1,12 @@
 # Project status
 
-Updated: 2026-12-22
+Updated: 2026-12-25
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.49.2. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.50.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.50.0 (same branch `codex/live-maintenance`) redesigns the editor (grouped panel rows, switches, no nested frames), adds the maintenance summary tile (`show_maintenance_tile`), a live top consumers ranking, title/time in the now-playing and sun badges, and removes the video tips and the search hint variant. Validation in Home Assistant is still pending.
+- Version 1.49.3 (branch `codex/live-maintenance`) moves the remaining generation-time state decisions to live data: header count badges, maintenance view and section, and low-battery room badges. It also fixes hidden custom cards in idle sections and the floor column detection. `room_visibility` remains a snapshot, because Lovelace views have no state conditions. Validation in Home Assistant is still pending.
 - Version 1.49.2 (branch `codex/security-summary`, based on `codex/optimization-review`) makes the security summary use the same classification as the security view through `src/utils/security-utils.ts`. Validation in Home Assistant is still pending.
 - Version 1.49.1 (branch `codex/optimization-review`) is a bugfix release from a full runtime review: floor headings in the grouped lights/covers cards, the security view's camera link, duplicated custom cards in the areas section, configured room light order, and live now-playing/sun badges. The group cards, weather blocks and maintenance scan lose duplicated work. Validation in Home Assistant is still pending.
 - Version 1.49.0 (branch `codex/climate-activity`) highlights climate tiles while `hvac_action` reports heating or cooling (`show_climate_activity`, default on), shows the number of heating thermostats in the climate summary, and groups the climate view and the security category layout by live state instead of the state at generation time. The frontend components removed in Home Assistant 2026.11/2026.12 are not required. Validation in Home Assistant is still pending.
