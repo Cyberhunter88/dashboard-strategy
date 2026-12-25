@@ -1,6 +1,7 @@
 import type { HomeAssistant, HassEntity } from '../types/homeassistant';
 import type { LovelaceCardConfig, LovelaceSectionConfig } from '../types/lovelace';
 import { Registry } from '../Registry';
+import { criticalBatteryVisibility } from '../utils/badge-utils';
 import { localize } from '../utils/localize';
 
 function getState(hass: HomeAssistant, entityId: string): HassEntity | undefined {
@@ -34,7 +35,8 @@ function findBatterySensorForPerson(hass: HomeAssistant, personEntityId: string)
 export function createPersonsSection(
   hass: HomeAssistant,
   enabled: boolean,
-  hideHeading = false
+  hideHeading = false,
+  criticalThreshold?: number
 ): LovelaceSectionConfig | null {
   if (!enabled) return null;
 
@@ -66,7 +68,8 @@ export function createPersonsSection(
         entity: battery,
         vertical: false,
         state_content: ['state'],
-        color: 'red',
+        // Only worth a tile while the phone needs charging.
+        visibility: criticalBatteryVisibility(battery, criticalThreshold),
       });
     }
   }

@@ -5,7 +5,7 @@ import {
   pickAreaFallbackSensor,
   classifyBadgeSensor,
   getAreaPrimarySensorIssue,
-  isCriticalBatteryBadge,
+  criticalBatteryVisibility,
   isDefaultShowName,
   isEnergyBlockSensor,
   resolveAreaPrimarySensor,
@@ -89,10 +89,9 @@ describe('badge regressions', () => {
   });
 
   it('uses the configured critical battery threshold', () => {
-    expect(isCriticalBatteryBadge('19')).toBe(true);
-    expect(isCriticalBatteryBadge('20')).toBe(false);
-    expect(isCriticalBatteryBadge('25', 30)).toBe(true);
-    expect(isCriticalBatteryBadge('unavailable', 30)).toBe(false);
+    const condition = { condition: 'numeric_state', entity: 'sensor.remote' };
+    expect(criticalBatteryVisibility('sensor.remote')).toEqual([{ ...condition, below: 20 }]);
+    expect(criticalBatteryVisibility('sensor.remote', 30)).toEqual([{ ...condition, below: 30 }]);
   });
 
   it('keeps no_dboard strict for area settings sensors but lets them win over softer exclusions', () => {

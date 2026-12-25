@@ -55,10 +55,7 @@ export interface WeatherStartPanelOptions {
 export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions): TemplateResult {
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.weather_start_order')}</div>
-      <div class="description" style="margin-left: 0; margin-bottom: 12px;">
-        ${localize('editor.weather_start_order_desc')}
-      </div>
+      <div class="description">${localize('editor.weather_start_order_desc')}</div>
       ${
         options.hasLongStackChain
           ? html`
@@ -96,7 +93,7 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                   @dragleave=${options.onDragLeave}
                   @drop=${options.onDrop}
                 >
-                  <span class="drag-handle" draggable="true">&#x2630;</span>
+                  <span class="drag-handle" draggable="true"><ha-icon icon="mdi:drag"></ha-icon></span>
                   <ha-icon class="section-icon" icon=${icon}></ha-icon>
                   <span class="section-label">${label}</span>
                   ${
@@ -104,15 +101,7 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                       ? html`<span class="section-hidden-tag">(${localize('editor.section_hidden')})</span>`
                       : nothing
                   }
-                  ${
-                    hasOverride
-                      ? html`<span
-                          class="section-hidden-tag"
-                          style="background:var(--primary-color);color:#fff;margin-left:4px;"
-                          >✎</span
-                        >`
-                      : nothing
-                  }
+                  ${hasOverride ? html`<ha-icon class="override-icon" icon="mdi:code-braces"></ha-icon>` : nothing}
                   <button
                     class="icon-btn"
                     style="margin-left:auto;"
@@ -142,9 +131,7 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                 ${
                   expanded
                     ? html`
-                        <div
-                          style="padding: 8px 12px 12px 12px; background: var(--secondary-background-color); border-radius: 0 0 8px 8px; margin-bottom: 4px;"
-                        >
+                        <div class="section-order-details">
                           ${customCard ? options.renderCustomCardEditor(customCard, customCardIndex) : nothing}
                           ${
                             customSection
@@ -154,10 +141,8 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                           ${
                             !customCard && !customSection && item.type === 'summaries'
                               ? html`
-                                  <label class="form-row" style="margin: 0 0 8px 0;">
-                                    <span style="min-width: 120px;"
-                                      >${localize('editor.weather_start_summary_size')}</span
-                                    >
+                                  <label class="form-row">
+                                    <span class="form-label">${localize('editor.weather_start_summary_size')}</span>
                                     <select
                                       style="flex:1;"
                                       .value=${item.summary_size || 'mini'}
@@ -181,10 +166,8 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                           ${
                             !customCard && !customSection && supportsCustomHeading(item.type)
                               ? html`
-                                  <label class="form-row" style="margin: 0 0 8px 0;">
-                                    <span style="min-width: 120px;"
-                                      >${localize('editor.weather_start_block_title')}</span
-                                    >
+                                  <label class="form-row">
+                                    <span class="form-label">${localize('editor.weather_start_block_title')}</span>
                                     <input
                                       type="text"
                                       style="flex:1;"
@@ -200,7 +183,7 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                           ${
                             !customCard && !customSection
                               ? html`
-                                  <label class="form-row" style="margin: 0 0 8px 0;">
+                                  <label class="form-row toggle-row">
                                     <input
                                       type="checkbox"
                                       ?checked=${item.stack_with_previous === true}
@@ -209,9 +192,7 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
                                     />
                                     <span>${localize('editor.weather_start_stack_with_previous')}</span>
                                   </label>
-                                  <div class="description" style="margin: 0 0 6px 0;">
-                                    ${localize('editor.weather_start_block_yaml_desc')}
-                                  </div>
+                                  <div class="description">${localize('editor.weather_start_block_yaml_desc')}</div>
                                   <textarea
                                     rows="6"
                                     style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;resize:vertical;"

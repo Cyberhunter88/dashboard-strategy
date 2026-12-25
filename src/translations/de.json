@@ -37,9 +37,7 @@
     "quick_actions": "Schnellaktionen",
     "media": "Aktuelle Wiedergabe",
     "timers": "Aktive Timer",
-    "activity": "Zuletzt aktiv",
-    "search_card_tip_title": "Home-Assistant-Suche",
-    "search_card_tip_body": "Nutze die Suchschaltfläche in der oberen Leiste, um Entitäten, Geräte, Bereiche, Automationen und Einstellungen zu finden."
+    "activity": "Zuletzt aktiv"
   },
   "stacks": {
     "ups": "USV/UPS",
@@ -77,7 +75,10 @@
     "climate_off": "Alle Thermostate aus",
     "windows_open_one": "Fenster offen",
     "windows_open_many": "Fenster offen",
-    "windows_closed": "Alle Fenster geschlossen"
+    "windows_closed": "Alle Fenster geschlossen",
+    "maintenance_one": "Wartungshinweis",
+    "maintenance_many": "Wartungshinweise",
+    "maintenance_ok": "Wartung OK"
   },
   "lights": {
     "on": "Eingeschaltete Lichter",
@@ -227,6 +228,7 @@
     "unknown_area": "Der Bereich `{area}` existiert nicht mehr. Wähle in den Einstellungen dieses Abschnitts einen anderen Bereich."
   },
   "maintenance": {
+    "updates": "Updates",
     "unavailable": "Nicht verfügbar",
     "batteries_critical": "Kritische Batterien",
     "all_ok": "Alles in Ordnung — keine Wartung fällig.",
@@ -236,11 +238,7 @@
     "sidebar_label": "System",
     "backups": "Backups",
     "technical_status": "Technischer Status",
-    "video_tips": "Expertentipps",
-    "video_tip_watch": "Ansehen",
-    "video_tip_dismiss": "Gesehen — nicht mehr anzeigen",
-    "activity": "Aktivität",
-    "video_tip_generic": "Prüfe Updates einzeln und erstelle vor Firmware-Updates ein Backup."
+    "activity": "Aktivität"
   },
   "energy_view": {
     "top_consumers": "Größte aktuelle Verbraucher",

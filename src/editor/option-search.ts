@@ -26,6 +26,7 @@ export const OPTION_PANELS: Readonly<Record<keyof typeof OPTION_METADATA, Editor
   show_climate_summary: 'summaries',
   show_battery_summary: 'summaries',
   show_windows_summary: 'summaries',
+  show_maintenance_tile: 'summaries',
   compact_overview_summaries: 'summaries',
   show_person_badges: 'appearance',
   show_unavailable_alert_badge: 'appearance',

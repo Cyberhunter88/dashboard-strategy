@@ -139,14 +139,14 @@ function renderEntityList(host: OptionPanelHost, options: EntityListOptions): Te
                         (event.currentTarget as HTMLElement).classList.remove('drag-over')}
                       @drop=${(event: DragEvent) => drop(host, key, event)}
                     >
-                      <span class="drag-icon">&#x2630;</span>
+                      <span class="drag-icon"><ha-icon icon="mdi:drag"></ha-icon></span>
                       <span class="item-info">
                         <span class="item-name">${entity?.name || entityId}</span>
                         <span class="item-entity-id">${entityId}</span>
                         ${
                           options.withArea
                             ? html`<span class="item-area"
-                                >&#x1F4CD;
+                                ><ha-icon icon="mdi:map-marker-outline"></ha-icon>
                                 ${areaId ? areaNames.get(areaId) || areaId : localize('editor.no_room')}</span
                               >`
                             : nothing
@@ -157,7 +157,7 @@ function renderEntityList(host: OptionPanelHost, options: EntityListOptions): Te
                         aria-label=${localize('editor.remove_entity')}
                         @click=${() => removeEntity(host, key, entityId)}
                       >
-                        &#x2715;
+                        <ha-icon icon="mdi:close"></ha-icon>
                       </button>
                     </div>
                   `;
@@ -171,7 +171,7 @@ function renderEntityList(host: OptionPanelHost, options: EntityListOptions): Te
       <input
         type="text"
         class="entity-search-input"
-        placeholder=${localize('editor.select_entity') + '...'}
+        placeholder=${localize('editor.select_entity')}
         aria-label=${localize('editor.select_entity')}
         .value=${search}
         @input=${(event: Event) => setSearch(host, key, (event.target as HTMLInputElement).value)}
@@ -215,7 +215,6 @@ export function renderFavoritesSection(host: OptionPanelHost): TemplateResult {
   const lightFavorites = host.config.light_favorite_entities || [];
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_favorites')}</div>
       ${renderEntityList(host, {
         key: 'favorite_entities',
         listId: 'favorites-list',
@@ -253,7 +252,6 @@ export function renderFavoritesSection(host: OptionPanelHost): TemplateResult {
 export function renderRoomPinsSection(host: OptionPanelHost): TemplateResult {
   return html`
     <div class="section">
-      <div class="section-title">${localize('editor.section_room_pins')}</div>
       ${renderEntityList(host, {
         key: 'room_pin_entities',
         listId: 'room-pins-list',

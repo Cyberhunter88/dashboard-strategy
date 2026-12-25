@@ -88,7 +88,8 @@ export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: 
         config.show_security_summary === false &&
         config.show_battery_summary === false &&
         config.show_climate_summary !== true &&
-        config.show_windows_summary !== true
+        config.show_windows_summary !== true &&
+        config.show_maintenance_tile !== true
       );
     default:
       return false;

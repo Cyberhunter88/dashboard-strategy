@@ -37,4 +37,17 @@ describe('createMaintenanceSection', () => {
 
     expect(section?.cards?.some((card) => card.entity === 'update.firmware')).toBe(true);
   });
+
+  it('shows each update through live conditions and hides while all is current', () => {
+    const hass = createHass(
+      ['update.a', 'update.b'].map((entity_id) => ({ entity_id, hidden: false, labels: [] }) as EntityRegistryEntry)
+    );
+    hass.states['update.b'].state = 'off';
+    Registry.initialize(hass, {});
+
+    const pending = (entity: string) => ({ condition: 'state', entity, state: 'on' });
+    const section = createMaintenanceSection(hass, true, true);
+    expect(section?.cards?.map((card) => card.visibility)).toEqual([[pending('update.a')], [pending('update.b')]]);
+    expect(section?.visibility).toEqual([{ condition: 'or', conditions: [pending('update.a'), pending('update.b')] }]);
+  });
 });

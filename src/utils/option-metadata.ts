@@ -302,6 +302,12 @@ export const OPTION_METADATA = {
     labelKey: 'editor.show_windows_summary',
     values: [true, false],
   },
+  show_maintenance_tile: {
+    kind: 'boolean',
+    defaultValue: false,
+    labelKey: 'editor.show_maintenance_tile',
+    values: [true, false],
+  },
   compact_overview_summaries: {
     kind: 'boolean',
     defaultValue: false,

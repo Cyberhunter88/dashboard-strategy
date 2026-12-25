@@ -92,9 +92,7 @@ export function renderRoomStackOrderPanel(options: RoomStackOrderPanelOptions): 
         <span class="group-name">${localize('editor.stack_order')}</span>
       </div>
       <div class="entity-list">
-        <div class="description" style="margin-left: 0; margin-bottom: 8px;">
-          ${localize('editor.stack_order_desc')}
-        </div>
+        <div class="description">${localize('editor.stack_order_desc')}</div>
         <div class="section-order-list" data-area-id=${areaId}>
           ${visibleOrder.map((key, index) => {
             const meta = stackMeta.get(key);
@@ -111,7 +109,7 @@ export function renderRoomStackOrderPanel(options: RoomStackOrderPanelOptions): 
                 @dragleave=${options.onDragLeave}
                 @drop=${options.onDrop}
               >
-                <span class="drag-handle" draggable="true">&#x2630;</span>
+                <span class="drag-handle" draggable="true"><ha-icon icon="mdi:drag"></ha-icon></span>
                 <ha-icon class="section-icon" icon=${meta.icon}></ha-icon>
                 <span class="section-label">${localize(meta.labelKey)}</span>
                 <button

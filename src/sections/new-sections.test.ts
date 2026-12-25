@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeHass } from '../../tests/fixtures/hass';
 import { Registry } from '../Registry';
+import type { Simon42StrategyConfig } from '../types/strategy';
 import { withEnabledOptionalBlocks } from '../utils/weather-start-defaults';
 import { createActivitySection, MAX_ACTIVITY_ENTITIES } from './ActivitySection';
 import { createMediaSection } from './MediaSection';
 import { createSummaryCards } from './OverviewSection';
+import { createPersonsSection } from './PersonsSection';
 import { createQuickActionsSection } from './QuickActionsSection';
 import { createTimersSection } from './TimersSection';
 
@@ -138,6 +140,35 @@ describe('optional layout blocks', () => {
 });
 
 describe('windows summary card', () => {
+  it('adds the maintenance tile on request and links it only to an existing view', () => {
+    const tile = (config: Simon42StrategyConfig) =>
+      createSummaryCards(config).find((card) => card.summary_type === 'maintenance');
+    expect(tile({})).toBeUndefined();
+    expect(tile({ show_maintenance_tile: true, show_maintenance_view: true })?.navigation_path).toBe('maintenance');
+    expect(tile({ show_maintenance_tile: true, show_maintenance_view: false })?.navigation_path).toBe('');
+  });
+
+  it('shows the phone battery of a person only while it is low', () => {
+    const hass = makeHass({
+      devices: [{ id: 'phone' }],
+      entities: [
+        { entity_id: 'person.a', state: 'home', attributes: { source: 'device_tracker.phone' } },
+        { entity_id: 'device_tracker.phone', device_id: 'phone', state: 'home' },
+        {
+          entity_id: 'sensor.phone_battery',
+          device_id: 'phone',
+          state: '80',
+          attributes: { device_class: 'battery', unit_of_measurement: '%' },
+        },
+      ],
+    });
+    Registry.initialize(hass, {});
+    const battery = createPersonsSection(hass, true, false, 25)?.cards?.find(
+      (card) => card.entity === 'sensor.phone_battery'
+    );
+    expect(battery?.visibility).toEqual([{ condition: 'numeric_state', entity: 'sensor.phone_battery', below: 25 }]);
+  });
+
   it('is opt-in, informational without the security view and linked with it', () => {
     expect(createSummaryCards({}).some((card) => card.summary_type === 'windows')).toBe(false);
     const withView = createSummaryCards({ show_windows_summary: true }).find((card) => card.summary_type === 'windows');

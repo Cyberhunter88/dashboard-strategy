@@ -154,12 +154,11 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `alarm_entity` | string | — | Alarm-Panel Entity neben der Uhr |
 | `house_mode_entity` | string | — | Vorhandenen `input_select`-/`select`-Helfer als Hausmodus anzeigen |
 | `weather_entity` | string | Auto | Wetter-Entity für Wetterkarten |
-| `show_search_card` | boolean | `false` | Such-Karte oder nativen Suchhinweis anzeigen |
-| `search_card_variant` | `"custom"` \| `"tip"` | `"custom"` | Interaktive Custom-Suchkarte oder nativer Hinweis ohne Zusatzabhängigkeit |
-| `show_unavailable_alert_badge` | boolean | `false` | Badge mit Anzahl nicht verfügbarer sichtbarer Entitäten im Header |
-| `show_now_playing_badge` | boolean | `false` | Badge für den ersten gerade spielenden Media-Player im Header |
-| `show_sun_badge` | boolean | `false` | Sonnenauf-/untergangs-Badge im Header |
-| `show_updates_badge` | boolean | `false` | Badge mit Anzahl sichtbarer Update-Entitäten mit ausstehenden Updates; öffnet die Wartungsansicht, sofern aktiv, sonst Einstellungen → Updates |
+| `show_search_card` | boolean | `false` | Such-Karte anzeigen (benötigt `custom:search-card` und `card-tools`) |
+| `show_unavailable_alert_badge` | boolean | `false` | Live-Badge mit der Anzahl nicht verfügbarer Geräte im Header; öffnet die Wartungsansicht, sofern aktiv |
+| `show_now_playing_badge` | boolean | `false` | Badge mit dem Titel des ersten gerade spielenden Media-Players im Header |
+| `show_sun_badge` | boolean | `false` | Badge mit der Uhrzeit des nächsten Sonnenuntergangs, nachts des nächsten Sonnenaufgangs |
+| `show_updates_badge` | boolean | `false` | Live-Badge mit der Anzahl ausstehender Updates; öffnet die Wartungsansicht, sofern aktiv, sonst Einstellungen → Updates |
 | `show_light_summary` | boolean | `true` | Lichter-Zusammenfassung |
 | `show_light_view` | boolean | `false` | Lichter-Unterseite auch ohne Zusammenfassung erzeugen |
 | `show_covers_summary` | boolean | `true` | Rollo-Zusammenfassung |
@@ -172,6 +171,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `climate_humidity_threshold` | number | `65` | Schwellwert der relativen Luftfeuchte in % |
 | `climate_co2_threshold` | number | `1200` | Schwellwert für CO₂ in ppm |
 | `show_windows_summary` | boolean | `false` | Zusammenfassung offener Fenster (Fensterkontakte und motorisierte Fenster), getrennt von Sicherheit |
+| `show_maintenance_tile` | boolean | `false` | Kachel in den Zusammenfassungen mit der Live-Anzahl aus ausstehenden Updates, nicht verfügbaren Geräten und kritischen Batterien; öffnet die Wartungsansicht |
 | `show_energy_view` | boolean | `false` | Energie-Unterseite (`/energy`) mit den größten aktuellen Verbrauchern und den Energiesensoren je Raum |
 | `show_battery_summary` | boolean | `true` | Batterie-Zusammenfassung |
 | `show_battery_view` | boolean | `false` | Batterie-Unterseite auch ohne Batterie-Zusammenfassung erzeugen |
@@ -207,16 +207,15 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_todos_section` | boolean | `false` | Todo-Section auf der Übersicht |
 | `todos_entities` | string[] | Auto | Todo-Entitäten für die Todo-Section |
 | `hide_completed_todos` | boolean | `false` | Erledigte Einträge in automatisch erzeugten To-do-Karten ausblenden |
-| `show_persons_section` | boolean | `false` | Personen-Section auf der Übersicht |
+| `show_persons_section` | boolean | `false` | Personen-Section auf der Übersicht; der Handy-Akku erscheint nur unter `battery_critical_threshold` |
 | `show_vacuums_section` | boolean | `false` | Staubsauger-Section auf der Übersicht |
-| `show_maintenance_section` | boolean | `false` | Wartungs-Section auf der Übersicht |
+| `show_maintenance_section` | boolean | `false` | Ausstehende Updates als Section auf der Übersicht; blendet sich live aus, wenn alles aktuell ist |
 | `show_media_section` | boolean | `false` | Media-Section mit allen aktiven Playern (Wiedergabe, Pause, Pufferung); blendet sich live aus, wenn nichts läuft |
 | `show_timers_section` | boolean | `false` | Timer-Section mit allen laufenden oder pausierten `timer.*`-Entitäten; blendet sich live aus, wenn kein Timer läuft |
 | `show_activity_section` | boolean | `false` | Aktivitäts-Section mit den letzten Bewegungs-, Tür-, Fenster- und Schloss-Ereignissen (benötigt die Logbuch-Integration; Label `no_seclog` schließt Entitäten aus) |
 | `quick_action_entities` | string[] | `[]` | Schnellaktionen: Szenen, Skripte, Taster und Automationen laufen per Tipp, alle anderen Entitäten werden umgeschaltet |
 | `show_maintenance_view` | boolean | Auto | Eigene Wartungsansicht bei verwertbaren Wartungsdaten anzeigen; `false` deaktiviert sie |
 | `show_maintenance_activity` | boolean | `true` | 24-Stunden-Aktivitätsverlauf in der Wartungsansicht |
-| `show_video_tips` | boolean | `true` | Passende statische Video-Tipps in der Wartungsansicht |
 | `section_visibility` | object | `{}` | Sichtbarkeit einzelner Übersichts-Sections an Entity-Zustände binden |
 | `view_visible_users` | object | `{}` | Sichtbare Benutzer pro View-Pfad; leeres Array blendet die View für alle aus |
 | `section_visible_users` | object | `{}` | Sichtbare Benutzer pro Übersichtsabschnitt; leeres Array blendet den Abschnitt für alle aus |

@@ -37,9 +37,7 @@
     "quick_actions": "Quick actions",
     "media": "Now playing",
     "timers": "Active timers",
-    "activity": "Recent activity",
-    "search_card_tip_title": "Home Assistant search",
-    "search_card_tip_body": "Use Home Assistant's search button in the top bar to find entities, devices, areas, automations, and settings."
+    "activity": "Recent activity"
   },
   "stacks": {
     "ups": "UPS",
@@ -77,7 +75,10 @@
     "climate_off": "All thermostats off",
     "windows_open_one": "window open",
     "windows_open_many": "windows open",
-    "windows_closed": "All windows closed"
+    "windows_closed": "All windows closed",
+    "maintenance_one": "maintenance item",
+    "maintenance_many": "maintenance items",
+    "maintenance_ok": "Maintenance OK"
   },
   "lights": {
     "on": "Lights On",
@@ -227,6 +228,7 @@
     "unknown_area": "The area `{area}` no longer exists. Choose another area in this section's settings."
   },
   "maintenance": {
+    "updates": "Updates",
     "unavailable": "Unavailable",
     "batteries_critical": "Critical batteries",
     "all_ok": "All good — no maintenance due.",
@@ -236,11 +238,7 @@
     "sidebar_label": "System",
     "backups": "Backups",
     "technical_status": "Technical status",
-    "video_tips": "Expert tips",
-    "video_tip_watch": "Watch",
-    "video_tip_dismiss": "Seen — don’t show again",
-    "activity": "Activity",
-    "video_tip_generic": "Review updates individually and create a backup before firmware updates."
+    "activity": "Activity"
   },
   "energy_view": {
     "top_consumers": "Highest current consumption",

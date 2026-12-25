@@ -247,7 +247,6 @@ export interface Simon42StrategyConfig {
   show_energy?: boolean; // default: true
   show_energy_distribution_card?: boolean; // default: true
   show_search_card?: boolean; // default: false
-  search_card_variant?: 'custom' | 'tip'; // default: 'custom'
   show_summary_views?: boolean; // default: false
   show_room_views?: boolean; // default: false
   show_cctv_view?: boolean; // default: false
@@ -287,6 +286,7 @@ export interface Simon42StrategyConfig {
   climate_humidity_threshold?: number; // default: 65 (%)
   climate_co2_threshold?: number; // default: 1200 (ppm)
   show_windows_summary?: boolean; // default: false; open windows, separate from security
+  show_maintenance_tile?: boolean; // default: false; summary tile, opens the maintenance view
   show_energy_view?: boolean; // default: false
   hide_mobile_app_batteries?: boolean; // default: false
   hide_battery_notes_entities?: boolean; // default: false
@@ -336,7 +336,6 @@ export interface Simon42StrategyConfig {
   quick_action_entities?: string[]; // scenes, scripts, buttons and other one-tap entities
   show_maintenance_view?: boolean; // default: auto when maintenance data exists
   show_maintenance_activity?: boolean; // default: true
-  show_video_tips?: boolean; // default: true
   camera_renderer?: CameraRenderer; // default: 'native'
   camera_live_toggle?: boolean; // default: false
   camera_pause_when_hidden?: boolean; // default: false; native manual live wrapper only
@@ -594,4 +593,4 @@ export interface PersonData {
 
 // -- Summary Types (used by summary cards) ----------------------------
 
-export type SummaryType = 'lights' | 'covers' | 'security' | 'batteries' | 'climate' | 'windows';
+export type SummaryType = 'lights' | 'covers' | 'security' | 'batteries' | 'climate' | 'windows' | 'maintenance';

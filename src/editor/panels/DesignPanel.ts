@@ -21,7 +21,7 @@ export function renderDesignSection(host: StrategyEditorHost): TemplateResult {
 
   return html`
     <div class="form-row">
-      <label style="margin-right: 8px; min-width: 120px;">${localize('editor.theme')}</label>
+      <label class="form-label">${localize('editor.theme')}</label>
       <select
         style="flex: 1;"
         @change=${(event: Event) => themeChanged(host, (event.target as HTMLSelectElement).value.trim())}
@@ -56,7 +56,7 @@ export function renderDesignSection(host: StrategyEditorHost): TemplateResult {
     ${
       backgroundImage
         ? html`<div class="form-row">
-              <label style="margin-right: 8px; min-width: 120px;">${localize('editor.background_opacity')}</label>
+              <label class="form-label">${localize('editor.background_opacity')}</label>
               <input
                 type="range"
                 min="10"

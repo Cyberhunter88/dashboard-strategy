@@ -3,6 +3,7 @@ import type { AreaRegistryEntry } from '../../types/registries';
 import type { AreaCustomCard, AreaDisplayType, Simon42StrategyConfig } from '../../types/strategy';
 import { resolveShowName } from '../../utils/badge-utils';
 import { localize } from '../../utils/localize';
+import { renderYamlStatus } from '../yaml-status';
 import type { Simon42DashboardStrategyEditor } from '../StrategyEditor';
 import { parseEditorYamlConfig, withYaml } from '../editor-yaml';
 import { formatEntityDisplayName } from '../../utils/name-utils';
@@ -49,7 +50,7 @@ export function renderAreaItems(
         @drop=${host._handleDrop}
       >
         <div class="area-header">
-          <span class="drag-handle" draggable="true">&#x2630;</span>
+          <span class="drag-handle" draggable="true"><ha-icon icon="mdi:drag"></ha-icon></span>
           <input
             type="checkbox"
             class="area-checkbox"
@@ -57,11 +58,13 @@ export function renderAreaItems(
             ?checked=${!isHidden}
             @change=${(e: Event) => host._areaVisibilityChanged(area.area_id, (e.target as HTMLInputElement).checked)}
           />
+          ${area.icon ? html`<ha-icon class="area-icon" icon=${area.icon}></ha-icon>` : nothing}
           <span class="area-name">${area.name}</span>
           ${
             host._config.areas_options?.[area.area_id]?.view_override?.yaml
               ? html`<button
                   type="button"
+                  class="tag-button"
                   title=${localize('editor.override_active_help')}
                   @click=${() => void host._openDiagnosticLocation(`areas_options.${area.area_id}.view_override`)}
                 >
@@ -69,7 +72,6 @@ export function renderAreaItems(
                 </button>`
               : nothing
           }
-          ${area.icon ? html`<ha-icon class="area-icon" icon=${area.icon}></ha-icon>` : nothing}
           <button
             class="nav-pin-button ${isPinned ? 'pinned' : ''}"
             title="${localize('editor.area_pin_nav')}"
@@ -86,7 +88,7 @@ export function renderAreaItems(
             data-area-id=${area.area_id}
             @click=${(e: Event) => host._toggleAreaExpand(e, area.area_id)}
           >
-            <span class="expand-icon">&#x25B6;</span>
+            <ha-icon class="expand-icon" icon="mdi:chevron-right"></ha-icon>
           </button>
         </div>
         ${
@@ -113,7 +115,9 @@ export function renderAreaDisplayTypeOverride(host: PanelHost, area: AreaRegistr
   const override = host._config.areas_options?.[area.area_id]?.display_type ?? '';
   return html`
     <div class="form-row">
-      <label for="area-display-type-${area.area_id}">${localize('editor.area_display_type_override')}</label>
+      <label for="area-display-type-${area.area_id}" class="form-label"
+        >${localize('editor.area_display_type_override')}</label
+      >
       <select
         id="area-display-type-${area.area_id}"
         .value=${override}
@@ -139,7 +143,7 @@ export function renderAreaCameraStreams(host: PanelHost, areaId: string): Templa
       <div class="custom-item-header">
         <strong>${localize('editor.area_camera_streams_title')}</strong>
       </div>
-      <div class="description" style="margin: 0 0 10px 0;">${localize('editor.area_camera_streams_help')}</div>
+      <div class="description">${localize('editor.area_camera_streams_help')}</div>
       <textarea
         rows="3"
         placeholder="kinderzimmer | Kinderzimmer"
@@ -158,11 +162,7 @@ export function renderAreaCameraStreams(host: PanelHost, areaId: string): Templa
 
 export function renderAreaViewOverride(host: PanelHost, areaId: string): TemplateResult {
   const override = host._config.areas_options?.[areaId]?.view_override;
-  const validation = override?._yaml_error
-    ? html`<span style="color: var(--error-color);">&#x274C; ${override._yaml_error}</span>`
-    : override?.parsed_config
-      ? html`<span style="color: var(--success-color, green);">&#x2705; ${localize('editor.yaml_valid')}</span>`
-      : nothing;
+  const validation = renderYamlStatus(override?._yaml_error, Boolean(override?.parsed_config));
 
   return html`
     <div class="custom-item" style="margin-bottom: 0;">
@@ -176,13 +176,13 @@ export function renderAreaViewOverride(host: PanelHost, areaId: string): Templat
                   title=${localize('editor.area_view_override_remove')}
                   @click=${() => host._updateAreaViewOverride(areaId, '')}
                 >
-                  &#x2715;
+                  <ha-icon icon="mdi:close"></ha-icon>
                 </button>
               `
             : nothing
         }
       </div>
-      <div class="description" style="margin: 0 0 10px 0;">${localize('editor.area_view_override_help')}</div>
+      <div class="description">${localize('editor.area_view_override_help')}</div>
       <textarea
         rows="12"
         placeholder="type: sections&#10;sections:&#10;  - type: grid&#10;    cards: []"
@@ -298,7 +298,7 @@ export function renderAreaEntities(
               />
               <ha-icon icon=${group.icon}></ha-icon>
               <span class="group-name">${group.label}</span>
-              <span class="entity-count">(${entities.length})</span>
+              <span class="entity-count">${entities.length}</span>
               <button
                 class="expand-button-small ${isGroupExpanded ? 'expanded' : ''}"
                 @click=${(e: Event) => {
@@ -306,7 +306,7 @@ export function renderAreaEntities(
                   host._toggleGroupExpand(areaId, group.key);
                 }}
               >
-                <span class="expand-icon-small">&#x25B6;</span>
+                <ha-icon class="expand-icon-small" icon="mdi:chevron-right"></ha-icon>
               </button>
             </div>
             ${
@@ -373,17 +373,15 @@ export function renderAreaCustomCardItem(
   const mode = card.mode || 'yaml';
   const position = card.position || 'bottom';
 
-  const validationMsg = card._yaml_error
-    ? html`<span style="color: var(--error-color);">&#x274C; ${card._yaml_error}</span>`
-    : card.yaml
-      ? html`<span style="color: var(--success-color, green);">&#x2705; ${localize('editor.yaml_valid')}</span>`
-      : nothing;
+  const validationMsg = renderYamlStatus(card._yaml_error, Boolean(card.yaml));
 
   return html`
     <div class="custom-item" data-index=${index}>
       <div class="custom-item-header">
         <strong>${host._getCustomCardEditorLabel(card, localize('editor.area_custom_card_new'))}</strong>
-        <button class="btn-remove" @click=${() => host._removeAreaCustomCard(areaId, index)}>&#x2715;</button>
+        <button class="btn-remove" @click=${() => host._removeAreaCustomCard(areaId, index)}>
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
       </div>
       <div class="custom-item-fields">
         <label>${localize('editor.card_editor_title_label')}</label>
@@ -394,7 +392,7 @@ export function renderAreaCustomCardItem(
           @change=${(e: Event) =>
             host._updateAreaCustomCardField(areaId, index, 'editor_title', (e.target as HTMLInputElement).value)}
         />
-        <div class="description" style="margin: 0 0 4px 0;">${localize('editor.card_editor_title_help')}</div>
+        <div class="description">${localize('editor.card_editor_title_help')}</div>
         <label>${localize('editor.card_dashboard_title_label')}</label>
         <input
           type="text"
@@ -487,7 +485,7 @@ export function renderAreaCustomCardsSection(
         <ha-icon icon="mdi:card-plus-outline"></ha-icon>
         <span class="group-name">${localize('editor.area_custom_cards_title')}</span>
       </div>
-      <div class="area-custom-cards-help">${localize('editor.area_custom_cards_help')}</div>
+      <div class="description">${localize('editor.area_custom_cards_help')}</div>
       ${
         cards.length === 0
           ? nothing
@@ -552,7 +550,7 @@ export function renderBadgeGroup(
         />
         <ha-icon icon="mdi:checkbox-multiple-blank-circle"></ha-icon>
         <span class="group-name">${localize('editor.domain_badges')}</span>
-        <span class="entity-count">(${totalCount})</span>
+        <span class="entity-count">${totalCount}</span>
         <button
           class="expand-button-small ${isGroupExpanded ? 'expanded' : ''}"
           @click=${(e: Event) => {
@@ -560,7 +558,7 @@ export function renderBadgeGroup(
             host._toggleGroupExpand(areaId, 'badges');
           }}
         >
-          <span class="expand-icon-small">&#x25B6;</span>
+          <ha-icon class="expand-icon-small" icon="mdi:chevron-right"></ha-icon>
         </button>
       </div>
       ${
@@ -626,7 +624,7 @@ export function renderBadgeGroup(
                                 title=${localize('editor.badges_remove')}
                                 @click=${() => host._badgeAdditionalChanged(areaId, entityId, false)}
                               >
-                                &#x2715;
+                                <ha-icon icon="mdi:close"></ha-icon>
                               </button>
                             </div>
                           `;

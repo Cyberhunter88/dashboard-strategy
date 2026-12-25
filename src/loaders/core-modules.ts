@@ -2,6 +2,7 @@ import '../cards/SummaryCard';
 // Favorites on the overview use the climate tile, so it belongs to core.
 import '../cards/ClimateTileCard';
 import '../cards/AreaNavigationCard';
+import '../cards/CountBadge';
 import '../views/OverviewViewStrategy';
 
 export { Registry } from '../Registry';

@@ -1,7 +1,19 @@
+// ====================================================================
+// Maintenance — every pending update
+// ====================================================================
+// The strategy only regenerates on registry changes, so "is pending" must
+// not be decided here. Every update entity gets a tile with a live
+// Lovelace visibility condition; the section hides while all is current.
+// ====================================================================
+
 import type { HomeAssistant } from '../types/homeassistant';
-import type { LovelaceCardConfig, LovelaceSectionConfig } from '../types/lovelace';
-import { Registry } from '../Registry';
+import type { LovelaceCardConfig, LovelaceCondition, LovelaceSectionConfig } from '../types/lovelace';
 import { localize } from '../utils/localize';
+import { buildUpdateTile, collectUpdateIds } from '../utils/maintenance-utils';
+
+function pendingCondition(entityId: string): LovelaceCondition {
+  return { condition: 'state', entity: entityId, state: 'on' };
+}
 
 export function createMaintenanceSection(
   hass: HomeAssistant,
@@ -10,14 +22,8 @@ export function createMaintenanceSection(
 ): LovelaceSectionConfig | null {
   if (!enabled) return null;
 
-  // Update entities are commonly categorized as config (for example firmware
-  // updates). Keep those while still honoring dashboard-specific exclusions.
-  const pending = Registry.getEntityIdsForDomain('update').filter((id) => {
-    if (Registry.isExcludedByLabel(id) || Registry.isHiddenByConfig(id)) return false;
-    if (Registry.getEntity(id)?.hidden) return false;
-    return hass.states[id]?.state === 'on';
-  });
-  if (pending.length === 0) return null;
+  const updateIds = collectUpdateIds().filter((id) => hass.states[id] !== undefined);
+  if (updateIds.length === 0) return null;
 
   const cards: LovelaceCardConfig[] = [];
   if (!hideHeading) {
@@ -28,16 +34,16 @@ export function createMaintenanceSection(
       icon: 'mdi:update',
     });
   }
-
-  for (const entityId of pending) {
-    cards.push({
-      type: 'tile',
-      entity: entityId,
-      vertical: false,
-      state_content: ['state', 'installed_version'],
-      color: 'orange',
-    });
+  for (const entityId of updateIds) {
+    cards.push({ ...buildUpdateTile(entityId), visibility: [pendingCondition(entityId)] });
   }
 
-  return { type: 'grid', cards };
+  return {
+    type: 'grid',
+    cards,
+    visibility:
+      updateIds.length === 1
+        ? [pendingCondition(updateIds[0])]
+        : [{ condition: 'or', conditions: updateIds.map(pendingCondition) }],
+  };
 }

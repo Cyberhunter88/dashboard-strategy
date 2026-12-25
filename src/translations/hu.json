@@ -37,9 +37,7 @@
     "quick_actions": "Gyorsműveletek",
     "media": "Most szól",
     "timers": "Aktív időzítők",
-    "activity": "Legutóbbi aktivitás",
-    "search_card_tip_title": "Keress bármit",
-    "search_card_tip_body": "A globális gyorskereső megnyitásához nyomd meg a **Cmd+E** (Mac) vagy a **Ctrl+E** (Windows/Linux) billentyűkombinációt bárhol a Home Assistant felületén. Keress entitásokat, indíts műveleteket, vagy nyisd meg a beállításokat — így navigálhatsz a leggyorsabban a HA-ban."
+    "activity": "Legutóbbi aktivitás"
   },
   "stacks": {
     "ups": "UPS",
@@ -77,7 +75,10 @@
     "climate_off": "Minden termosztát kikapcsolva",
     "windows_open_one": "ablak nyitva",
     "windows_open_many": "ablak nyitva",
-    "windows_closed": "Minden ablak zárva"
+    "windows_closed": "Minden ablak zárva",
+    "maintenance_one": "karbantartási teendő",
+    "maintenance_many": "karbantartási teendő",
+    "maintenance_ok": "Karbantartás rendben"
   },
   "lights": {
     "on": "Bekapcsolt lámpák",
@@ -227,6 +228,7 @@
     "unknown_area": "A(z) `{area}` terület már nem létezik. Válassz másik területet a szakasz beállításaiban."
   },
   "maintenance": {
+    "updates": "Frissítések",
     "unavailable": "Nem érhető el",
     "batteries_critical": "Kritikus töltöttségű akkumulátorok",
     "all_ok": "Minden rendben — nincs esedékes karbantartás.",
@@ -236,11 +238,7 @@
     "sidebar_label": "Rendszer",
     "backups": "Biztonsági mentések",
     "technical_status": "Műszaki állapot",
-    "video_tips": "Szakértői tippek",
-    "video_tip_watch": "Megtekintés",
-    "video_tip_dismiss": "Láttam — ne jelenjen meg újra",
-    "activity": "Tevékenység",
-    "video_tip_generic": "Ellenőrizd a frissítéseket egyenként, és firmware-frissítés előtt készíts biztonsági mentést."
+    "activity": "Tevékenység"
   },
   "energy_view": {
     "top_consumers": "Legnagyobb pillanatnyi fogyasztók",
