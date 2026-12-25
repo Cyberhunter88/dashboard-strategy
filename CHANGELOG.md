@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.50.1
+
+- Fix: in the battery view, battery sensors without a percentage ("Normal") had a grey icon in the "Good" group. They are now green like the others; unavailable batteries stay grey.
+
 ## 1.50.0
 
 - New editor design: panels are rows with an icon and a short description in three groups (overview, areas and rooms, advanced), options are switches with the label on the left, and the nested frames with repeated titles are gone. The option search replaces the separate jump menu. On phones, switches stay beside their label. Ambiguous panel names are clearer ("Layout & design", "Set up rooms", "Room options", "Header & blocks").

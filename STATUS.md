@@ -4,7 +4,8 @@ Updated: 2026-12-25
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.50.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.50.1. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.50.1 (branch `codex/battery-icon-color`) colors the icons of binary battery sensors that report "off" green in the battery view; the native tile ignores `color` for inactive states. Validation in Home Assistant is still pending.
 - Version 1.50.0 (same branch `codex/live-maintenance`) redesigns the editor (grouped panel rows, switches, no nested frames), adds the maintenance summary tile (`show_maintenance_tile`), a live top consumers ranking, title/time in the now-playing and sun badges, and removes the video tips and the search hint variant. Validation in Home Assistant is still pending.
 - Version 1.49.3 (branch `codex/live-maintenance`) moves the remaining generation-time state decisions to live data: header count badges, maintenance view and section, and low-battery room badges. It also fixes hidden custom cards in idle sections and the floor column detection. `room_visibility` remains a snapshot, because Lovelace views have no state conditions. Validation in Home Assistant is still pending.
 - Version 1.49.2 (branch `codex/security-summary`, based on `codex/optimization-review`) makes the security summary use the same classification as the security view through `src/utils/security-utils.ts`. Validation in Home Assistant is still pending.

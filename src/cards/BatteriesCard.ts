@@ -50,6 +50,7 @@ const STATUS_COLOR: Record<BatteryStatus, string> = {
   low: 'yellow',
   good: 'green',
 };
+const INACTIVE_COLOR_PROPERTY = '--state-inactive-color';
 
 class DashboardStrategyBatteriesCard extends LitElement {
   private _unsubscribeLanguage?: () => void;
@@ -207,6 +208,9 @@ class DashboardStrategyBatteriesCard extends LitElement {
   protected updated(changedProps: PropertyValues): void {
     super.updated(changedProps);
     if (!this.hass || !this._sourceIds) return;
+
+    // A state can change within its group (unavailable → off), so this must not depend on the layout key.
+    for (const [entityId, card] of this._tileCards) this._applyInactiveColor(card, entityId);
 
     const layoutKey = `${this._config.group_batteries_by_areas === true}|${BATTERY_STATUSES.map(
       (status) =>
@@ -414,8 +418,19 @@ class DashboardStrategyBatteriesCard extends LitElement {
       );
       this._tileStatuses.set(entityId, status);
     }
+    this._applyInactiveColor(card, entityId);
     card.hass = this.hass;
     return card;
+  }
+
+  /**
+   * The native tile ignores `color` for inactive states, so a binary battery
+   * sensor reporting "off" (battery is fine) would stay grey in the good group.
+   */
+  private _applyInactiveColor(card: LovelaceCardElement, entityId: string): void {
+    const isGoodBinary = entityId.startsWith('binary_sensor.') && this.hass?.states[entityId]?.state === 'off';
+    if (isGoodBinary) card.style.setProperty(INACTIVE_COLOR_PROPERTY, `var(--${STATUS_COLOR.good}-color)`);
+    else card.style.removeProperty(INACTIVE_COLOR_PROPERTY);
   }
 
   private _clearCardPool(): void {
