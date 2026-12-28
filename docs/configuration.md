@@ -137,6 +137,29 @@ strategy:
 
 Ein Eintrag ist entweder der Stream-Name (oder eine URL) oder ein Objekt mit `url`, optional `name`, `hd_url` und den Optionen der WebRTC-Karte (`mode`, `muted`, `intersection`, `background`, `server`, ...). Im Editor gibt es pro Raum das Feld „go2rtc-Kamerastreams“ mit einem Eintrag pro Zeile (`stream` oder `stream | Name`); Optionen, die nur per YAML gesetzt wurden, bleiben dabei erhalten. `show_cameras_in_rooms: false` blendet auch diese Streams aus. Die Security- und CCTV-Ansichten zeigen weiterhin nur Kamera-Entitäten.
 
+### Mitgelieferte Themes
+
+Drei optionale Themes liegen in [`themes/dashboard-strategy.yaml`](../themes/dashboard-strategy.yaml), jeweils mit hellem und dunklem Modus:
+
+| Theme | Stil |
+|-------|------|
+| `Dashboard Strategy Soft` | Ruhig und neutral: randlose Karten, weicher Schatten, abgerundete Icon-Kacheln |
+| `Dashboard Strategy Warm` | Sand und Terrakotta, abends dunkles Braun |
+| `Dashboard Strategy Glass` | Durchscheinende Karten auf Farbverlauf; die Unschärfe kostet Grafikleistung, daher nicht für alte Wandtablets |
+
+Der Marketplace (HACS) lädt nur die Dashboard-Dateien, deshalb werden die Themes einmalig von Hand eingerichtet:
+
+1. Die Datei nach `<config>/themes/` kopieren.
+2. In der `configuration.yaml` sicherstellen (nach einer Änderung Home Assistant neu starten):
+
+   ```yaml
+   frontend:
+     themes: !include_dir_merge_named themes
+   ```
+
+3. Die Aktion `frontend.reload_themes` ausführen.
+4. Das Theme im Dashboard-Editor unter „Layout & Design“ oder per `theme: Dashboard Strategy Soft` wählen. Kopfzeile und Seitenleiste ändern sich nur, wenn das Theme zusätzlich im Benutzerprofil gewählt ist.
+
 ### Alle Optionen (Referenz)
 
 Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht mehr ausgewertete Layoutfelder sowie der intern vom Karteneditor verwaltete `inline_editor`-Block sind bewusst nicht als einstellbare Optionen aufgeführt.

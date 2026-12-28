@@ -4,6 +4,15 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.51.0
+
+- New: three optional themes in `themes/dashboard-strategy.yaml` (Soft, Warm, Glass), each with a light and a dark mode. They use only Home Assistant theme variables and need no card-mod. The setup is described in `docs/configuration.md`.
+- Summary tiles line up with the native tiles next to them (icon size, spacing, height) and follow the theme completely, including card blur and the tile icon shape. The "unsafe" yellow is now amber, which is easier to read on light cards.
+- The summaries heading looks like the other section headings and has an icon. The slim variant keeps the small heading.
+- Light group frames follow the theme's card border color, radius and background instead of fixed values.
+- The theme setting in the editor shows its description.
+- Maintenance without behavior changes: long source files are split into focused modules. `StrategyEditor.ts` shrinks from about 2,340 to 450 lines (feature controllers in `src/editor/controllers/`), `RoomViewStrategy.ts` from about 1,030 to 90, `OverviewViewStrategy.ts` from about 1,000 to 330, `CctvViewStrategy.ts` from about 710 to 120. The lights and covers cards share one base class instead of duplicated grouping and pooling code. The editor and views bundles are about 7 % and 13 % smaller.
+
 ## 1.50.1
 
 - Fix: in the battery view, battery sensors without a percentage ("Normal") had a grey icon in the "Good" group. They are now green like the others; unavailable batteries stay grey.

@@ -1,10 +1,11 @@
 # Project status
 
-Updated: 2026-12-25
+Updated: 2026-12-29
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.50.1. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.51.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.51.0 (branch `codex/modern-themes`) adds three optional themes (`themes/dashboard-strategy.yaml`), aligns the summary tiles with the native tile metrics, and makes summary tiles and light group frames follow all card theme variables. Rendered with synthetic data in the official Home Assistant demo frontend; validation in Home Assistant is still pending. It also splits the long source files (editor controllers, room/overview/CCTV builders, shared base of the lights and covers cards) without behavior changes: generated dashboards, card DOM and editor DOM/events were compared with the build before the split and are identical.
 - Version 1.50.1 (branch `codex/battery-icon-color`) colors the icons of binary battery sensors that report "off" green in the battery view; the native tile ignores `color` for inactive states. Validation in Home Assistant is still pending.
 - Version 1.50.0 (same branch `codex/live-maintenance`) redesigns the editor (grouped panel rows, switches, no nested frames), adds the maintenance summary tile (`show_maintenance_tile`), a live top consumers ranking, title/time in the now-playing and sun badges, and removes the video tips and the search hint variant. Validation in Home Assistant is still pending.
 - Version 1.49.3 (branch `codex/live-maintenance`) moves the remaining generation-time state decisions to live data: header count badges, maintenance view and section, and low-battery room badges. It also fixes hidden custom cards in idle sections and the floor column detection. `room_visibility` remains a snapshot, because Lovelace views have no state conditions. Validation in Home Assistant is still pending.
@@ -40,7 +41,6 @@ Updated: 2026-12-25
 
 ## Open tasks
 
-- Split further parts out of `src/editor/StrategyEditor.ts` (about 2,460 lines; remaining candidates: the area entity loading/cache and the area custom card handlers, and the six host facade builders at the end of the class).
 - Replace the remaining `Record<string, any>` types for user YAML (`parsed_config` and its helpers in `src/types/strategy.ts`, `lovelace-utils.ts`, the card picker and `StrategyEditor.ts`) and the `LovelaceCardConfig` index signature with `unknown`; this touches many call sites and tests. The `eslint-disable` comments that remain are intentional (webpack public path, getter facades in `StrategyEditor.ts`).
 - Decide when to raise `hacs.json` `homeassistant` to `2026.12.0` and ship only the ZIP (the Marketplace guide suggests keeping single files for about six months).
 - Evaluate the major updates `js-yaml` 5, `typescript` 7 and `vitest` 5 separately; they are deliberately not part of 1.42.0.

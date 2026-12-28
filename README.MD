@@ -51,7 +51,7 @@ Die Versionsquelle und der automatisierte Release-Ablauf sind in [RELEASE.md](RE
 - **Eigene Karten pro Raum** — YAML, geführte Kacheln oder komplette Sections ober- oder unterhalb der automatischen Raum-Abschnitte
 - **Eigene Badges** — Beliebige Badges via YAML im Header (neben Personen-Chips)
 - **Custom Views** — Eigene Dashboard-Views via YAML oder Live-Referenz auf Views anderer Dashboards
-- **Globales Design** — Theme und natives Hintergrundbild für alle Views
+- **Globales Design** — Theme und natives Hintergrundbild für alle Views; drei optionale Themes (Soft, Warm, Glass) liegen bei, siehe [Mitgelieferte Themes](docs/configuration.md#mitgelieferte-themes)
 - **Reaktive Updates** — Echtzeit-Aktualisierung via LitElement Custom Cards
 - **Mehrsprachig** — Deutsch, Englisch, Ungarisch, Polnisch und Russisch, automatische Erkennung aus HA-Einstellungen, Fallback auf Englisch
 - **Performance-optimiert** — Code-Split Bundles, Registry-Caching, Tile-Card-Pooling

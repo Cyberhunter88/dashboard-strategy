@@ -33,7 +33,8 @@ const config: webpack.Configuration = {
       //   main (entry)  → tiny, registers custom element instantly
       //   lit           → Lit framework, shared by core + views + editor
       //   core          → Registry, Utils, Sections, OverviewViewStrategy, overview cards
-      //                   (SummaryCard, AreaNavigationCard)
+      //                   (SummaryCard, AreaNavigationCard) with their folders views/overview and
+      //                   cards/summary
       //   views         → non-overview view strategies plus their cards (lights/covers
       //                   groups, batteries, camera, maintenance); loaded eagerly with core
       //   editor        → StrategyEditor (on-demand only)
@@ -47,14 +48,14 @@ const config: webpack.Configuration = {
           priority: 20,
         },
         core: {
-          test: /[\\/]src[\\/](?:Registry|utils|translations[\\/]en\.json|sections|cards[\\/](?:SummaryCard|AreaNavigationCard)\.ts$|views[\\/]OverviewViewStrategy)/,
+          test: /[\\/]src[\\/](?:Registry|utils|translations[\\/]en\.json|sections|cards[\\/](?:(?:SummaryCard|AreaNavigationCard)\.ts$|summary[\\/])|views[\\/](?:OverviewViewStrategy|overview[\\/]))/,
           name: 'core',
           chunks: 'async',
           enforce: true,
           priority: 10,
         },
         views: {
-          test: /[\\/]src[\\/](?:views[\\/](?!OverviewViewStrategy)|cards[\\/](?!(?:SummaryCard|AreaNavigationCard)\.ts$))/,
+          test: /[\\/]src[\\/](?:views[\\/](?!OverviewViewStrategy|overview[\\/])|cards[\\/](?!(?:SummaryCard|AreaNavigationCard)\.ts$|summary[\\/]))/,
           name: 'views',
           chunks: 'async',
           enforce: true,

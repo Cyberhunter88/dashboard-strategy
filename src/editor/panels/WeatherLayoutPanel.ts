@@ -1,13 +1,17 @@
-import { requireYaml, withYaml } from '../editor-yaml';
 import { html, type TemplateResult } from 'lit';
-import type { CustomCard, CustomSection, Simon42StrategyConfig, WeatherStartLayoutItem } from '../../types/strategy';
+import type { CustomCard, CustomSection } from '../../types/strategy';
 import { localize } from '../../utils/localize';
 import { renderYamlStatus } from '../yaml-status';
-import type { Simon42DashboardStrategyEditor } from '../StrategyEditor';
+import type { CustomContentController } from '../controllers/custom-content-controller';
+import type { WeatherStartController } from '../controllers/weather-start-controller';
+import { countNestedFixedGrids, getCustomCardEditorLabel } from '../weather-start-layout';
 import { renderWeatherStartOrderPanel } from '../panels/WeatherStartPanel';
-type PanelHost = ReturnType<Simon42DashboardStrategyEditor['createWeatherLayoutHost']>;
 
-export function renderWeatherStartCustomCardEditor(host: PanelHost, card: CustomCard, index: number): TemplateResult {
+function renderWeatherStartCustomCardEditor(
+  content: CustomContentController,
+  card: CustomCard,
+  index: number
+): TemplateResult {
   const validationMsg = renderYamlStatus(card._yaml_error, Boolean(card.yaml));
 
   return html`
@@ -19,7 +23,7 @@ export function renderWeatherStartCustomCardEditor(host: PanelHost, card: Custom
         .value=${card.editor_title || ''}
         placeholder=${localize('editor.card_editor_title_placeholder')}
         @change=${(e: Event) =>
-          host._updateCustomCardField(index, 'editor_title', (e.target as HTMLInputElement).value)}
+          content._updateCustomCardField(index, 'editor_title', (e.target as HTMLInputElement).value)}
       />
     </label>
     <div class="description">${localize('editor.card_editor_title_help')}</div>
@@ -30,7 +34,7 @@ export function renderWeatherStartCustomCardEditor(host: PanelHost, card: Custom
         style="flex: 1;"
         .value=${card.title || ''}
         placeholder=${localize('editor.card_title_placeholder')}
-        @change=${(e: Event) => host._updateCustomCardField(index, 'title', (e.target as HTMLInputElement).value)}
+        @change=${(e: Event) => content._updateCustomCardField(index, 'title', (e.target as HTMLInputElement).value)}
       />
     </label>
     <div class="description">${localize('editor.weather_start_card_yaml_desc')}</div>
@@ -39,17 +43,17 @@ export function renderWeatherStartCustomCardEditor(host: PanelHost, card: Custom
       style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;resize:vertical;"
       placeholder=${localize('editor.yaml_placeholder')}
       .value=${card.yaml || ''}
-      @change=${(e: Event) => host._updateCustomCardYaml(index, (e.target as HTMLTextAreaElement).value)}
+      @change=${(e: Event) => content._updateCustomCardYaml(index, (e.target as HTMLTextAreaElement).value)}
     ></textarea>
-    <button class="btn-primary" style="margin-top: 6px;" @click=${() => host._openCardEditorForCustomCard(index)}>
+    <button class="btn-primary" style="margin-top: 6px;" @click=${() => content._openCardEditorForCustomCard(index)}>
       ${localize('editor.edit_card_with_ha_editor')}
     </button>
     ${validationMsg}
   `;
 }
 
-export function renderWeatherStartCustomSectionEditor(
-  host: PanelHost,
+function renderWeatherStartCustomSectionEditor(
+  content: CustomContentController,
   section: CustomSection,
   sectionIndex: number
 ): TemplateResult {
@@ -63,7 +67,7 @@ export function renderWeatherStartCustomSectionEditor(
         placeholder=${localize('editor.custom_section_title_placeholder')}
         style="flex: 2;"
         @change=${(e: Event) =>
-          host._updateCustomSectionField(sectionIndex, 'title', (e.target as HTMLInputElement).value)}
+          content._updateCustomSectionField(sectionIndex, 'title', (e.target as HTMLInputElement).value)}
       />
       <input
         type="text"
@@ -71,7 +75,7 @@ export function renderWeatherStartCustomSectionEditor(
         placeholder=${localize('editor.custom_section_icon_placeholder')}
         style="flex: 1;"
         @change=${(e: Event) =>
-          host._updateCustomSectionField(sectionIndex, 'icon', (e.target as HTMLInputElement).value)}
+          content._updateCustomSectionField(sectionIndex, 'icon', (e.target as HTMLInputElement).value)}
       />
     </div>
     <div class="description">${localize('editor.weather_start_section_cards_desc')}</div>
@@ -83,10 +87,8 @@ export function renderWeatherStartCustomSectionEditor(
             return html`
               <div class="custom-item" style="margin-bottom: 8px;">
                 <div class="custom-item-header">
-                  <strong
-                    >${host._getCustomCardEditorLabel(card, `${localize('editor.new_card')} ${cardIndex + 1}`)}</strong
-                  >
-                  <button class="btn-remove" @click=${() => host._removeCardFromSection(sectionIndex, cardIndex)}>
+                  <strong>${getCustomCardEditorLabel(card, `${localize('editor.new_card')} ${cardIndex + 1}`)}</strong>
+                  <button class="btn-remove" @click=${() => content._removeCardFromSection(sectionIndex, cardIndex)}>
                     <ha-icon icon="mdi:close"></ha-icon>
                   </button>
                 </div>
@@ -97,7 +99,7 @@ export function renderWeatherStartCustomSectionEditor(
                     .value=${card.editor_title || ''}
                     placeholder=${localize('editor.card_editor_title_placeholder')}
                     @change=${(e: Event) =>
-                      host._updateSectionCardField(
+                      content._updateSectionCardField(
                         sectionIndex,
                         cardIndex,
                         'editor_title',
@@ -111,7 +113,7 @@ export function renderWeatherStartCustomSectionEditor(
                     .value=${card.title || ''}
                     placeholder=${localize('editor.card_title_placeholder')}
                     @change=${(e: Event) =>
-                      host._updateSectionCardField(
+                      content._updateSectionCardField(
                         sectionIndex,
                         cardIndex,
                         'title',
@@ -124,12 +126,12 @@ export function renderWeatherStartCustomSectionEditor(
                     .value=${card.yaml || ''}
                     style="width: 100%;"
                     @change=${(e: Event) =>
-                      host._updateSectionCardYaml(sectionIndex, cardIndex, (e.target as HTMLTextAreaElement).value)}
+                      content._updateSectionCardYaml(sectionIndex, cardIndex, (e.target as HTMLTextAreaElement).value)}
                   ></textarea>
                   <button
                     class="btn-primary"
                     style="margin-top: 6px;"
-                    @click=${() => host._openCardEditorForSectionCard(sectionIndex, cardIndex)}
+                    @click=${() => content._openCardEditorForSectionCard(sectionIndex, cardIndex)}
                   >
                     ${localize('editor.edit_card_with_ha_editor')}
                   </button>
@@ -139,13 +141,17 @@ export function renderWeatherStartCustomSectionEditor(
             `;
           })
     }
-    <button class="btn-primary" style="margin-top: 4px;" @click=${() => host._openCardPickerForSection(sectionIndex)}>
+    <button
+      class="btn-primary"
+      style="margin-top: 4px;"
+      @click=${() => content._openCardPickerForSection(sectionIndex)}
+    >
       ${localize('editor.add_card_to_section')}
     </button>
   `;
 }
 
-export function renderWeatherLayout(host: PanelHost): TemplateResult {
+export function renderWeatherLayout(host: WeatherStartController): TemplateResult {
   const items = host._getWeatherStartLayoutItems();
   const areas = host._getWeatherStartAreaOptions();
   const floors = host._getWeatherStartFloorOptions();
@@ -180,7 +186,7 @@ export function renderWeatherLayout(host: PanelHost): TemplateResult {
       customCardIndex,
       customSection: customSectionIndex >= 0 ? customSections[customSectionIndex] : undefined,
       customSectionIndex,
-      fixedGridCount: host._countNestedFixedGrids(item.parsed_config),
+      fixedGridCount: countNestedFixedGrids(item.parsed_config),
     };
   });
 
@@ -191,13 +197,9 @@ export function renderWeatherLayout(host: PanelHost): TemplateResult {
     unplacedAreas,
     hasSummariesBlock,
     hasLongStackChain,
-    renderCustomCardEditor: (card, index) => host._renderWeatherStartCustomCardEditor(card, index),
-    renderCustomSectionEditor: (section, index) => host._renderWeatherStartCustomSectionEditor(section, index),
-    onDragStart: host._handleWeatherStartDragStart,
-    onDragEnd: host._handleWeatherStartDragEnd,
-    onDragOver: host._handleWeatherStartDragOver,
-    onDragLeave: host._handleWeatherStartDragLeave,
-    onDrop: host._handleWeatherStartDrop,
+    renderCustomCardEditor: (card, index) => renderWeatherStartCustomCardEditor(host.content, card, index),
+    renderCustomSectionEditor: (section, index) => renderWeatherStartCustomSectionEditor(host.content, section, index),
+    ...host.dragSort,
     onToggleExpanded: (itemId) => host._toggleWeatherBlockExpanded(itemId),
     onRemove: (itemId) => host._removeWeatherStartItem(itemId),
     onSummarySizeChanged: (itemId, size) => host._weatherStartSummarySizeChanged(itemId, size),
@@ -211,69 +213,4 @@ export function renderWeatherLayout(host: PanelHost): TemplateResult {
     onAddArea: (event) => host._addWeatherStartArea(event),
     onAddFloor: (event) => host._addWeatherStartFloor(event),
   });
-}
-
-export function parseWeatherStartItemYaml(
-  _host: PanelHost,
-  yamlString: string
-): Pick<WeatherStartLayoutItem, 'parsed_config' | '_yaml_error'> {
-  const trimmed = yamlString.trim();
-  if (!trimmed) return { parsed_config: undefined, _yaml_error: undefined };
-
-  try {
-    const raw = requireYaml().load(trimmed);
-    if (Array.isArray(raw)) return { parsed_config: raw as Record<string, any>[] };
-    if (raw && typeof raw === 'object') return { parsed_config: raw as Record<string, any> };
-    return {
-      parsed_config: undefined,
-      _yaml_error: 'YAML must be a card, section, view with sections, or list of cards',
-    };
-  } catch (e: unknown) {
-    const message = e instanceof Error ? e.message.split('\n')[0] : 'Invalid YAML';
-    return { parsed_config: undefined, _yaml_error: message || 'Invalid YAML' };
-  }
-}
-export function updateWeatherStartItemYaml(host: PanelHost, itemId: string, yamlString: string): void {
-  withYaml(() => {
-    const items = host._getWeatherStartLayoutItems().map((item) => {
-      if (item.id !== itemId) return item;
-      const updated: WeatherStartLayoutItem = { ...item, yaml: yamlString };
-      const parsed = host._parseWeatherStartItemYaml(yamlString);
-      updated.parsed_config = parsed.parsed_config;
-      updated._yaml_error = parsed._yaml_error;
-      if (!yamlString.trim()) {
-        delete updated.yaml;
-        delete updated.parsed_config;
-        delete updated._yaml_error;
-      }
-      return updated;
-    });
-    const invalidItem = items.find((item) => item.id === itemId && item._yaml_error);
-    if (invalidItem) {
-      host._config = { ...host._config, weather_start_layout_items: items };
-      host.requestUpdate();
-      return;
-    }
-    host._saveWeatherStartLayoutItems(items);
-  });
-}
-export function resetWeatherStartItemYaml(host: PanelHost, itemId: string): void {
-  const items = host._getWeatherStartLayoutItems().map((item) => {
-    if (item.id !== itemId) return item;
-    const updated = { ...item };
-    delete updated.yaml;
-    delete updated.parsed_config;
-    delete updated._yaml_error;
-    return updated;
-  });
-  host._saveWeatherStartLayoutItems(items);
-}
-export function saveWeatherStartLayoutItems(host: PanelHost, items: WeatherStartLayoutItem[]): void {
-  const normalizedItems = host._normalizeWeatherStartLayoutItems(items);
-  const newConfig: Simon42StrategyConfig = {
-    ...host._config,
-    weather_start_layout_items: normalizedItems,
-  };
-  host._config = newConfig;
-  host._fireConfigChanged(newConfig);
 }

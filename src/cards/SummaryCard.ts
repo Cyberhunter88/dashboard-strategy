@@ -2,69 +2,26 @@
 // SUMMARY CARD — Reactive summary tile for lights/covers/security/batteries (LitElement)
 // ====================================================================
 
-import { LitElement, html, css, type PropertyValues } from 'lit';
-import type { HomeAssistant, HassEntity } from '../types/homeassistant';
+import { LitElement, html, type PropertyValues } from 'lit';
+import type { HomeAssistant } from '../types/homeassistant';
 import { Registry } from '../Registry';
-import { trackHassUpdate, debugLog, timeStart, timeEnd } from '../utils/debug';
-import { localize, onLanguageLoaded, setupLocalize } from '../utils/localize';
-import { getBatteryEntities, SECURITY_EXCLUDED_PLATFORMS } from '../utils/entity-filter';
-import type { SummaryType } from '../types/strategy';
-import { isEntityCurrentlyAvailable } from '../utils/availability-utils';
 import {
+  haveEntityMembershipChanged,
   haveEntityStatesChanged,
   hasHassPresentationChanged,
-  haveEntityMembershipChanged,
 } from '../utils/card-element-utils';
-import { getBatteryStatus } from '../utils/battery-utils';
-import { buildMaintenanceScan, countListedMaintenanceItems, type MaintenanceScan } from '../utils/maintenance-utils';
-import { countOpenCoverEntities } from '../utils/cover-state-utils';
-import { collectSecurityEntities, isSecurityStateActive } from '../utils/security-utils';
-import { countActiveClimateEntities } from '../utils/summary-view-utils';
-import { getReportedClimateActivity } from '../utils/climate-state-utils';
-
-interface SummaryCardConfig {
-  summary_type: SummaryType;
-  hide_mobile_app_batteries?: boolean;
-  hide_battery_notes_entities?: boolean;
-  battery_critical_threshold?: number;
-  unavailable_batteries_bucket?: 'critical' | 'good';
-  hide_unavailable_entities?: boolean;
-  compact?: boolean;
-  slim?: boolean;
-  alignment?: 'start' | 'center';
-  /** Overrides the default target view; an empty string disables navigation. */
-  navigation_path?: string;
-}
-
-interface DisplayConfig {
-  icon: string;
-  name: string;
-  color: string;
-  path: string;
-}
-
-const COVER_DEVICE_CLASSES = new Set(['awning', 'blind', 'curtain', 'shade', 'shutter', 'window']);
-
-/** Domains whose state metadata decides which entities a summary counts. */
-const SUMMARY_CANDIDATE_DOMAINS: Record<SummaryType, readonly string[]> = {
-  lights: ['light'],
-  covers: ['cover'],
-  security: ['lock', 'cover', 'binary_sensor'],
-  batteries: ['sensor', 'binary_sensor'],
-  climate: ['climate'],
-  windows: ['binary_sensor', 'cover'],
-  // Registry changes alone decide what the maintenance scan contains.
-  maintenance: [],
-};
-
-const COLOR_MAP: Record<string, string> = {
-  orange: 'var(--orange-color, #ff9800)',
-  purple: 'var(--purple-color, #9c27b0)',
-  yellow: 'var(--yellow-color, #ffc107)',
-  red: 'var(--red-color, #f44336)',
-  blue: 'var(--blue-color, #2196f3)',
-  grey: 'var(--disabled-color, #bdbdbd)',
-};
+import { trackHassUpdate, debugLog, timeStart, timeEnd } from '../utils/debug';
+import { onLanguageLoaded, setupLocalize } from '../utils/localize';
+import { buildMaintenanceScan, type MaintenanceScan } from '../utils/maintenance-utils';
+import { summaryCardStyles } from './summary/summary-card-styles';
+import {
+  collectSummaryEntities,
+  countHeating,
+  countSummaryEntities,
+  SUMMARY_CANDIDATE_DOMAINS,
+  type SummaryCardConfig,
+} from './summary/summary-data';
+import { getSummaryDisplay, type SummaryDisplay } from './summary/summary-display';
 
 class Simon42SummaryCard extends LitElement {
   private _unsubscribeLanguage?: () => void;
@@ -96,106 +53,7 @@ class Simon42SummaryCard extends LitElement {
   /** Membership result of the current update cycle (computed once in shouldUpdate). */
   private _pendingMembershipChanged: boolean | null = null;
 
-  static styles = css`
-    :host {
-      display: block;
-      cursor: pointer;
-    }
-    ha-card {
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      justify-content: flex-start;
-      text-align: left;
-      gap: 16px;
-      height: 100%;
-      min-height: 72px;
-      box-sizing: border-box;
-      background: var(--ha-card-background, var(--card-background-color));
-      border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color));
-      border-radius: var(--ha-card-border-radius, 12px);
-      box-shadow: var(--ha-card-box-shadow, none);
-      overflow: hidden;
-    }
-    ha-card:active {
-      transform: scale(0.97);
-      transition: transform 0.1s;
-    }
-    ha-card:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: 2px;
-    }
-    .icon-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 40px;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      /* Tinted circle like the native tile card. */
-      background: color-mix(in srgb, currentColor 20%, transparent);
-      transition: color 0.3s;
-    }
-    .icon {
-      --mdc-icon-size: 24px;
-    }
-    .content {
-      min-width: 0;
-      flex: 1;
-    }
-    .name {
-      font-size: 14px;
-      font-weight: 500;
-      line-height: 20px;
-      color: var(--primary-text-color);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      overflow-wrap: anywhere;
-    }
-    ha-card.compact {
-      padding: 8px 12px;
-      gap: 10px;
-      min-height: 52px;
-    }
-    ha-card.compact .icon-wrap {
-      flex-basis: 32px;
-      width: 32px;
-      height: 32px;
-    }
-    ha-card.compact .icon {
-      --mdc-icon-size: 20px;
-    }
-    ha-card.compact .name {
-      font-size: 13px;
-      line-height: 18px;
-    }
-    ha-card.slim {
-      min-height: 42px;
-      padding: 5px 10px;
-      gap: 8px;
-    }
-    ha-card.slim .icon-wrap {
-      flex-basis: 26px;
-      width: 26px;
-      height: 26px;
-    }
-    ha-card.slim .icon {
-      --mdc-icon-size: 16px;
-    }
-    ha-card.slim .name {
-      font-size: 12px;
-      line-height: 16px;
-    }
-    ha-card.center {
-      justify-content: center;
-      text-align: center;
-    }
-    ha-card.center .content {
-      flex: 0 1 auto;
-    }
-  `;
+  static styles = summaryCardStyles;
 
   setConfig(config: SummaryCardConfig): void {
     this._config = config;
@@ -249,10 +107,6 @@ class Simon42SummaryCard extends LitElement {
     }
   }
 
-  private _isEntityRelevant(id: string, _state: HassEntity): boolean {
-    return !Registry.isEntityExcludedWithStateCategory(id);
-  }
-
   /** Checks the Registry's candidate lists in place; no per-update array copies. */
   private _hasMembershipChanged(oldHass: HomeAssistant | undefined, hass: HomeAssistant): boolean {
     const domains = SUMMARY_CANDIDATE_DOMAINS[this._config.summary_type] ?? [];
@@ -269,82 +123,12 @@ class Simon42SummaryCard extends LitElement {
 
     const type = this._config.summary_type;
     timeStart(`summary-getRelevant-${type}`);
-    const hass = this.hass;
-    let result: string[];
-
-    switch (this._config.summary_type) {
-      case 'lights':
-        result = Registry.getVisibleEntityIdsForDomain('light').filter(
-          (id) => hass.states[id] && this._isEntityRelevant(id, hass.states[id])
-        );
-        break;
-
-      case 'covers':
-        result = Registry.getVisibleEntityIdsForDomain('cover').filter((id) => {
-          const state = hass.states[id];
-          if (!state) return false;
-          if (!this._isEntityRelevant(id, state)) return false;
-          const coverDeviceClass = state.attributes?.device_class;
-          if (coverDeviceClass && !COVER_DEVICE_CLASSES.has(coverDeviceClass)) return false;
-          return true;
-        });
-        break;
-
-      case 'security':
-        // Same entities as the security view, including its hidden-area option.
-        result = Object.values(collectSecurityEntities(hass, Registry.config)).flat();
-        break;
-
-      case 'batteries': {
-        result = getBatteryEntities(hass, this._config);
-        break;
-      }
-
-      case 'climate':
-        result = Registry.getVisibleEntityIdsForDomain('climate').filter(
-          (id) => hass.states[id] && this._isEntityRelevant(id, hass.states[id])
-        );
-        break;
-
-      case 'windows':
-        // Window contacts and motorized windows only; doors stay in the security summary.
-        result = [
-          ...Registry.getVisibleEntityIdsForDomain('binary_sensor'),
-          ...Registry.getVisibleEntityIdsForDomain('cover'),
-        ].filter((id) => {
-          const state = hass.states[id];
-          if (!state || !this._isEntityRelevant(id, state)) return false;
-          const platform = Registry.getEntity(id)?.platform;
-          if (platform && SECURITY_EXCLUDED_PLATFORMS.has(platform)) return false;
-          return state.attributes?.device_class === 'window';
-        });
-        break;
-
-      case 'maintenance': {
-        const scan = buildMaintenanceScan(hass, Registry.config);
-        this._maintenanceScan = scan;
-        result = [...scan.updateIds, ...scan.deviceGroups.flat(), ...scan.orphanIds, ...scan.batteryIds];
-        break;
-      }
-
-      default:
-        result = [];
-    }
-
+    // The scan depends on registry data only, so it stays valid until the next reset.
+    this._maintenanceScan = type === 'maintenance' ? buildMaintenanceScan(this.hass, Registry.config) : undefined;
+    const result = collectSummaryEntities(this.hass, this._config, this._maintenanceScan);
     this._relevantEntityIds = new Set(result);
     debugLog(`summary-${type}: ${result.length} relevant entities`);
     timeEnd(`summary-getRelevant-${type}`);
-  }
-
-  /** Thermostats that report active heating; devices without `hvac_action` never count. */
-  private _countHeating(): number {
-    const hass = this.hass;
-    if (!hass || !this._relevantEntityIds) return 0;
-    let count = 0;
-    for (const id of this._relevantEntityIds) {
-      if (getReportedClimateActivity(hass.states[id]) === 'heating') count++;
-    }
-    return count;
   }
 
   private _calculateCount(): number {
@@ -353,134 +137,18 @@ class Simon42SummaryCard extends LitElement {
     this._getRelevantEntities();
     if (!this._relevantEntityIds || this._relevantEntityIds.size === 0) return 0;
 
-    const hass = this.hass;
-    let count = 0;
-
-    switch (this._config.summary_type) {
-      case 'lights':
-        for (const id of this._relevantEntityIds) {
-          if (!isEntityCurrentlyAvailable(hass, id, this._config)) continue;
-          if (hass.states[id]?.state === 'on') count++;
-        }
-        return count;
-
-      case 'covers':
-        return countOpenCoverEntities(hass, this._relevantEntityIds, this._config);
-
-      case 'security':
-        for (const id of this._relevantEntityIds) {
-          if (!isEntityCurrentlyAvailable(hass, id, this._config)) continue;
-          if (isSecurityStateActive(id, hass.states[id]?.state)) count++;
-        }
-        return count;
-
-      case 'batteries': {
-        for (const id of this._relevantEntityIds) {
-          if (getBatteryStatus(hass, id, this._config) === 'critical') count++;
-        }
-        return count;
-      }
-
-      case 'climate':
-        return countActiveClimateEntities(hass, this._relevantEntityIds, this._config);
-
-      case 'windows':
-        for (const id of this._relevantEntityIds) {
-          if (!isEntityCurrentlyAvailable(hass, id, this._config)) continue;
-          const state = hass.states[id]?.state;
-          if (id.startsWith('cover.') ? state === 'open' || state === 'opening' : state === 'on') count++;
-        }
-        return count;
-
-      case 'maintenance':
-        return this._maintenanceScan ? countListedMaintenanceItems(hass, this._maintenanceScan, Registry.config) : 0;
-
-      default:
-        return 0;
-    }
+    return countSummaryEntities(this.hass, this._config, this._relevantEntityIds, this._maintenanceScan);
   }
 
-  private _getDisplayConfig(): DisplayConfig {
-    const count = this._count;
-    const hasItems = count > 0;
-    switch (this._config.summary_type) {
-      case 'lights':
-        return {
-          icon: 'mdi:lamps',
-          name: hasItems
-            ? `${count} ${count === 1 ? localize('summary.lights_on_one') : localize('summary.lights_on_many')}`
-            : localize('summary.lights_off'),
-          color: hasItems ? 'orange' : 'grey',
-          path: 'lights',
-        };
-      case 'covers':
-        return {
-          icon: 'mdi:blinds-horizontal',
-          name: hasItems
-            ? `${count} ${count === 1 ? localize('summary.covers_open_one') : localize('summary.covers_open_many')}`
-            : localize('summary.covers_closed'),
-          color: hasItems ? 'purple' : 'grey',
-          path: 'covers',
-        };
-      case 'security':
-        return {
-          icon: 'mdi:security',
-          name: hasItems ? `${count} ${localize('summary.security_unsafe')}` : localize('summary.security_safe'),
-          color: hasItems ? 'yellow' : 'grey',
-          path: 'security',
-        };
-      case 'batteries':
-        return {
-          icon: hasItems ? 'mdi:battery-alert' : 'mdi:battery-charging',
-          name: hasItems
-            ? `${count} ${count === 1 ? localize('summary.batteries_critical_one') : localize('summary.batteries_critical_many')}`
-            : localize('summary.batteries_ok'),
-          color: hasItems ? 'red' : 'grey',
-          path: 'batteries',
-        };
-      case 'climate': {
-        const heating = this._countHeating();
-        if (heating > 0) {
-          return {
-            icon: 'mdi:fire',
-            name: `${heating} ${localize(heating === 1 ? 'summary.climate_heating_one' : 'summary.climate_heating_many')}`,
-            color: 'orange',
-            path: 'climate',
-          };
-        }
-        return {
-          icon: 'mdi:thermostat',
-          name: hasItems
-            ? `${count} ${count === 1 ? localize('summary.climate_active_one') : localize('summary.climate_active_many')}`
-            : localize('summary.climate_off'),
-          color: hasItems ? 'orange' : 'grey',
-          path: 'climate',
-        };
-      }
-      case 'windows':
-        return {
-          icon: hasItems ? 'mdi:window-open-variant' : 'mdi:window-closed-variant',
-          name: hasItems
-            ? `${count} ${count === 1 ? localize('summary.windows_open_one') : localize('summary.windows_open_many')}`
-            : localize('summary.windows_closed'),
-          color: hasItems ? 'blue' : 'grey',
-          path: 'security',
-        };
-      case 'maintenance':
-        return {
-          icon: hasItems ? 'mdi:wrench-clock' : 'mdi:wrench-check',
-          name: hasItems
-            ? `${count} ${localize(count === 1 ? 'summary.maintenance_one' : 'summary.maintenance_many')}`
-            : localize('summary.maintenance_ok'),
-          color: hasItems ? 'orange' : 'grey',
-          path: 'maintenance',
-        };
-    }
+  private _getDisplay(): SummaryDisplay {
+    const heating =
+      this._config.summary_type === 'climate' && this.hass ? countHeating(this.hass, this._relevantEntityIds) : 0;
+    return getSummaryDisplay(this._config.summary_type, this._count, heating);
   }
 
   private _handleClick(): void {
     if (!this.hass) return;
-    const navigationPath = this._config.navigation_path ?? this._getDisplayConfig().path;
+    const navigationPath = this._config.navigation_path ?? this._getDisplay().path;
     if (!navigationPath) return;
     this.dispatchEvent(
       new CustomEvent('hass-action', {
@@ -500,8 +168,7 @@ class Simon42SummaryCard extends LitElement {
   }
 
   protected render() {
-    const display = this._getDisplayConfig();
-    const colorCss = COLOR_MAP[display.color] || COLOR_MAP.grey;
+    const display = this._getDisplay();
 
     return html`
       <ha-card
@@ -523,7 +190,7 @@ class Simon42SummaryCard extends LitElement {
           }
         }}
       >
-        <div class="icon-wrap" style="color: ${colorCss}">
+        <div class="icon-wrap" style="color: ${display.color}">
           <ha-icon class="icon" .icon=${display.icon}></ha-icon>
         </div>
         <div class="content">
