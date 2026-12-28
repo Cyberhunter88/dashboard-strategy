@@ -120,8 +120,10 @@ export function appendSummaryCards(
     cards.push({
       type: 'heading',
       heading: localize('sections.summaries'),
+      icon: 'mdi:view-grid-outline',
       ...(parentVisibility ? { visibility: parentVisibility } : {}),
-      ...(compact ? { heading_style: 'subtitle' } : {}),
+      // Only the slim variant keeps the small heading; otherwise match the other sections.
+      heading_style: slim ? 'subtitle' : 'title',
     });
   }
 

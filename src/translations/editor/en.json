@@ -31,7 +31,7 @@
     "date_card_native": "Native date card (HA 2026.12+)",
     "date_card_markdown": "Native Markdown card",
     "theme_default": "Home Assistant default",
-    "theme_desc": "Select a theme for all automatically generated dashboard views. Custom views with their own YAML theme keep that setting.",
+    "theme_desc": "Select a theme for all automatically generated dashboard views. Custom views with their own YAML theme keep that setting. The bundled themes “Dashboard Strategy Soft”, “Warm” and “Glass” are in the project folder themes/ and appear here once installed in Home Assistant.",
     "background_image": "Background image",
     "background_image_desc": "Pick an image in the media dialog or upload it directly. Alternatively use a path or URL such as /local/background.jpg.",
     "background_opacity": "Opacity",

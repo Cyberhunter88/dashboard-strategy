@@ -51,7 +51,7 @@ flowchart LR
 
 Der Einstieg registriert die Strategy sofort und startet die Runtime-Chunks. `generate()` normalisiert die Konfiguration, initialisiert die Registry und löst die Views vorab auf. Die Registry bleibt die gemeinsame Quelle für Entitäts-, Geräte-, Bereichs- und Domain-Indizes. Sichtbarkeit wird dort zentral gefiltert.
 
-Der Editor-Host besitzt Konfiguration, Expansionen, Caches und Ereignisweitergabe. Die fokussierten Panels erhalten stabile, typisierte Facades mit gebundenen Aktionen und Zugriff auf den aktuellen Hostzustand. Sie erzeugen Templates, ohne Konfigurationskopien als zweiten Zustand zu halten. Wetter-, Raum- und Picker-spezifische Hilfsfunktionen liegen bei ihren Modulen. Optionsmetadaten bündeln einfache Werte, Übersetzungsschlüssel, Abhängigkeiten und Kompatibilitätsaliase; freie YAML-Blöcke behalten ihre eigene Verarbeitung.
+Der Editor-Host (`StrategyEditor.ts`) besitzt die Konfiguration und die Ereignisweitergabe. Zustand und Änderungen einer Funktion (Räume, Raumkarten, eigene Inhalte, eigene Views, freies Layout, Kartenpicker) liegen in je einem Controller unter `src/editor/controllers/`; einfache Optionspanels nutzen die Facade `OptionPanelHost`. Die Panels erzeugen nur Templates, ohne Konfigurationskopien als zweiten Zustand zu halten. Wetter-, Raum- und Picker-spezifische Hilfsfunktionen liegen bei ihren Modulen. Optionsmetadaten bündeln einfache Werte, Übersetzungsschlüssel, Abhängigkeiten und Kompatibilitätsaliase; freie YAML-Blöcke behalten ihre eigene Verarbeitung.
 
 ## Cache-Invalidierung
 

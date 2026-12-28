@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.50.1`. Unit tests live beside source modules;
+Current development version: `1.51.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -55,14 +55,14 @@ Source layout:
 src/
 |-- dashboard-strategy.ts       # entry, version, registration, generate()
 |-- Registry.ts                 # registry indexes and visibility
-|-- cards/                      # area, camera, groups, summary, maintenance, top consumers, count badge
-|-- editor/                     # StrategyEditor, panels, YAML/config helpers
+|-- cards/                      # area, camera, groups, summary, maintenance, top consumers, count badge; shared parts in group/ and summary/
+|-- editor/                     # StrategyEditor (host), controllers/ (state and edits), panels/ (rendering), styles/, YAML/config helpers
 |-- loaders/                    # bounded eager runtime chunk entry points
 |-- sections/                   # overview, areas, weather/energy, custom, plants, agenda, todos, persons, vacuums, maintenance
 |-- translations/              # de/en/hu/pl/ru dashboard strings; editor/ holds editor-only strings; English is the fallback
 |-- types/                      # Home Assistant, Lovelace, registry, strategy types
 |-- utils/                      # filtering, ordering, localization, tiles, badges, maintenance
-`-- views/                      # overview, utility, room, CCTV, maintenance, and energy strategies
+`-- views/                      # overview, utility, room, CCTV, maintenance, and energy strategies; builders in overview/, room/ and cctv/
 ```
 
 ## Configuration and feature notes
@@ -114,13 +114,22 @@ Important behavior:
 - Entity display names come from `formatEntityDisplayName()` in `src/utils/name-utils.ts` (`hass.formatEntityName`
   with device + entity parts, falling back to `friendly_name`). Matching and search heuristics may keep reading
   `friendly_name`.
+- Room sections come from `src/views/room/room-sections.ts` (one builder per stack, order in `createRoomStacks()`), room
+  header badges from `room-badges.ts`. The lights and covers cards share grouping, headings and pooling through
+  `src/cards/group/FloorAreaGroupCard.ts`; change shared behavior there, not in one card.
+- Webpack assigns chunks by path (`webpack.config.ts`): `views/overview/` and `cards/summary/` belong to the core chunk.
+  Check the patterns when adding folders.
+- `themes/dashboard-strategy.yaml` holds optional themes with Home Assistant theme variables only (no card-mod). Cards
+  must take background, border, radius and shadow from the theme; `tests/integration/themes.test.ts` checks contrast.
 - The room section strategy reuses the room view strategy and folds it into one grid section in
   `src/sections/RoomSection.ts`; options other than `area`/`show_heading` pass through as dashboard options.
 - The editor is the main complexity hotspot: preserve YAML parsing, config-changed events, expansion persistence, inline-editor state, and error reporting.
 - Weather layout, room options, the card picker, overview, summaries, and the favorites/room pin/quick action
-  lists have focused panel modules under `src/editor/panels/`. Keep configuration and expansion state in the editor
-  host; use its stable typed facades for panel actions (`OptionPanelHost` for plain option panels, with the shared
-  `toggleRow` helper). Simple option metadata lives in `src/utils/option-metadata.ts`.
+  lists have focused panel modules under `src/editor/panels/`. Configuration and config events stay in the
+  editor host (`StrategyEditor.ts`). Each feature with its own state has a controller in `src/editor/controllers/`
+  (rooms, area cards, custom content, custom views, weather start, card picker) that is the host of its panels and
+  changes the config only through `_applyConfig()`/`_applyYamlConfig()`. Plain option panels use `OptionPanelHost` with
+  the shared `toggleRow` helper. Simple option metadata lives in `src/utils/option-metadata.ts`.
 - Config updates and layout logic without UI state belong in pure editor modules: `src/editor/area-options-config.ts`
   (immutable `areas_options`/`areas_display` updates that prune empty levels) and `src/editor/weather-start-layout.ts`
   (free weather-start layout). Add new room option updates there instead of copying the nested update code.

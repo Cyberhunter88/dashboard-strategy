@@ -32,6 +32,7 @@ export function renderDesignSection(host: StrategyEditorHost): TemplateResult {
         )}
       </select>
     </div>
+    <div class="description">${localize('editor.theme_desc')}</div>
     <div class="form-row" style="display: block;">
       ${
         customElements.get('ha-form')
