@@ -15,9 +15,10 @@ import { createHeadingCard, renderParsedCustomCards } from '../utils/lovelace-ut
 import { buildAdaptiveTileCardConfig, buildClimateTileCardConfig } from '../utils/tile-card-utils';
 import { buildCompleteCustomSection } from './CustomSections';
 import { getViewVisibleUsers, unionVisibleUsers, userVisibilityConditions } from '../utils/view-visibility';
+import { sortByStatusTileOrder } from '../utils/status-tiles';
 import { isUtilityViewEnabled } from '../utils/summary-view-utils';
 
-export function createSummaryCards(config: Simon42StrategyConfig, compact = false, slim = false): LovelaceCardConfig[] {
+function buildSummaryCards(config: Simon42StrategyConfig, compact = false, slim = false): LovelaceCardConfig[] {
   const showCoversSummary = config.show_covers_summary !== false;
   const showLightSummary = config.show_light_summary !== false;
   const showSecuritySummary = config.show_security_summary !== false;
@@ -49,6 +50,7 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'security',
+      ...(config.show_windows_summary === true ? { windows_listed: true } : {}),
       hide_unavailable_entities: config.hide_unavailable_entities,
       ...compactConfig,
     });
@@ -102,6 +104,11 @@ export function createSummaryCards(config: Simon42StrategyConfig, compact = fals
     if (visibility) card.visibility = visibility;
   }
   return summaryCards;
+}
+
+/** Enabled summary tiles in the order chosen in the editor. */
+export function createSummaryCards(config: Simon42StrategyConfig, compact = false, slim = false): LovelaceCardConfig[] {
+  return sortByStatusTileOrder(buildSummaryCards(config, compact, slim), (card) => String(card.summary_type), config);
 }
 
 export function appendSummaryCards(

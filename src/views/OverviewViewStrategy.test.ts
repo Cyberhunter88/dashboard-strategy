@@ -557,3 +557,92 @@ describe('house status', () => {
     expect(view.badges).toHaveLength(1);
   });
 });
+
+describe('nothing twice on the overview', () => {
+  const hass = makeHass({
+    entities: [
+      { entity_id: 'alarm_control_panel.home', state: 'disarmed' },
+      { entity_id: 'lock.front', state: 'locked' },
+      { entity_id: 'cover.garage', state: 'closed', attributes: { device_class: 'garage' } },
+      { entity_id: 'light.hall', state: 'on' },
+      { entity_id: 'weather.home', state: 'sunny' },
+      { entity_id: 'sun.sun', state: 'above_horizon' },
+      { entity_id: 'sensor.paper', state: 'Morgen', platform: 'waste_calendar' },
+      { entity_id: 'sensor.next', state: 'Morgen', platform: 'waste_calendar', attributes: { tomorrow: ['Paper'] } },
+    ],
+  });
+  const config: Simon42StrategyConfig = {
+    show_house_status: true,
+    show_alerts_section: true,
+    show_waste_section: true,
+    show_sun_badge: true,
+    alarm_entity: 'alarm_control_panel.home',
+    status_tile_entities: ['cover.garage', 'lock.front'],
+    favorite_entities: ['lock.front', 'cover.garage', 'light.hall'],
+  };
+  const generate = (extra: Simon42StrategyConfig = {}) => {
+    Registry.resetForTesting();
+    return overviewStrategy.generate({ dashboardConfig: { ...config, ...extra } }, hass);
+  };
+  const tiles = (view: LovelaceViewConfig) =>
+    view.sections!.flatMap((section) => section.cards ?? []).filter((card) => card.type === 'tile');
+
+  it('shows each entity in a single tile', async () => {
+    const view = await generate();
+    const ids = tiles(view)
+      .map((card) => card.entity)
+      .filter((id) => id !== 'sun.sun');
+    expect(ids).toEqual([...new Set(ids)]);
+    expect(ids).toEqual(expect.arrayContaining(['lock.front', 'cover.garage', 'light.hall', 'sensor.paper']));
+    expect(ids).not.toContain('sensor.next');
+    expect(view.badges).toBeUndefined();
+  });
+
+  it('leaves a favorite player out of the media section while the favorites are visible', async () => {
+    const mediaHass = makeHass({
+      entities: [{ entity_id: 'media_player.tv', state: 'playing' }, { entity_id: 'media_player.kitchen' }],
+    });
+    const players = async (extra: Simon42StrategyConfig = {}) => {
+      Registry.resetForTesting();
+      const dashboardConfig = { show_media_section: true, favorite_entities: ['media_player.tv'], ...extra };
+      const view = await overviewStrategy.generate({ dashboardConfig }, mediaHass);
+      return view
+        .sections!.flatMap((section) => section.cards ?? [])
+        .filter((card) => card.type === 'media-control')
+        .map((card) => card.entity);
+    };
+    expect(await players()).toEqual(['media_player.kitchen']);
+    const layout = { weather_start_layout_items: [{ id: 'media', type: 'media' as const }] };
+    expect(await players(layout)).toEqual(['media_player.tv', 'media_player.kitchen']);
+  });
+
+  it('keeps favorites for users who do not see the status tile', async () => {
+    const view = await generate({ section_visible_users: { alarm: ['user-1'] } });
+    expect(tiles(view).filter((card) => card.entity === 'lock.front')).toHaveLength(2);
+  });
+
+  it('puts the alerts first, also in a saved order or free layout', async () => {
+    const first = (view: LovelaceViewConfig) => view.sections![0].cards![0].type;
+    const ALERTS = 'custom:dashboard-strategy-alerts-card';
+    expect(first(await generate())).toBe(ALERTS);
+    expect(first(await generate({ weather_start_order: ['clock', 'areas'] }))).toBe(ALERTS);
+    expect(first(await generate({ weather_start_layout_items: [{ id: 'date', type: 'date' }] }))).toBe(ALERTS);
+  });
+
+  it('uses the chosen tiles and their order', async () => {
+    const view = await generate({
+      show_lock_tiles: false,
+      status_tile_entities: ['cover.garage'],
+      status_tile_order: ['lights', 'cover.garage', 'alarm'],
+    });
+    const cards = view.sections![1].cards!.slice(2, 8);
+    expect(cards.map((card) => card.summary_type ?? card.entity)).toEqual([
+      'lights',
+      'cover.garage',
+      'alarm_control_panel.home',
+      'security',
+      'covers',
+      'batteries',
+    ]);
+  });
+});

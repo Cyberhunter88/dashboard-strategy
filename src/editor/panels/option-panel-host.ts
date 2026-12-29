@@ -20,7 +20,17 @@ export interface EntitySelectOption {
   device_area_id?: string | null;
 }
 
-export type EntityListKey = 'favorite_entities' | 'room_pin_entities' | 'quick_action_entities';
+export type EntityListKey =
+  | 'favorite_entities'
+  | 'light_favorite_entities'
+  | 'room_pin_entities'
+  | 'quick_action_entities'
+  | 'agenda_calendar_entities'
+  | 'todos_entities'
+  | 'waste_entities'
+  | 'appliance_entities'
+  | 'status_tile_entities'
+  | 'security_extra_entities';
 
 /** Transient UI state of the entity lists; never part of the saved config. */
 export interface EntityListState {
@@ -53,7 +63,7 @@ export interface OptionPanelHost {
   update(change: (config: Simon42StrategyConfig) => void): void;
   requestUpdate(): void;
   entityOptions(): EntitySelectOption[];
-  filterEntities(query: string, withAreaOnly?: boolean): EntitySelectOption[];
+  filterEntities(query: string, accept?: (entity: EntitySelectOption) => boolean): EntitySelectOption[];
   sortedAreas(): AreaRegistryEntry[];
 }
 
@@ -93,14 +103,36 @@ export function toggleRow(
   `;
 }
 
-/** Comma separated entity ids, trimmed and de-duplicated. */
-export function parseEntityList(value: string, accept: (entityId: string) => boolean): string[] {
-  return [
-    ...new Set(
-      value
-        .split(',')
-        .map((entry) => entry.trim())
-        .filter(accept)
-    ),
-  ];
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export function selectRow(
+  id: string,
+  label: string,
+  selected: string,
+  options: SelectOption[],
+  change: (value: string) => void
+): TemplateResult {
+  return html`
+    <div class="form-row">
+      <label for=${id} class="form-label">${label}</label>
+      <select
+        id=${id}
+        class="form-control"
+        @change=${(event: Event) => change((event.target as HTMLSelectElement).value)}
+      >
+        ${options.map(
+          (option) =>
+            html`<option value=${option.value} ?selected=${option.value === selected}>${option.label}</option>`
+        )}
+      </select>
+    </div>
+  `;
+}
+
+/** Options that only matter while the switch above them is on. */
+export function nestedOptions(content: TemplateResult): TemplateResult {
+  return html`<div class="nested-options">${content}</div>`;
 }

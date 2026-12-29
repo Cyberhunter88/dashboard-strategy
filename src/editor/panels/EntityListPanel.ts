@@ -9,14 +9,7 @@ import { html, nothing, type TemplateResult } from 'lit';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
 import { localize } from '../../utils/localize';
-import {
-  parseEntityList,
-  toggleRow,
-  type EntityListKey,
-  type EntitySelectOption,
-  type OptionPanelHost,
-} from './option-panel-host';
-import { renderTextInput } from '../text-input';
+import { toggleRow, type EntityListKey, type EntitySelectOption, type OptionPanelHost } from './option-panel-host';
 
 interface EntityListOptions {
   key: EntityListKey;
@@ -24,7 +17,12 @@ interface EntityListOptions {
   emptyLabel: string;
   /** Show the room of each entry and offer only entities that have one. */
   withArea?: boolean;
+  /** Entities that fit; a short list of them is offered as a menu instead of a search. */
+  accept?: (entityId: string) => boolean;
 }
+
+/** Up to this many fitting entities are listed without a search. */
+const MAX_MENU_ENTRIES = 40;
 
 function currentList(host: OptionPanelHost, key: EntityListKey): string[] {
   return host.config[key] || [];
@@ -105,7 +103,7 @@ function drop(host: OptionPanelHost, key: EntityListKey, event: DragEvent): void
   writeList(host, key, entities);
 }
 
-function renderEntityList(host: OptionPanelHost, options: EntityListOptions): TemplateResult {
+export function renderEntityList(host: OptionPanelHost, options: EntityListOptions): TemplateResult {
   const { key } = options;
   const entities = currentList(host, key);
   const optionsById = new Map<string, EntitySelectOption>(
@@ -114,11 +112,9 @@ function renderEntityList(host: OptionPanelHost, options: EntityListOptions): Te
   const areaNames = options.withArea
     ? new Map(host.sortedAreas().map((area) => [area.area_id, area.name]))
     : new Map<string, string>();
-  const search = host.entityListState.search[key] ?? '';
-  const matches = host.filterEntities(search, options.withArea === true);
 
   return html`
-    <div id=${options.listId} style="margin-bottom: 12px;">
+    <div id=${options.listId} class="entity-list-block" tabindex="-1">
       ${
         entities.length === 0
           ? html`<div class="empty-state">${options.emptyLabel}</div>`
@@ -167,6 +163,45 @@ function renderEntityList(host: OptionPanelHost, options: EntityListOptions): Te
       }
     </div>
 
+    ${renderEntityPicker(host, options)}
+  `;
+}
+
+/** Menu for a short list of fitting entities, otherwise a search field. */
+export function renderEntityPicker(
+  host: OptionPanelHost,
+  options: Pick<EntityListOptions, 'key' | 'withArea' | 'accept'>
+): TemplateResult {
+  const { key, accept } = options;
+  const chosen = new Set(currentList(host, key));
+  const fits = (entity: EntitySelectOption): boolean =>
+    !chosen.has(entity.entity_id) &&
+    (!options.withArea || !!(entity.area_id || entity.device_area_id)) &&
+    (!accept || accept(entity.entity_id));
+
+  const menu = accept ? host.entityOptions().filter(fits) : undefined;
+  if (menu && menu.length <= MAX_MENU_ENTRIES) {
+    return html`
+      <select
+        class="entity-menu"
+        aria-label=${localize('editor.select_entity')}
+        ?disabled=${menu.length === 0}
+        @change=${(event: Event) => {
+          const select = event.target as HTMLSelectElement;
+          const entityId = select.value;
+          select.value = '';
+          if (entityId) addEntity(host, key, entityId);
+        }}
+      >
+        <option value="">${localize(menu.length > 0 ? 'editor.add_entity' : 'editor.no_more_entities')}</option>
+        ${menu.map((entity) => html`<option value=${entity.entity_id}>${entity.name}</option>`)}
+      </select>
+    `;
+  }
+
+  const search = host.entityListState.search[key] ?? '';
+  const matches = host.filterEntities(search, fits);
+  return html`
     <div class="entity-search-picker">
       <input
         type="text"
@@ -212,7 +247,6 @@ function renderEntityList(host: OptionPanelHost, options: EntityListOptions): Te
 }
 
 export function renderFavoritesSection(host: OptionPanelHost): TemplateResult {
-  const lightFavorites = host.config.light_favorite_entities || [];
   return html`
     <div class="section">
       ${renderEntityList(host, {
@@ -225,18 +259,13 @@ export function renderFavoritesSection(host: OptionPanelHost): TemplateResult {
       ${toggleRow(host, 'favorites_hide_last_changed', { labelKey: 'editor.hide_last_changed', description: false })}
 
       <div class="subsection-title">${localize('editor.light_favorites')}</div>
-      ${renderTextInput({
-        value: lightFavorites.join(', '),
-        label: localize('editor.light_favorites_entities'),
-        hint: localize('editor.light_favorites_desc'),
-        onChange: (value) => {
-          const entities = parseEntityList(value, (entry) => entry.startsWith('light.'));
-          host.update((config) => {
-            if (entities.length > 0) config.light_favorite_entities = entities;
-            else delete config.light_favorite_entities;
-          });
-        },
+      ${renderEntityList(host, {
+        key: 'light_favorite_entities',
+        listId: 'light-favorite-entities',
+        emptyLabel: localize('editor.no_light_favorites'),
+        accept: (entityId) => entityId.startsWith('light.'),
       })}
+      <div class="description">${localize('editor.light_favorites_desc')}</div>
 
       <div class="subsection-title">${localize('editor.quick_actions')}</div>
       ${renderEntityList(host, {

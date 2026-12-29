@@ -66,3 +66,28 @@ it('ignores relay contacts and follows the hidden-area option of the view', asyn
   expect(await summaryText(hiddenArea, { areas_display })).toBe('1 unsafe');
   expect(await summaryText(hiddenArea, { areas_display, hide_hidden_areas_in_security: true })).toBe('All secure');
 });
+
+it('leaves open windows to the windows tile next to it', async () => {
+  const attributes = { device_class: 'window' };
+  const run = async (state: string, lock: string, config: object) => {
+    Registry.resetForTesting();
+    const hass = makeHass({
+      entities: [
+        { entity_id: 'binary_sensor.window', state, attributes },
+        { entity_id: 'lock.front', state: lock },
+      ],
+    });
+    Registry.initialize(hass, {});
+    const card = document.createElement('dashboard-strategy-summary-card') as SummaryElement;
+    card.setConfig({ summary_type: 'security', ...config });
+    card.hass = hass;
+    document.body.appendChild(card);
+    await card.updateComplete;
+    return card.shadowRoot!.querySelector('.name')!.textContent;
+  };
+  const listed = { windows_listed: true };
+  expect(await run('on', 'locked', {})).toBe('1 unsafe');
+  expect(await run('on', 'locked', listed)).toBe('Everything else secure');
+  expect(await run('on', 'unlocked', listed)).toBe('1 unsafe');
+  expect(await run('off', 'locked', listed)).not.toContain('else');
+});

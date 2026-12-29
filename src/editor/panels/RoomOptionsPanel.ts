@@ -18,7 +18,6 @@ export function renderAreasListSection(
 ): TemplateResult {
   return html`
     <div class="section">
-      <div class="description">${localize('editor.area_view_override_intro')}</div>
       <div class="description">${localize('editor.area_entity_settings_desc')}</div>
       <div class="area-list" id="area-list">
         ${renderAreaItems(host, areas, display?.hidden || [], display?.order || [], display?.nav_items || [])}

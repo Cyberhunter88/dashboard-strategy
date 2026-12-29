@@ -15,6 +15,12 @@ export interface SectionMeta {
 }
 
 export const SECTION_REGISTRY: readonly SectionMeta[] = [
+  {
+    key: 'alerts',
+    icon: 'mdi:bell-alert-outline',
+    labelKey: 'sections.alerts',
+    toggle: { flag: 'show_alerts_section', defaultOn: false },
+  },
   { key: 'overview', icon: 'mdi:home-outline', labelKey: 'sections.overview' },
   { key: 'custom_cards', icon: 'mdi:cards', labelKey: 'sections.custom_cards' },
   { key: 'custom_sections', icon: 'mdi:view-grid-plus-outline', labelKey: 'sections.custom_sections' },

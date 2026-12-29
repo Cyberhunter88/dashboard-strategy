@@ -51,7 +51,8 @@ Die Versionsquelle und der automatisierte Release-Ablauf sind in [RELEASE.md](RE
 - **Eigene Karten pro Raum** — YAML, geführte Kacheln oder komplette Sections ober- oder unterhalb der automatischen Raum-Abschnitte
 - **Eigene Badges** — Beliebige Badges via YAML im Header (neben Personen-Chips)
 - **Custom Views** — Eigene Dashboard-Views via YAML oder Live-Referenz auf Views anderer Dashboards
-- **Haus-Status** — Optionaler Block mit Begrüßung, Uhrzeit, Wetter, Personen und Stromverbrauch, darunter Alarmanlage, Schlösser und Zusammenfassungen (`show_house_status: true`)
+- **Haus-Status** — Optionaler Block mit Begrüßung, Uhrzeit, Wetter, Personen und Stromverbrauch, darunter Alarmanlage, Schlösser und Zusammenfassungen (`show_house_status: true`). Die Kacheln lassen sich im Editor auswählen, sortieren und um eigene Entitäten ergänzen
+- **Jetzt wichtig** — Optionale Zeile ganz oben, die nur erscheint, wenn etwas los ist: Rauch, Gas oder Wasser, Unwetterwarnungen (DWD, NINA, Meteoalarm), offene Fenster bei Regen, Müllabholung am nächsten Tag, laufende und fertige Haushaltsgeräte (`show_alerts_section: true`)
 - **Müllabfuhr** — Optionaler, verschiebbarer Abschnitt mit den nächsten Abholungen (`show_waste_section: true`)
 - **Globales Design** — Theme und natives Hintergrundbild für alle Views; ein optionales modernes Theme liegt bei, siehe [Mitgeliefertes Theme](docs/configuration.md#mitgeliefertes-theme)
 - **Reaktive Updates** — Echtzeit-Aktualisierung via LitElement Custom Cards
@@ -241,7 +242,7 @@ Die Hauptseite des Dashboards zeigt eine Übersicht mit folgenden Bereichen:
 
 **UPS/USV** — Unterstützte USV-Geräte werden automatisch in Raum-Views gruppiert. Die Gruppe zeigt eine Batterie-Gauge und zugehörige Kacheln, z.B. NUT-/UPS-Signale. Die Erkennung ist standardmäßig aktiv und kann über `show_ups_in_rooms: false` deaktiviert werden.
 
-**Editor-Suche und Diagnose** — Über dem ersten Abschnitt des Editors durchsucht ein Suchfeld alle Optionen (Bezeichnung, Beschreibung, Bereich oder YAML-Schlüssel) und springt zum passenden Abschnitt. Der Schalter „Nur Optionen zeigen, die vom Standard abweichen“ listet, was in der Konfiguration tatsächlich gesetzt ist. Die Diagnose meldet zusätzlich Einträge in Verstecken-Listen, die Home Assistant ohnehin ausblendet (Label `no_dboard`, versteckt, deaktiviert, Kategorie Konfiguration/Diagnose oder von einer Thermostat-Gruppe gesteuert); diese Einträge können entfernt werden. Außerdem warnt sie, wenn ein in den Bereichseinstellungen zugewiesener Temperatur- oder Feuchtigkeitssensor nicht angezeigt werden kann.
+**Editor-Suche und Diagnose** — Der Editor ist in die Reiter **Startseite**, **Räume**, **Seiten** und **Allgemein** gegliedert. Das Suchfeld darüber durchsucht alle Optionen (Bezeichnung, Beschreibung, Bereich oder YAML-Schlüssel) und springt direkt zur Einstellung. „Nur Geändertes“ listet, was in der Konfiguration tatsächlich gesetzt ist. Die Diagnose meldet zusätzlich Einträge in Verstecken-Listen, die Home Assistant ohnehin ausblendet (Label `no_dboard`, versteckt, deaktiviert, Kategorie Konfiguration/Diagnose oder von einer Thermostat-Gruppe gesteuert); diese Einträge können entfernt werden. Außerdem warnt sie, wenn ein in den Bereichseinstellungen zugewiesener Temperatur- oder Feuchtigkeitssensor nicht angezeigt werden kann.
 
 **Wetter-Startseite ohne eigenes YAML** — Die Blöcke der Startseite (Uhr, Datum, Alarm, Zusammenfassungen, Wetter, Favoriten) lassen sich im freien Layout mit `stack_with_previous: true` zu einem Abschnitt stapeln. Bei `weather_current`, `weather_hourly`, `weather_daily`, `weather_details` und `alarm` ersetzt `title` die eingebaute Überschrift (im Editor: Feld „Überschrift“ im aufgeklappten Block). Ein Türschloss lässt sich über `favorite_entities` als Kachel ergänzen.
 
@@ -291,7 +292,7 @@ strategy:
 
 **Ansichten** — Summary-Views (Lichter, Rollos, etc.) und Raum-Views können optional in der oberen Navigation angezeigt werden. Die Unterseiten für Licht, Rollos, Security, Batterien und Klima lassen sich außerdem separat aktivieren, wenn ihre Übersichtskachel ausgeblendet ist; Deep-Links und Custom-View-Positionierung bleiben dabei gültig.
 
-**Benutzersichtbarkeit** — Im Bereich „Ansichten“ des Strategy-Editors lassen sich Views, ihre Einstiegspunkte auf der Übersicht und einzelne Übersichtsabschnitte pro Home-Assistant-Benutzer einblenden. Das ist reine Anzeigelogik und keine Zugriffskontrolle: ausgeblendete Views bleiben über ihre URL erreichbar. Nach Änderungen das Dashboard neu laden.
+**Benutzersichtbarkeit** — Im Strategy-Editor unter „Allgemein“ → „Wer sieht was“ lassen sich Views, ihre Einstiegspunkte auf der Übersicht und einzelne Übersichtsabschnitte pro Home-Assistant-Benutzer einblenden. Das ist reine Anzeigelogik und keine Zugriffskontrolle: ausgeblendete Views bleiben über ihre URL erreichbar. Nach Änderungen das Dashboard neu laden.
 
 **Abschnitts-Metasteuerung** — Erzeugte Überschriften können gezielt ausgeblendet (`hidden_section_headings`) und Startseiten-Blöcke an Entity-Zustände gebunden werden (`section_visibility`).
 

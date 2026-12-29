@@ -8,6 +8,7 @@ type OptionalBlockConfig = Pick<
   | 'show_timers_section'
   | 'show_activity_section'
   | 'show_waste_section'
+  | 'show_alerts_section'
 >;
 
 /**
@@ -29,8 +30,11 @@ export function withEnabledOptionalBlocks(
 ): WeatherStartLayoutItem[] {
   const present = new Set(items.map((item) => item.type));
   const missing = LATE_OPTIONAL_BLOCKS.filter(({ key, enabled }) => !present.has(key) && enabled(config));
-  if (missing.length === 0) return items;
-  return [...items, ...missing.map(({ key }) => ({ id: key, type: key }))];
+  // Alerts are only useful where they are seen first.
+  const alerts: WeatherStartLayoutItem[] =
+    config.show_alerts_section === true && !present.has('alerts') ? [{ id: 'alerts', type: 'alerts' }] : [];
+  if (missing.length === 0 && alerts.length === 0) return items;
+  return [...alerts, ...items, ...missing.map(({ key }) => ({ id: key, type: key }))];
 }
 
 /** True when the overview has no user-authored order or free-layout items. */

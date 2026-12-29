@@ -3,7 +3,8 @@ import type { HomeAssistant } from '../types/homeassistant';
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { loadLanguage, setupLocalize } from '../utils/localize';
 import { OPTION_METADATA } from '../utils/option-metadata';
-import { isOptionChanged, OPTION_PANELS, searchOptions } from './option-search';
+import { EDITOR_NAV_GROUPS, editorPanelMeta } from './editor-panel-registry';
+import { isOptionChanged, OPTION_PANELS, panelForConfigPath, searchOptions } from './option-search';
 
 const english = { language: 'en', locale: { language: 'en' } } as HomeAssistant;
 
@@ -14,6 +15,34 @@ const keys = (results: ReturnType<typeof searchOptions>): string[] => results.ma
 describe('option panel mapping', () => {
   it('names a panel (or YAML-only) for exactly the options that have metadata', () => {
     expect(Object.keys(OPTION_PANELS).sort()).toEqual(Object.keys(OPTION_METADATA).sort());
+  });
+});
+
+describe('editor menu', () => {
+  const panels = EDITOR_NAV_GROUPS.flatMap((group) => group.panels);
+
+  it('lists every panel once, with a name and a description', () => {
+    expect(new Set(panels).size).toBe(panels.length);
+    for (const key of panels) {
+      const { label, description } = editorPanelMeta(key);
+      expect(`${label} ${description}`, key).not.toContain('editor.');
+    }
+  });
+
+  it('points every option to a panel of the menu', () => {
+    const targets = Object.values(OPTION_PANELS).filter((panel) => panel !== null);
+    expect(targets.filter((panel) => !panels.includes(panel))).toEqual([]);
+  });
+
+  it.each([
+    ['areas_options.kitchen.view_override', 'areas'],
+    ['weather_start_layout_items[0]', 'sectionOrder'],
+    ['custom_views[0].path', 'customContent'],
+    ['waste_entities[0]', 'overviewSections'],
+    ['alarm_entity', 'header'],
+    ['something_new', 'design'],
+  ])('finds the panel for the configuration path %s', (path, panel) => {
+    expect(panelForConfigPath(path)).toBe(panel);
   });
 });
 
@@ -67,10 +96,21 @@ describe('searchOptions', () => {
   });
 
   it('ranks label matches before description-only matches', () => {
-    const found = searchOptions({}, 'thresholds', false);
-    expect(found.length).toBeGreaterThan(0);
-    const labelMatches = found.filter((result) => result.label.toLowerCase().includes('thresholds'));
+    const found = searchOptions({}, 'cameras', false);
+    const labelMatches = found.filter((result) => result.label.toLowerCase().includes('cameras'));
+    expect(labelMatches.length).toBeGreaterThan(0);
+    expect(found.length).toBeGreaterThan(labelMatches.length);
     expect(found.slice(0, labelMatches.length).every((result) => labelMatches.includes(result))).toBe(true);
+  });
+
+  it('finds options by the topic of their panel', () => {
+    expect(keys(searchOptions({}, 'thresholds', false))).toContain('battery_low_threshold');
+  });
+
+  it('finds overview sections and their switches', () => {
+    const found = searchOptions({ show_waste_section: true, show_weather: true }, '', true);
+    expect(found).toMatchObject([{ key: 'show_waste_section', panel: 'overviewSections' }]);
+    expect(keys(searchOptions({}, 'waste', false))).toContain('show_waste_section');
   });
 
   it('lists only changed options and combines the switch with a query', () => {

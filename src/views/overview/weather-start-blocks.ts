@@ -121,7 +121,8 @@ function createHouseStatusWeatherSection(weatherEntity: string, hass: HomeAssist
         type: 'tile',
         entity: weatherEntity,
         name: localize('house_status.next_24_hours'),
-        state_content: ['state', 'temperature', 'wind_speed'],
+        // The house status card above already shows the condition and the temperature.
+        state_content: ['wind_speed', 'humidity'],
         vertical: false,
         features: [
           { type: 'temperature-forecast', ...forecast },

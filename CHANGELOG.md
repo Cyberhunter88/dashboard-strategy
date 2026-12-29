@@ -4,6 +4,19 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.55.0
+
+- New: "Important now" (`show_alerts_section`) at the top of the start page. It appears only while something needs attention: smoke, gas or water, weather warnings (DWD, NINA, Meteoalarm), open windows in the rain, the waste collection of tomorrow, and running or finished appliances. Each kind can be switched off (`alerts_hidden`); `appliance_entities` selects the appliances.
+- New: the tiles of the house status can be picked and sorted in the editor (`status_tile_order`), including alarm system (`show_alarm_tile`), locks (`show_lock_tiles`) and any other entity (`status_tile_entities`). The order also applies to the summaries block.
+- New: a quick start in the editor sets up an empty dashboard as "Simple" or "Show everything".
+- Calendars, to-do lists, waste sensors, light favorites and extra security entities are picked from a list instead of being typed as entity IDs.
+- Nothing appears twice on the start page: with the windows tile, the security tile no longer counts open windows again; favorites leave out tiles of the house status, the media section leaves out favorite players, the sun badge gives way to sunrise and sunset in the weather block, and the "next collection" tile gives way to the reminder. Persons, now playing and updates have one choice in the editor: header or section.
+- The editor menu is sorted into four tabs: start page, rooms, pages and general. The long "Summary details" panel is split by page (lights, covers, security and cameras, climate, batteries and maintenance), and the weather, to-do and waste options sit directly below their section switch.
+- Labels and descriptions in the editor are shorter. Options that only matter together with another one appear once that option is on.
+- The option search replaces the menu while it is used, jumps to the option itself and also finds overview sections. Existing options keep working.
+- Fixed: with the house status and a custom block order, the full weather could not be selected in the editor.
+- Fixed: the dashboard check opened the wrong panel for some entries, such as room options and custom views.
+
 ## 1.54.1
 
 - Area cards no longer glow golden while a light in the room is on. `highlight_lit_areas: true` turns the glow back on.

@@ -5,13 +5,11 @@
 // of other integrations are listed in `waste_entities`.
 // ====================================================================
 
-import { Registry } from '../Registry';
 import type { HomeAssistant } from '../types/homeassistant';
 import type { LovelaceCardConfig, LovelaceSectionConfig } from '../types/lovelace';
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { localize } from '../utils/localize';
-
-const WASTE_PLATFORM = 'waste_calendar';
+import { getWasteEntityIds, isNextCollectionSensor } from '../utils/waste-utils';
 
 /** Bin colors by the icon the sensor brings along. */
 const ICON_COLORS: Readonly<Record<string, string>> = {
@@ -23,19 +21,22 @@ const ICON_COLORS: Readonly<Record<string, string>> = {
 
 export function createWasteSection(
   hass: HomeAssistant,
-  config: Pick<Simon42StrategyConfig, 'show_waste_section' | 'waste_entities'>,
+  config: Pick<
+    Simon42StrategyConfig,
+    'show_waste_section' | 'waste_entities' | 'show_alerts_section' | 'alerts_hidden'
+  >,
   hideHeading = false
 ): LovelaceSectionConfig | null {
   if (config.show_waste_section !== true) return null;
 
-  const visible = Registry.getVisibleEntityIdsForDomain('sensor').filter((id) => hass.states[id] !== undefined);
-  const entityIds = config.waste_entities?.length
-    ? [...new Set(config.waste_entities)].filter((id) => visible.includes(id))
-    : visible.filter((id) => Registry.getEntity(id)?.platform === WASTE_PLATFORM);
+  const all = getWasteEntityIds(hass, config);
+  const isNext = (id: string) => isNextCollectionSensor(hass.states[id]);
+  // The alerts block already announces the next collection.
+  const announced = config.show_alerts_section === true && !config.alerts_hidden?.includes('waste');
+  const bins = all.filter((id) => !isNext(id));
+  const entityIds = announced && bins.length > 0 ? bins : all;
   if (entityIds.length === 0) return null;
 
-  // The "next collection" sensor names the bins due today and tomorrow in lists.
-  const isNext = (id: string) => Array.isArray(hass.states[id].attributes.tomorrow);
   const tile = (entity: string): LovelaceCardConfig => {
     const next = isNext(entity);
     const color = ICON_COLORS[String(hass.states[entity].attributes.icon)];

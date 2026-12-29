@@ -35,6 +35,15 @@ export function houseStatusShowsSummaries(config: HouseStatusConfig): boolean {
 /** Block order without a saved one: house status first, with the weather right below. */
 export function getDefaultWeatherStartOrder(config: HouseStatusConfig): WeatherStartKey[] {
   if (!usesHouseStatus(config)) return [...DEFAULT_WEATHER_START_ORDER];
-  const lead: WeatherStartKey[] = ['clock', 'summaries', 'weather_current'];
+  const lead: WeatherStartKey[] = ['alerts', 'clock', 'summaries', 'weather_current'];
   return [...lead, ...DEFAULT_WEATHER_START_ORDER.filter((key) => !lead.includes(key))];
+}
+
+/** Saved or default order. Alerts belong on top, also in an order saved before they existed. */
+export function getWeatherStartOrder(
+  config: HouseStatusConfig & Pick<Simon42StrategyConfig, 'weather_start_order' | 'show_alerts_section'>
+): WeatherStartKey[] {
+  const saved = config.weather_start_order;
+  if (!saved) return getDefaultWeatherStartOrder(config);
+  return config.show_alerts_section !== true || saved.includes('alerts') ? saved : ['alerts', ...saved];
 }

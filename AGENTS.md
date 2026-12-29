@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.54.1`. Unit tests live beside source modules;
+Current development version: `1.55.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -14,7 +14,7 @@ Do not rename or remove these identifiers:
 - config type: `custom:dashboard-strategy`
 - strategy: `ll-strategy-dashboard-strategy`
 - views: `ll-strategy-dashboard-strategy-view-{overview,lights,covers,security,batteries,climate,room,cctv,maintenance,energy}`
-- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,maintenance,top-consumers,area,house-status,camera,editable,video-tip}-card`
+- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,maintenance,top-consumers,area,house-status,alerts,camera,editable,video-tip}-card`
 - badge: `dashboard-strategy-count-badge`
 - editor: `dashboard-strategy-editor`
 - HACS file: `dashboard-strategy.js`
@@ -69,7 +69,7 @@ src/
 
 Keep `src/types/strategy.ts`, editor panels/rendering, translations, README, and generated behavior synchronized when adding or changing options. The current surface includes:
 
-- overview: clock/date sizing, alarm and house-mode selector, person/search/status badges, summaries, favorites, section order/visibility, dense placement, plants, agenda, todos, persons, vacuums, and maintenance
+- overview: clock/date sizing, alarm and house-mode selector, person/search/status badges, summaries, favorites, section order/visibility, dense placement, plants, agenda, todos, persons, vacuums, maintenance, waste, and alerts
 - weather/energy: weather presentation and sensors, pollen entities, weather-start free layout and YAML block overrides, energy distribution, power badge, and linked dashboard
 - views: summary, room, CCTV, battery, and maintenance views; standalone utility-view switches; camera renderer/live toggle/WebRTC settings
 - rooms/areas: floor and nested area grouping, area ordering/navigation, compact or picture cards, switches and alerts, room pins, locks, scripts, automations, vacuums/mowers, energy, UPS, opt-in window/door badges, safe opt-in cover batch controls, and dedicated switch/outlet sections
@@ -113,6 +113,15 @@ Important behavior:
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.
 - Security entities and their attention states come only from `src/utils/security-utils.ts`, shared by the security view
   and the security summary; do not classify them separately.
+- The alerts block (`show_alerts_section`, opt-in) always comes first. What it reports is decided only in
+  `src/utils/alert-utils.ts`; the card collects entities once per registry change, builds alerts live and hides itself
+  through its `hidden` property. Waste dates come from `src/utils/waste-utils.ts`.
+- Status tiles (house status and summaries block) are listed only in `STATUS_TILES` in `src/utils/status-tiles.ts`,
+  which also resolves `status_tile_order`.
+- Nothing may appear twice on the overview. Content with a header badge and a section has one row in the editor
+  (`PLACEMENTS` in `OverviewPanel.ts`); the cases handled in `OverviewViewStrategy` are covered by the test group
+  "nothing twice on the overview". Keep both when users have separate visibility rules.
+- Editor presets (`src/editor/presets.ts`) apply only to an empty configuration or an unchanged preset.
 - Maintenance data comes only from `src/utils/maintenance-utils.ts`, shared by the maintenance card, the overview section
   and the header count badge. Counters and lists are computed live in the card and badge, never in a view strategy.
 - The security category layout renders each entity once per state group with opposite `visibility` conditions. Never
@@ -139,11 +148,14 @@ Important behavior:
 - Config updates and layout logic without UI state belong in pure editor modules: `src/editor/area-options-config.ts`
   (immutable `areas_options`/`areas_display` updates that prune empty levels) and `src/editor/weather-start-layout.ts`
   (free weather-start layout). Add new room option updates there instead of copying the nested update code.
-  Sortable editor lists use `createDragSortHandlers()`/`moveKey()` from `src/editor/drag-sort.ts`; YAML-backed items
+  Entity lists use `renderEntityList()`/`renderEntityPicker()` from `EntityListPanel.ts`, never
+  a text field for entity ids. Sortable editor lists use `createDragSortHandlers()`/`moveKey()` from `src/editor/drag-sort.ts`; YAML-backed items
   are updated with `withParsedYaml()` from `src/editor/editor-yaml.ts`.
-- Editor panels are listed only in `EDITOR_NAV_GROUPS` (`src/editor/editor-panel-registry.ts`): each panel appears in one
-  group and needs a label plus `editor.panel_desc_<key>`. The panel row already shows the title, so panel bodies start
-  without one. Use `toggle-row` (switch), `choice-row` (radio) and `form-label` for rows, `renderYamlStatus()` for YAML
+- Editor panels are listed only in `EDITOR_NAV_GROUPS` (`src/editor/editor-panel-registry.ts`), one group per tab
+  (start page, rooms, pages, general): each panel appears in one group and needs `editor.panel_<key>` and
+  `editor.panel_desc_<key>`. The panel row already shows the title, so panel bodies start without one, and labels do not
+  repeat it. Options that depend on a switch go into `nestedOptions()` below it. Map every option to its panel in
+  `src/editor/option-search.ts`; the search focuses the control whose id is the option key with dashes. Use `toggle-row` (switch), `choice-row` (radio) and `form-label` for rows, `renderYamlStatus()` for YAML
   results, and `ha-icon` with an existing MDI name instead of text glyphs.
 - Overview sections are driven by `src/sections/section-registry.ts`: a new toggle-backed section needs its registry
   entry, a `SectionKey`/`WeatherStartKey`/`HeadingKey`, the default order, the editor block meta, translations in all

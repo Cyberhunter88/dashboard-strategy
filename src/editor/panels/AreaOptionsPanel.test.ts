@@ -2,7 +2,7 @@
 import { html, render, type TemplateResult } from 'lit';
 import { describe, expect, it, vi } from 'vitest';
 import type { Simon42StrategyConfig } from '../../types/strategy';
-import { renderAreaOptionsPanel } from './AreaOptionsPanel';
+import { renderAreaCardsPanel, renderAreaOptionsPanel } from './AreaOptionsPanel';
 import type { OptionPanelHost } from './option-panel-host';
 
 function makeHost(config: Simon42StrategyConfig): OptionPanelHost {
@@ -28,9 +28,9 @@ function makeHost(config: Simon42StrategyConfig): OptionPanelHost {
   };
 }
 
-function mount(host: OptionPanelHost, onDisplayType = vi.fn()): HTMLElement {
+function mount(host: OptionPanelHost): HTMLElement {
   const container = document.createElement('div');
-  render(renderAreaOptionsPanel(host, onDisplayType), container);
+  render(renderAreaOptionsPanel(host), container);
   return container;
 }
 
@@ -75,10 +75,9 @@ describe('area options panel', () => {
     expect(checkbox(configured, 'show-ups-in-rooms').checked).toBe(false);
   });
 
-  it('forwards toggle and display type changes to the host', () => {
+  it('forwards toggle changes to the host', () => {
     const host = makeHost({} as Simon42StrategyConfig);
-    const onDisplayType = vi.fn();
-    const container = mount(host, onDisplayType);
+    const container = mount(host);
 
     const helpers = checkbox(container, 'show-helpers-section-in-rooms');
     helpers.checked = true;
@@ -89,10 +88,29 @@ describe('area options panel', () => {
     cameras.checked = false;
     cameras.dispatchEvent(new Event('change'));
     expect(host.toggle).toHaveBeenCalledWith('show_cameras_in_rooms', false, true);
+  });
 
-    const select = container.querySelector<HTMLSelectElement>('#area-display-type')!;
-    select.value = 'picture';
-    select.dispatchEvent(new Event('change'));
+  it('shows the pause option only together with the live button', () => {
+    const pause = '#camera-pause-when-hidden';
+    expect(mount(makeHost({})).querySelector(pause)).toBeNull();
+    expect(mount(makeHost({ camera_live_toggle: true })).querySelector(pause)).toBeTruthy();
+  });
+});
+
+describe('area cards panel', () => {
+  it('forwards the display type and the cards per row', () => {
+    const host = makeHost({});
+    const onDisplayType = vi.fn();
+    const container = document.createElement('div');
+    render(renderAreaCardsPanel(host, onDisplayType), container);
+    const choose = (id: string, value: string) => {
+      const select = container.querySelector<HTMLSelectElement>(id)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    };
+    choose('#area-display-type', 'picture');
     expect(onDisplayType).toHaveBeenCalledWith('picture');
+    choose('#overview-area-card-columns', '6');
+    expect(host.setOption).toHaveBeenCalledWith('overview_area_card_columns', 6, 'full');
   });
 });

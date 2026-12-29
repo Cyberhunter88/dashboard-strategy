@@ -35,9 +35,11 @@ import { createMediaSection } from '../sections/MediaSection';
 import { createTimersSection } from '../sections/TimersSection';
 import { createActivitySection } from '../sections/ActivitySection';
 import { createOverviewView } from '../utils/view-builder';
-import { getDefaultWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
-import { createHouseStatusSection } from '../sections/HouseStatusSection';
+import { getWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
+import { createHouseStatusSection, getHouseStatusEntities } from '../sections/HouseStatusSection';
 import { createWasteSection } from '../sections/WasteSection';
+import { createAlertsSection } from '../sections/AlertsSection';
+import { getWeatherStartWeatherMode } from '../utils/weather-start-defaults';
 import { localize } from '../utils/localize';
 import { timeStart, timeEnd, debugLog } from '../utils/debug';
 import { resolveAutomaticFeatures } from '../utils/feature-availability';
@@ -152,7 +154,14 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       dashboardConfig.show_now_playing_badge === true
         ? createNowPlayingBadges(Registry.getVisibleEntityIdsForDomain('media_player'))
         : [];
-    const sunBadges = dashboardConfig.show_sun_badge === true && hass.states['sun.sun'] ? createSunBadges() : [];
+    // The weather block of the house status already shows sunrise and sunset.
+    const sunInWeather =
+      houseStatus &&
+      !!weatherEntity &&
+      dashboardConfig.show_weather !== false &&
+      getWeatherStartWeatherMode(dashboardConfig) === 'compact_hourly';
+    const sunBadges =
+      dashboardConfig.show_sun_badge === true && !sunInWeather && hass.states['sun.sun'] ? createSunBadges() : [];
 
     const overviewBadges = [
       ...personBadges,
@@ -188,6 +197,23 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       }
       return attachCustomCardsToSection(result, assigned || []);
     };
+    // Favorites repeat no status tile, unless some users do not see that tile.
+    const userRules = dashboardConfig.section_visible_users ?? {};
+    const statusEntities =
+      houseStatus && !userRules.clock && !userRules.alarm
+        ? Object.values(getHouseStatusEntities(hass, dashboardConfig)).flat()
+        : [];
+    const favoritesConfig = statusEntities.length
+      ? {
+          ...dashboardConfig,
+          favorite_entities: dashboardConfig.favorite_entities?.filter((id) => !statusEntities.includes(id)),
+        }
+      : dashboardConfig;
+    const layoutItems = dashboardConfig.weather_start_layout_items;
+    const favoritesVisible =
+      !userRules.favorites &&
+      !dashboardConfig.section_visibility?.overview &&
+      (!layoutItems?.length || layoutItems.some((item) => item.type === 'favorites'));
     const additionalBlocks: Partial<Record<WeatherStartKey, LovelaceSectionConfig | null>> = {
       ...(houseStatus
         ? {
@@ -201,7 +227,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
             ...(houseStatusShowsSummaries(dashboardConfig) ? { summaries: null } : {}),
           }
         : {}),
-      favorites: applyVisibility('overview', createFavoritesSection(hass, dashboardConfig)),
+      favorites: applyVisibility('overview', createFavoritesSection(hass, favoritesConfig)),
       alarm: houseStatus ? null : applyVisibility('overview', createAlarmSection(hass, dashboardConfig)),
       house_mode: applyVisibility('overview', createHouseModeSection(dashboardConfig)),
       search: applyVisibility('overview', createSearchSection(showSearchCard)),
@@ -287,7 +313,12 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       ),
       media: decorateBlock(
         'media',
-        createMediaSection(hass, dashboardConfig.show_media_section === true, hiddenHeadings.has('media'))
+        createMediaSection(
+          hass,
+          dashboardConfig.show_media_section === true,
+          hiddenHeadings.has('media'),
+          favoritesVisible ? favoritesConfig.favorite_entities : []
+        )
       ),
       timers: decorateBlock(
         'timers',
@@ -297,6 +328,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
         'activity',
         createActivitySection(hass, dashboardConfig.show_activity_section === true, hiddenHeadings.has('activity'))
       ),
+      alerts: decorateBlock('alerts', createAlertsSection(dashboardConfig)),
       waste: decorateBlock('waste', createWasteSection(hass, dashboardConfig, hiddenHeadings.has('waste'))),
     };
 
@@ -321,7 +353,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
           createCustomSectionsArray(dashboardConfig.custom_sections || [], hiddenHeadings.has('custom_sections')),
           dashboardConfig,
           hass,
-          dashboardConfig.weather_start_order ?? getDefaultWeatherStartOrder(dashboardConfig),
+          getWeatherStartOrder(dashboardConfig),
           dashboardConfig.weather_start_blocks_config ?? {},
           additionalBlocks
         );

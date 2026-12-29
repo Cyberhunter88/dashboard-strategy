@@ -152,7 +152,7 @@ Der Marketplace (HACS) lädt nur die Dashboard-Dateien, deshalb wird das Theme e
    ```
 
 3. Die Aktion `frontend.reload_themes` ausführen.
-4. Das Theme im Dashboard-Editor unter „Layout & Design“ oder per `theme: Dashboard Strategy Soft` wählen. Kopfzeile und Seitenleiste ändern sich nur, wenn das Theme zusätzlich im Benutzerprofil gewählt ist.
+4. Das Theme im Dashboard-Editor unter „Allgemein“ → „Design“ oder per `theme: Dashboard Strategy Soft` wählen. Kopfzeile und Seitenleiste ändern sich nur, wenn das Theme zusätzlich im Benutzerprofil gewählt ist.
 
 ### Alle Optionen (Referenz)
 
@@ -166,6 +166,10 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `theme` | string | HA-Standard | Theme für alle automatisch generierten Views |
 | `background` | object | — | Hintergrund für alle Views im nativen HA-View-Schema (`image`, `opacity`, `attachment`, `size`, `alignment`, `repeat`); Custom Views können ihn überschreiben |
 | `show_house_status` | boolean | `false` | Haus-Status-Block: Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen und Leistung (`power_badge_entity`), darunter Alarmanlage (`alarm_entity`), Schlösser und die Zusammenfassungen. Der Hintergrund folgt dem Sonnenstand. Offene Fenster und eingeschaltete Lichter erscheinen nur in der Karte, wenn keine Zusammenfassungs-Kachel sie abdeckt. Ersetzt Uhr, Datum, Alarm- und Zusammenfassungs-Block sowie Personen- und Leistungs-Badges; eigenes YAML für den Uhr-Block hat Vorrang |
+| `show_alarm_tile` | boolean | `true` | Kachel der Alarmanlage im Haus-Status |
+| `show_lock_tiles` | boolean | `true` | Kacheln der Türschlösser im Haus-Status |
+| `status_tile_entities` | string[] | `[]` | Weitere Entitäten als Kacheln im Haus-Status |
+| `status_tile_order` | string[] | – | Reihenfolge der Kacheln: `alarm`, `locks`, `security`, `lights`, `covers`, `batteries`, `climate`, `windows`, `maintenance` oder eine Entität aus `status_tile_entities`. Gilt auch für den Zusammenfassungs-Block |
 | `show_clock_card` | boolean | `true` | Uhr auf der Übersicht |
 | `show_person_badges` | boolean | `true` | Automatische Personen-Badges im Header der Übersicht anzeigen |
 | `person_badge_layout` | `"minimal"` \| `"with_state"` \| `"with_state_and_time"` | `"with_state"` | Layout der automatischen Personen-Badges |
@@ -188,7 +192,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_climate_air_quality` | boolean | `false` | Abschnitt in der Klima-Ansicht mit Luftfeuchte- und CO₂-Sensoren, solange sie über den Schwellwerten liegen; blendet sich live aus |
 | `climate_humidity_threshold` | number | `65` | Schwellwert der relativen Luftfeuchte in % |
 | `climate_co2_threshold` | number | `1200` | Schwellwert für CO₂ in ppm |
-| `show_windows_summary` | boolean | `false` | Zusammenfassung offener Fenster (Fensterkontakte und motorisierte Fenster), getrennt von Sicherheit |
+| `show_windows_summary` | boolean | `false` | Zusammenfassung offener Fenster (Fensterkontakte und motorisierte Fenster), getrennt von Sicherheit. Die Sicherheits-Kachel zählt offene Fenster dann nicht noch einmal |
 | `show_maintenance_tile` | boolean | `false` | Kachel in den Zusammenfassungen mit der Live-Anzahl aus ausstehenden Updates, nicht verfügbaren Geräten und kritischen Batterien; öffnet die Wartungsansicht |
 | `show_energy_view` | boolean | `false` | Energie-Unterseite (`/energy`) mit den größten aktuellen Verbrauchern und den Energiesensoren je Raum |
 | `show_battery_summary` | boolean | `true` | Batterie-Zusammenfassung |
@@ -231,6 +235,9 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_media_section` | boolean | `false` | Media-Section mit allen aktiven Playern (Wiedergabe, Pause, Pufferung); blendet sich live aus, wenn nichts läuft |
 | `show_timers_section` | boolean | `false` | Timer-Section mit allen laufenden oder pausierten `timer.*`-Entitäten; blendet sich live aus, wenn kein Timer läuft |
 | `show_activity_section` | boolean | `false` | Aktivitäts-Section mit den letzten Bewegungs-, Tür-, Fenster- und Schloss-Ereignissen (benötigt die Logbuch-Integration; Label `no_seclog` schließt Entitäten aus) |
+| `show_alerts_section` | boolean | `false` | „Jetzt wichtig“ ganz oben auf der Startseite: Rauch, Gas, Wasser, Unwetterwarnungen, offene Fenster bei Regen, Müll-Erinnerung (am Vortag ab 16 Uhr, am Abholtag bis 12 Uhr) und Haushaltsgeräte. Ohne Meldung ist der Block unsichtbar |
+| `alerts_hidden` | string[] | `[]` | Arten, die „Jetzt wichtig“ nicht meldet: `danger`, `weather`, `rain_windows`, `waste`, `appliances` |
+| `appliance_entities` | string[] | Auto | Statussensoren der Haushaltsgeräte; ohne Angabe alle Sensoren, die einen laufenden und einen fertigen Zustand kennen |
 | `show_waste_section` | boolean | `false` | Verschiebbare Section mit den nächsten Müllabholungen |
 | `waste_entities` | string[] | Auto | Müll-Sensoren; ohne Angabe die Sensoren der Integration [Waste Calendar](https://github.com/Cyberhunter88/waste-calendar) |
 | `quick_action_entities` | string[] | `[]` | Schnellaktionen: Szenen, Skripte, Taster und Automationen laufen per Tipp, alle anderen Entitäten werden umgeschaltet |

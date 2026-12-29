@@ -6,6 +6,7 @@
 // list of structured options; it never writes to the configuration.
 // ====================================================================
 
+import { SECTION_REGISTRY } from '../sections/section-registry';
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { CONFIG_ALIASES } from '../utils/config-aliases';
 import { localize } from '../utils/localize';
@@ -15,11 +16,13 @@ import './editor-translations';
 
 /** Editor panel that renders each metadata option; `null` means YAML only. */
 export const OPTION_PANELS: Readonly<Record<keyof typeof OPTION_METADATA, EditorPanelKey | null>> = {
-  weather_entity: 'overview',
-  overview_max_columns: 'overview',
-  overview_area_card_columns: 'overview',
-  weather_start_weather_mode: 'overview',
-  weather_start_date_card: 'overview',
+  weather_entity: 'overviewSections',
+  overview_max_columns: 'design',
+  overview_area_card_columns: 'areaCards',
+  weather_start_weather_mode: 'overviewSections',
+  weather_start_date_card: 'header',
+  show_alarm_tile: 'summaries',
+  show_lock_tiles: 'summaries',
   show_light_summary: 'summaries',
   show_covers_summary: 'summaries',
   show_security_summary: 'summaries',
@@ -28,49 +31,49 @@ export const OPTION_PANELS: Readonly<Record<keyof typeof OPTION_METADATA, Editor
   show_windows_summary: 'summaries',
   show_maintenance_tile: 'summaries',
   compact_overview_summaries: 'summaries',
-  show_person_badges: 'appearance',
-  show_unavailable_alert_badge: 'appearance',
-  show_now_playing_badge: 'appearance',
-  show_sun_badge: 'appearance',
-  show_updates_badge: 'appearance',
-  show_house_status: 'appearance',
-  show_clock_card: 'appearance',
-  show_search_card: 'appearance',
-  house_mode_entity: 'appearance',
-  alarm_entity: 'appearance',
-  power_badge_entity: 'appearance',
-  show_security_view: 'details',
-  group_security_by_areas: 'details',
-  hide_hidden_areas_in_security: 'details',
-  show_security_activity: 'details',
-  show_light_view: 'details',
-  group_lights_by_floors: 'details',
-  group_lights_by_areas: 'details',
-  nested_light_groups: 'details',
-  show_covers_view: 'details',
-  group_covers_by_floors: 'details',
-  group_covers_by_areas: 'details',
-  show_partially_open_covers: 'details',
-  show_climate_view: 'details',
-  show_climate_air_quality: 'details',
-  show_battery_view: 'details',
-  show_area_in_battery_view: 'details',
-  group_batteries_by_areas: 'details',
-  hide_mobile_app_batteries: 'details',
-  hide_battery_notes_entities: 'details',
-  battery_critical_threshold: 'details',
-  battery_low_threshold: 'details',
-  hide_unavailable_entities: 'advanced',
-  dense_section_placement: 'advanced',
-  hide_completed_todos: 'advanced',
+  show_person_badges: 'overviewSections',
+  show_unavailable_alert_badge: 'header',
+  show_now_playing_badge: 'overviewSections',
+  show_sun_badge: 'header',
+  show_updates_badge: 'overviewSections',
+  show_house_status: 'header',
+  show_clock_card: 'header',
+  show_search_card: 'header',
+  house_mode_entity: 'header',
+  alarm_entity: 'header',
+  power_badge_entity: 'header',
+  show_security_view: 'securityPage',
+  group_security_by_areas: 'securityPage',
+  hide_hidden_areas_in_security: 'securityPage',
+  show_security_activity: 'securityPage',
+  show_light_view: 'lightsPage',
+  group_lights_by_floors: 'lightsPage',
+  group_lights_by_areas: 'lightsPage',
+  nested_light_groups: 'lightsPage',
+  show_covers_view: 'coversPage',
+  group_covers_by_floors: 'coversPage',
+  group_covers_by_areas: 'coversPage',
+  show_partially_open_covers: 'coversPage',
+  show_climate_view: 'climatePage',
+  show_climate_air_quality: 'climatePage',
+  show_battery_view: 'batteryPage',
+  show_area_in_battery_view: 'batteryPage',
+  group_batteries_by_areas: 'batteryPage',
+  hide_mobile_app_batteries: 'batteryPage',
+  hide_battery_notes_entities: 'batteryPage',
+  battery_critical_threshold: 'batteryPage',
+  battery_low_threshold: 'batteryPage',
+  hide_unavailable_entities: 'design',
+  dense_section_placement: 'design',
+  hide_completed_todos: 'overviewSections',
   favorites_show_state: 'favorites',
   favorites_hide_last_changed: 'favorites',
   room_pins_show_state: 'roomPins',
   room_pins_hide_last_changed: 'roomPins',
-  group_by_floors: 'areaOptions',
-  show_switches_on_areas: 'areaOptions',
-  show_alerts_on_areas: 'areaOptions',
-  highlight_lit_areas: 'areaOptions',
+  group_by_floors: 'areaCards',
+  show_switches_on_areas: 'areaCards',
+  show_alerts_on_areas: 'areaCards',
+  highlight_lit_areas: 'areaCards',
   show_locks_in_rooms: 'areaOptions',
   show_automations_in_rooms: 'areaOptions',
   show_scripts_in_rooms: 'areaOptions',
@@ -90,27 +93,57 @@ export const OPTION_PANELS: Readonly<Record<keyof typeof OPTION_METADATA, Editor
   show_window_contacts_in_rooms: 'areaOptions',
   show_door_contacts_in_rooms: 'areaOptions',
   show_garage_door_contacts_in_rooms: 'areaOptions',
-  use_default_area_sort: 'areaOptions',
-  show_cctv_view: 'views',
-  show_maintenance_view: 'views',
+  use_default_area_sort: 'areas',
+  show_cctv_view: 'securityPage',
+  show_maintenance_view: 'batteryPage',
   camera_renderer: null,
 };
 
-/** Lists and objects have no scalar metadata; they count as changed when non-empty. */
+/** Options without scalar metadata; they count as changed when set and non-empty. */
 const STRUCTURED_OPTIONS: readonly { key: keyof Simon42StrategyConfig; labelKey: string; panel: EditorPanelKey }[] = [
-  { key: 'favorite_entities', labelKey: 'editor.section_favorites', panel: 'favorites' },
-  { key: 'light_favorite_entities', labelKey: 'editor.section_favorites', panel: 'favorites' },
-  { key: 'room_pin_entities', labelKey: 'editor.section_room_pins', panel: 'roomPins' },
-  { key: 'areas_display', labelKey: 'editor.section_areas_rooms', panel: 'areas' },
-  { key: 'areas_options', labelKey: 'editor.section_areas', panel: 'areaOptions' },
-  { key: 'custom_views', labelKey: 'editor.section_views', panel: 'views' },
-  { key: 'custom_cards', labelKey: 'editor.section_custom_content', panel: 'customContent' },
-  { key: 'custom_sections', labelKey: 'editor.section_custom_content', panel: 'customContent' },
-  { key: 'custom_badges', labelKey: 'editor.section_custom_content', panel: 'customContent' },
-  { key: 'sections_order', labelKey: 'editor.section_order', panel: 'sectionOrder' },
-  { key: 'weather_start_order', labelKey: 'editor.section_order', panel: 'sectionOrder' },
-  { key: 'weather_start_layout_items', labelKey: 'editor.section_order', panel: 'sectionOrder' },
+  { key: 'status_tile_entities', labelKey: 'editor.status_tile_entities', panel: 'summaries' },
+  { key: 'status_tile_order', labelKey: 'editor.panel_summaries', panel: 'summaries' },
+  { key: 'alerts_hidden', labelKey: 'sections.alerts', panel: 'overviewSections' },
+  { key: 'appliance_entities', labelKey: 'editor.appliance_entities', panel: 'overviewSections' },
+  { key: 'waste_entities', labelKey: 'editor.waste_entities', panel: 'overviewSections' },
+  { key: 'agenda_calendar_entities', labelKey: 'editor.agenda_calendar_entities', panel: 'overviewSections' },
+  { key: 'todos_entities', labelKey: 'editor.todos_entities', panel: 'overviewSections' },
+  { key: 'favorite_entities', labelKey: 'editor.panel_favorites', panel: 'favorites' },
+  { key: 'light_favorite_entities', labelKey: 'editor.light_favorites', panel: 'favorites' },
+  { key: 'quick_action_entities', labelKey: 'editor.quick_actions', panel: 'favorites' },
+  { key: 'room_pin_entities', labelKey: 'editor.panel_roomPins', panel: 'roomPins' },
+  { key: 'areas_display', labelKey: 'editor.panel_areas', panel: 'areas' },
+  { key: 'areas_options', labelKey: 'editor.panel_areas', panel: 'areas' },
+  { key: 'custom_views', labelKey: 'editor.section_custom_views', panel: 'customContent' },
+  { key: 'custom_badges', labelKey: 'editor.section_custom_badges', panel: 'customContent' },
+  { key: 'custom_cards', labelKey: 'editor.panel_sectionOrder', panel: 'sectionOrder' },
+  { key: 'custom_sections', labelKey: 'editor.section_custom_sections', panel: 'sectionOrder' },
+  { key: 'sections_order', labelKey: 'editor.panel_sectionOrder', panel: 'sectionOrder' },
+  { key: 'weather_start_order', labelKey: 'editor.panel_sectionOrder', panel: 'sectionOrder' },
+  { key: 'weather_start_layout_items', labelKey: 'editor.panel_sectionOrder', panel: 'sectionOrder' },
+  { key: 'hidden_section_headings', labelKey: 'editor.hidden_section_headings', panel: 'overviewSections' },
+  { key: 'show_summary_views', labelKey: 'editor.show_summary_views', panel: 'navigation' },
+  { key: 'show_room_views', labelKey: 'editor.show_room_views', panel: 'navigation' },
+  { key: 'show_energy_view', labelKey: 'editor.show_energy_view', panel: 'navigation' },
+  { key: 'security_extra_entities', labelKey: 'editor.security_extra_entities', panel: 'securityPage' },
+  { key: 'show_cameras_in_security', labelKey: 'editor.show_cameras_in_security', panel: 'securityPage' },
+  { key: 'theme', labelKey: 'editor.theme', panel: 'design' },
+  { key: 'background', labelKey: 'editor.background_image', panel: 'design' },
+  { key: 'view_visible_users', labelKey: 'editor.user_visibility', panel: 'visibility' },
+  { key: 'section_visible_users', labelKey: 'editor.user_visibility', panel: 'visibility' },
+  { key: 'room_visibility', labelKey: 'editor.room_visibility', panel: 'visibility' },
 ];
+
+/** Panel for a configuration path such as `areas_options.kitchen.groups_options`. */
+export function panelForConfigPath(path: string): EditorPanelKey {
+  const root = path.split(/[.[]/)[0];
+  const known = (OPTION_PANELS as Record<string, EditorPanelKey | null>)[root];
+  const structured = STRUCTURED_OPTIONS.find((option) => option.key === root)?.panel;
+  if (known || structured) return (known || structured)!;
+  if (root.startsWith('weather_start')) return 'sectionOrder';
+  // Entity lists of single sections (agenda, todos, waste, pollen).
+  return root.endsWith('_entities') ? 'overviewSections' : 'design';
+}
 
 export interface OptionSearchResult {
   key: string;
@@ -177,6 +210,17 @@ function buildEntries(config: Simon42StrategyConfig): OptionSearchResult[] {
       changed: isOptionChanged(config, key),
     });
   }
+  for (const { labelKey, toggle } of SECTION_REGISTRY) {
+    if (!toggle) continue;
+    entries.push({
+      key: toggle.flag,
+      label: translated(labelKey),
+      description: '',
+      panel: 'overviewSections',
+      panelLabel: editorPanelMeta('overviewSections').label,
+      changed: config[toggle.flag] !== undefined && config[toggle.flag] !== toggle.defaultOn,
+    });
+  }
   return entries;
 }
 
@@ -197,7 +241,8 @@ export function searchOptions(
     if (changedOnly && !entry.changed) continue;
     const label = normalize(entry.label);
     const key = normalize(entry.key);
-    const rest = normalize(`${entry.description} ${entry.panelLabel}`);
+    const panelText = entry.panel ? editorPanelMeta(entry.panel).description : '';
+    const rest = normalize(`${entry.description} ${entry.panelLabel} ${panelText}`);
     if (!words.every((word) => label.includes(word) || key.includes(word) || rest.includes(word))) continue;
     scored.push({
       entry,

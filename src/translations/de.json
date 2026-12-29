@@ -39,7 +39,8 @@
     "media": "Aktuelle Wiedergabe",
     "timers": "Aktive Timer",
     "activity": "Zuletzt aktiv",
-    "waste": "Müllabfuhr"
+    "waste": "Müllabfuhr",
+    "alerts": "Jetzt wichtig"
   },
   "house_status": {
     "hello": "Hallo",
@@ -73,6 +74,7 @@
     "covers_closed": "Alle Rollos geschlossen",
     "security_unsafe": "unsicher",
     "security_safe": "Alles gesichert",
+    "security_rest_safe": "Sonst alles gesichert",
     "batteries_critical_one": "Batterie kritisch",
     "batteries_critical_many": "Batterien kritisch",
     "batteries_ok": "Alle Batterien OK",
@@ -209,7 +211,8 @@
     "media": "Aktuelle Wiedergabe",
     "timers": "Aktive Timer",
     "activity": "Zuletzt aktiv",
-    "waste": "Müllabfuhr"
+    "waste": "Müllabfuhr",
+    "alerts": "Jetzt wichtig"
   },
   "cctv": {
     "no_cameras": "Keine Kameras gefunden. Kameras erscheinen hier automatisch, sobald sie in Home Assistant eingerichtet sind.",
@@ -252,5 +255,14 @@
   "energy_view": {
     "top_consumers": "Größte aktuelle Verbraucher",
     "empty": "Keine Energiesensoren gefunden. Leistungs-, Energie-, Wasser- und Gassensoren erscheinen hier automatisch, sobald sie einem Bereich zugewiesen sind."
+  },
+  "alerts": {
+    "raining": "Es regnet",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "until": "bis {time}",
+    "running": "Läuft",
+    "finished": "Fertig",
+    "remaining": "noch {time}"
   }
 }

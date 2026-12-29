@@ -39,7 +39,8 @@
     "media": "Teraz odtwarzane",
     "timers": "Aktywne timery",
     "activity": "Ostatnia aktywność",
-    "waste": "Wywóz odpadów"
+    "waste": "Wywóz odpadów",
+    "alerts": "Teraz ważne"
   },
   "house_status": {
     "hello": "Cześć",
@@ -73,6 +74,7 @@
     "covers_closed": "Wszystkie osłony zamknięte",
     "security_unsafe": "niezabezpieczone",
     "security_safe": "Wszystko bezpieczne",
+    "security_rest_safe": "Reszta zabezpieczona",
     "batteries_critical_one": "bateria krytyczna",
     "batteries_critical_many": "baterie krytyczne",
     "batteries_ok": "Wszystkie baterie OK",
@@ -209,7 +211,8 @@
     "media": "Teraz odtwarzane",
     "timers": "Aktywne timery",
     "activity": "Ostatnia aktywność",
-    "waste": "Wywóz odpadów"
+    "waste": "Wywóz odpadów",
+    "alerts": "Teraz ważne"
   },
   "cctv": {
     "no_cameras": "Nie znaleziono kamer. Kamery pojawią się tutaj automatycznie po skonfigurowaniu ich w Home Assistant.",
@@ -252,5 +255,14 @@
   "energy_view": {
     "top_consumers": "Największe bieżące zużycie",
     "empty": "Nie znaleziono czujników energii. Czujniki mocy, energii, wody i gazu pojawią się tutaj automatycznie po przypisaniu do obszaru."
+  },
+  "alerts": {
+    "raining": "Pada deszcz",
+    "today": "Dzisiaj",
+    "tomorrow": "Jutro",
+    "until": "do {time}",
+    "running": "Pracuje",
+    "finished": "Gotowe",
+    "remaining": "jeszcze {time}"
   }
 }

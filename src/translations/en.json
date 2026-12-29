@@ -39,7 +39,8 @@
     "media": "Now playing",
     "timers": "Active timers",
     "activity": "Recent activity",
-    "waste": "Waste collection"
+    "waste": "Waste collection",
+    "alerts": "Important now"
   },
   "house_status": {
     "hello": "Hello",
@@ -73,6 +74,7 @@
     "covers_closed": "All covers closed",
     "security_unsafe": "unsafe",
     "security_safe": "All secure",
+    "security_rest_safe": "Everything else secure",
     "batteries_critical_one": "battery critical",
     "batteries_critical_many": "batteries critical",
     "batteries_ok": "All batteries OK",
@@ -209,7 +211,8 @@
     "media": "Now playing",
     "timers": "Active timers",
     "activity": "Recent activity",
-    "waste": "Waste collection"
+    "waste": "Waste collection",
+    "alerts": "Important now"
   },
   "cctv": {
     "no_cameras": "No cameras found. Cameras appear here automatically once they are set up in Home Assistant.",
@@ -252,5 +255,14 @@
   "energy_view": {
     "top_consumers": "Highest current consumption",
     "empty": "No energy sensors found. Power, energy, water and gas sensors appear here automatically once they are assigned to an area."
+  },
+  "alerts": {
+    "raining": "It is raining",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "until": "until {time}",
+    "running": "Running",
+    "finished": "Finished",
+    "remaining": "{time} left"
   }
 }

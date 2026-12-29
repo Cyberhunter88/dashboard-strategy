@@ -8,16 +8,14 @@ import type { Simon42StrategyConfig } from '../../types/strategy';
 import { localize } from '../../utils/localize';
 import type { EditorPanelKey } from '../editor-panel-registry';
 import { searchOptions } from '../option-search';
-import type { OptionPanelHost } from './option-panel-host';
 
 export interface OptionSearchHost {
   readonly config: Simon42StrategyConfig;
   readonly query: string;
   readonly changedOnly: boolean;
-  readonly checkbox: OptionPanelHost['checkbox'];
   setQuery(query: string): void;
   setChangedOnly(changedOnly: boolean): void;
-  openPanel(key: EditorPanelKey): void;
+  openOption(panel: EditorPanelKey, option: string): void;
 }
 
 export function renderOptionSearch(host: OptionSearchHost): TemplateResult {
@@ -36,9 +34,16 @@ export function renderOptionSearch(host: OptionSearchHost): TemplateResult {
         host.setQuery((event.target as HTMLInputElement).value);
       }}
     />
-    ${host.checkbox('option-search-changed', localize('editor.show_changed_only'), host.changedOnly, (checked) => {
-      host.setChangedOnly(checked);
-    })}
+    <button
+      type="button"
+      id="option-search-changed"
+      class="option-search-changed"
+      aria-pressed=${host.changedOnly ? 'true' : 'false'}
+      title=${localize('editor.show_changed_only')}
+      @click=${() => host.setChangedOnly(!host.changedOnly)}
+    >
+      ${localize('editor.changed_only')}
+    </button>
     <div role="status" aria-live="polite">
       ${
         active && !results.length
@@ -57,7 +62,7 @@ export function renderOptionSearch(host: OptionSearchHost): TemplateResult {
                     class="option-search-result"
                     ?disabled=${!result.panel}
                     @click=${() => {
-                      if (result.panel) host.openPanel(result.panel);
+                      if (result.panel) host.openOption(result.panel, result.key);
                     }}
                   >
                     <span>${result.label}</span>

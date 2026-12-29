@@ -11,6 +11,7 @@ interface EditorElement extends HTMLElement {
   setConfig(config: Simon42StrategyConfig): void;
   updateComplete: Promise<boolean>;
   _expandedPanels: Set<string>;
+  _activeGroup: string;
 }
 
 beforeAll(() => setupLocalize({ language: 'en', locale: { language: 'en' } } as HomeAssistant));
@@ -18,7 +19,8 @@ beforeAll(() => setupLocalize({ language: 'en', locale: { language: 'en' } } as 
 it('starts with a short theme list and keeps the selection when all themes are shown', async () => {
   const themes = { Ayu: {}, 'Dashboard Strategy Soft': {}, Nord: {} };
   const editor = document.createElement('dashboard-strategy-editor') as EditorElement;
-  editor._expandedPanels.add('overview');
+  editor._activeGroup = 'general';
+  editor._expandedPanels.add('design');
   editor.setConfig({});
   editor.hass = { ...makeHass(), themes: { themes } } as unknown as HomeAssistant;
   document.body.appendChild(editor);
