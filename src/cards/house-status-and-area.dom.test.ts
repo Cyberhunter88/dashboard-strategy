@@ -88,6 +88,18 @@ describe('house status card', () => {
     expect(card.shadowRoot!.querySelector('.chips')).toBeNull();
   });
 
+  it.each(['unknown', 'unavailable'])('leaves out entities that are %s until they are back', async (state) => {
+    const hass = statusHass();
+    const offline = Object.keys(hass.states).reduce((next, id) => withState(next, id, state), hass);
+    const card = await mountStatus(CONFIG, offline);
+    expect(card.shadowRoot!.querySelector('.time')).toBeTruthy();
+    expect(card.shadowRoot!.querySelector('.weather')).toBeNull();
+    expect(card.shadowRoot!.querySelector('.chips')).toBeNull();
+    card.hass = withState(offline, 'person.alex', 'not_home');
+    await card.updateComplete;
+    expect(card.shadowRoot!.querySelector('.chips')!.textContent).toContain('Alex');
+  });
+
   it('advances at the full minute and stops when removed', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 29, 15, 46, 30), toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     const card = await mountStatus(CONFIG, statusHass());

@@ -7,6 +7,7 @@
 
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../types/homeassistant';
+import { isUnavailableState } from '../utils/availability-utils';
 import { hasHassPresentationChanged, haveEntityStatesChanged } from '../utils/card-element-utils';
 import { formatEntityDisplayName } from '../utils/name-utils';
 import { localize, onLanguageLoaded, setupLocalize } from '../utils/localize';
@@ -321,8 +322,10 @@ class DashboardStrategyHouseStatusCard extends LitElement {
     return entityIds.map((id) => this._state(id)).filter((state): state is HassEntity => !!state);
   }
 
+  /** Nothing for entities without a known state: a person would otherwise count as away. */
   private _state(entityId: string | undefined): HassEntity | undefined {
-    return entityId ? this.hass?.states[entityId] : undefined;
+    const state = entityId ? this.hass?.states[entityId] : undefined;
+    return isUnavailableState(state?.state) ? undefined : state;
   }
 
   private _moreInfo(entityId: string): void {
