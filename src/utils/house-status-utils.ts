@@ -1,10 +1,14 @@
 // ====================================================================
-// House status — one card instead of clock, date, person and power badges
+// House status — one card instead of clock, date, alarm, person and power badges
 // ====================================================================
 
+import { collectSummaryEntities } from '../cards/summary/summary-data';
+import type { HomeAssistant } from '../types/homeassistant';
 import type { LovelaceSectionConfig } from '../types/lovelace';
 import { DEFAULT_WEATHER_START_ORDER, type Simon42StrategyConfig, type WeatherStartKey } from '../types/strategy';
 import { localize } from './localize';
+import { collectSecurityEntities } from './security-utils';
+import { isUtilityViewEnabled } from './summary-view-utils';
 
 type HouseStatusConfig = Pick<
   Simon42StrategyConfig,
@@ -27,7 +31,26 @@ export function getDefaultWeatherStartOrder(config: HouseStatusConfig): WeatherS
   return ['clock', ...DEFAULT_WEATHER_START_ORDER.filter((key) => key !== 'clock')];
 }
 
+/** Live chips; windows and lights are left out while their summary tile shows the same number. */
+function statusEntities(hass: HomeAssistant, config: Simon42StrategyConfig): Record<string, unknown> {
+  const windows =
+    config.show_windows_summary === true ? [] : collectSummaryEntities(hass, { summary_type: 'windows' }, undefined);
+  const lights =
+    config.show_light_summary !== false ? [] : collectSummaryEntities(hass, { summary_type: 'lights' }, undefined);
+  const { locks } = collectSecurityEntities(hass, config);
+  return {
+    ...(windows.length > 0 ? { window_entities: windows } : {}),
+    ...(locks.length > 0 ? { lock_entities: locks } : {}),
+    ...(config.alarm_entity ? { alarm_entity: config.alarm_entity } : {}),
+    ...(lights.length > 0 ? { light_entities: lights } : {}),
+    ...(isUtilityViewEnabled(config, 'security') ? { security_path: 'security' } : {}),
+    ...(isUtilityViewEnabled(config, 'lights') ? { lights_path: 'lights' } : {}),
+    ...(config.hide_unavailable_entities === true ? { hide_unavailable_entities: true } : {}),
+  };
+}
+
 export function createHouseStatusSection(
+  hass: HomeAssistant,
   config: Simon42StrategyConfig,
   weatherEntity: string | null,
   persons: string[]
@@ -46,6 +69,7 @@ export function createHouseStatusSection(
         ...(weatherEntity && config.show_weather !== false ? { weather_entity: weatherEntity } : {}),
         ...(config.show_person_badges !== false && persons.length > 0 ? { person_entities: persons } : {}),
         ...(config.power_badge_entity ? { power_entity: config.power_badge_entity } : {}),
+        ...statusEntities(hass, config),
         grid_options: { columns: 'full', rows: 'auto' },
       },
     ],

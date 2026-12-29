@@ -41,7 +41,8 @@
     "activity": "Zuletzt aktiv"
   },
   "house_status": {
-    "hello": "Hallo"
+    "hello": "Hallo",
+    "alarm": "Alarm"
   },
   "stacks": {
     "ups": "USV/UPS",

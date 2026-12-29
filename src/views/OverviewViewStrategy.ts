@@ -75,7 +75,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
     const persons = collectPersons(hass, dashboardConfig);
     const weatherEntity = dashboardConfig.weather_entity || findWeatherEntity(hass);
 
-    // The house status card already shows persons and power.
+    // The house status card already shows persons, power and the alarm.
     const houseStatus = usesHouseStatus(dashboardConfig);
     const personBadges =
       !houseStatus && dashboardConfig.show_person_badges !== false
@@ -190,6 +190,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       ...(houseStatus
         ? {
             clock: createHouseStatusSection(
+              hass,
               dashboardConfig,
               weatherEntity ?? null,
               persons.map((person) => person.entity_id)
@@ -198,7 +199,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
           }
         : {}),
       favorites: applyVisibility('overview', createFavoritesSection(hass, dashboardConfig)),
-      alarm: applyVisibility('overview', createAlarmSection(hass, dashboardConfig)),
+      alarm: houseStatus ? null : applyVisibility('overview', createAlarmSection(hass, dashboardConfig)),
       house_mode: applyVisibility('overview', createHouseModeSection(dashboardConfig)),
       search: applyVisibility('overview', createSearchSection(showSearchCard)),
       overview: decorateBlock(

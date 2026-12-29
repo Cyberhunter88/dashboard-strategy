@@ -52,7 +52,7 @@ export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: 
     case 'light_favorites':
       return (config.light_favorite_entities || []).length === 0;
     case 'alarm':
-      return !config.alarm_entity;
+      return !config.alarm_entity || usesHouseStatus(config);
     case 'search':
       return config.show_search_card !== true;
     case 'overview':

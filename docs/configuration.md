@@ -165,7 +165,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 |--------|-----|----------|-------------|
 | `theme` | string | HA-Standard | Theme für alle automatisch generierten Views |
 | `background` | object | — | Hintergrund für alle Views im nativen HA-View-Schema (`image`, `opacity`, `attachment`, `size`, `alignment`, `repeat`); Custom Views können ihn überschreiben |
-| `show_house_status` | boolean | `false` | Haus-Status-Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen und Leistung (`power_badge_entity`). Ersetzt Uhr, Datum sowie Personen- und Leistungs-Badges; `show_weather` und `show_person_badges` gelten weiter. Steht ohne eigene Reihenfolge ganz oben, sonst an der Stelle der Uhr. Eigenes YAML für den Uhr-Block hat Vorrang |
+| `show_house_status` | boolean | `false` | Haus-Status-Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen, offenen Fenstern, Schlössern, Alarmanlage (`alarm_entity`) und Leistung (`power_badge_entity`). Offene Fenster und eingeschaltete Lichter erscheinen nur bei Bedarf und nur, wenn ihre Zusammenfassungs-Kachel aus ist. Ersetzt Uhr, Datum, Alarm-Block sowie Personen- und Leistungs-Badges; `show_weather` und `show_person_badges` gelten weiter. Steht ohne eigene Reihenfolge ganz oben, sonst an der Stelle der Uhr. Eigenes YAML für den Uhr-Block hat Vorrang |
 | `show_clock_card` | boolean | `true` | Uhr auf der Übersicht |
 | `show_person_badges` | boolean | `true` | Automatische Personen-Badges im Header der Übersicht anzeigen |
 | `person_badge_layout` | `"minimal"` \| `"with_state"` \| `"with_state_and_time"` | `"with_state"` | Layout der automatischen Personen-Badges |

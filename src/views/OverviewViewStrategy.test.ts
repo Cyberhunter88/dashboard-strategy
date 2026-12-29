@@ -480,6 +480,45 @@ describe('house status', () => {
     expect(types(view)).not.toContain('custom:button-card');
   });
 
+  it('collects status entities and does not repeat summaries or the alarm block', async () => {
+    const statusHass = makeHass({
+      entities: [
+        { entity_id: 'lock.front', state: 'locked' },
+        { entity_id: 'alarm_control_panel.house', state: 'disarmed' },
+        { entity_id: 'binary_sensor.window', state: 'off', attributes: { device_class: 'window' } },
+        { entity_id: 'binary_sensor.motion', state: 'off', attributes: { device_class: 'motion' } },
+        { entity_id: 'light.hall', state: 'on' },
+      ],
+    });
+    const run = async (extra: Simon42StrategyConfig) => {
+      Registry.resetForTesting();
+      const dashboardConfig = { show_house_status: true, alarm_entity: 'alarm_control_panel.house', ...extra };
+      return overviewStrategy.generate({ dashboardConfig }, statusHass);
+    };
+    const isStatus = (card: LovelaceCardConfig) => card.type === STATUS;
+    const isAlarmTile = (card: LovelaceCardConfig) =>
+      card.type === 'tile' && card.entity === 'alarm_control_panel.house';
+
+    const view = await run({});
+    expect(findCard(view, isStatus)).toMatchObject({
+      window_entities: ['binary_sensor.window'],
+      lock_entities: ['lock.front'],
+      alarm_entity: 'alarm_control_panel.house',
+      security_path: 'security',
+    });
+    expect(findCard(view, isStatus)).not.toHaveProperty('light_entities');
+    expect(findCard(view, isAlarmTile)).toBeUndefined();
+
+    const swapped = await run({ show_light_summary: false, show_windows_summary: true });
+    expect(findCard(swapped, isStatus)).toMatchObject({ light_entities: ['light.hall'] });
+    expect(findCard(swapped, isStatus)).not.toHaveProperty('window_entities');
+    expect(findCard(swapped, isStatus)).not.toHaveProperty('lights_path');
+
+    const free = await run({ weather_start_layout_items: [{ id: 'alarm', type: 'alarm' }] });
+    expect(findCard(free, isAlarmTile)).toBeUndefined();
+    expect(findCard(await run({ show_house_status: false }), isAlarmTile)).toBeTruthy();
+  });
+
   it('gives way to hand-written YAML for the clock block', async () => {
     const view = await generate({
       show_house_status: true,

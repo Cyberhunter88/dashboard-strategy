@@ -266,7 +266,7 @@ export interface Simon42StrategyConfig {
   show_covers_summary?: boolean; // default: true
   show_covers_view?: boolean; // default: false; keeps the view when the summary is hidden
   show_partially_open_covers?: boolean; // default: false
-  show_house_status?: boolean; // default: false; one card replaces clock, date, person and power badges
+  show_house_status?: boolean; // default: false; one card replaces clock, date, alarm block, person and power badges
   show_clock_card?: boolean; // default: true
   show_person_badges?: boolean; // default: true
   person_badge_layout?: PersonBadgeLayout; // default: 'with_state'
