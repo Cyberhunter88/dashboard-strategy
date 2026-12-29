@@ -9,6 +9,8 @@ type OptionalBlockConfig = Pick<
   | 'show_activity_section'
   | 'show_waste_section'
   | 'show_alerts_section'
+  | 'show_weather'
+  | 'show_sun_tiles'
 > &
   HouseStatusConfig;
 
@@ -23,6 +25,8 @@ const LATE_OPTIONAL_BLOCKS: readonly { key: WeatherStartKey; enabled: (config: O
   { key: 'activity', enabled: (config) => config.show_activity_section === true },
   { key: 'timers', enabled: (config) => config.show_timers_section === true },
   { key: 'waste', enabled: (config) => config.show_waste_section === true },
+  // Without the weather this block only holds the sunrise and sunset.
+  { key: 'weather_current', enabled: showsOnlySunTiles },
 ];
 
 export function withEnabledOptionalBlocks(
@@ -59,4 +63,22 @@ export function getDefaultWeatherMode(config: WeatherModeConfig): 'full' | 'comp
 /** An explicit weather setting wins. */
 export function getWeatherStartWeatherMode(config: WeatherModeConfig): 'full' | 'compact_hourly' {
   return config.weather_start_weather_mode ?? getDefaultWeatherMode(config);
+}
+
+type SunTilesConfig = WeatherModeConfig & Pick<Simon42StrategyConfig, 'show_weather' | 'show_sun_tiles'>;
+
+/** By default sunrise and sunset belong to the compact weather of the house status; the option decides otherwise. */
+export function showsSunTiles(config: SunTilesConfig, hasWeather = true): boolean {
+  return (
+    config.show_sun_tiles ??
+    (hasWeather &&
+      config.show_weather !== false &&
+      usesHouseStatus(config) &&
+      getWeatherStartWeatherMode(config) === 'compact_hourly')
+  );
+}
+
+/** The weather is off, but sunrise and sunset stay. */
+export function showsOnlySunTiles(config: Pick<Simon42StrategyConfig, 'show_weather' | 'show_sun_tiles'>): boolean {
+  return config.show_weather === false && config.show_sun_tiles === true;
 }

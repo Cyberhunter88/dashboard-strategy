@@ -1,6 +1,6 @@
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { CONFIG_ALIASES } from './config-aliases';
-import { getDefaultWeatherMode } from './weather-start-defaults';
+import { getDefaultWeatherMode, showsSunTiles } from './weather-start-defaults';
 
 type ScalarOptionKey = {
   [K in keyof Simon42StrategyConfig]-?: NonNullable<Simon42StrategyConfig[K]> extends string | number | boolean
@@ -462,6 +462,7 @@ export function getOptionMetadata(key: string): OptionMetadata<ScalarOptionKey> 
 
 export function getOptionDefault(key: string, config: Simon42StrategyConfig, fallback?: unknown): unknown {
   if (key === 'weather_start_weather_mode') return getDefaultWeatherMode(config);
+  if (key === 'show_sun_tiles') return showsSunTiles({ ...config, show_sun_tiles: undefined });
   // Unset maintenance visibility is intentionally automatic, never false.
   return getOptionMetadata(key)?.defaultValue ?? fallback;
 }

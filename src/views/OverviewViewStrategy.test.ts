@@ -486,6 +486,39 @@ describe('house status', () => {
     expect(await suns({ show_sun_tiles: false })).toHaveLength(0);
   });
 
+  it.each<Simon42StrategyConfig>([
+    { show_house_status: true },
+    {},
+    { show_house_status: true, weather_start_layout_items: [{ id: 'weather', type: 'weather_current' }] },
+    // A saved layout without the weather block still gets the tiles.
+    { show_house_status: true, weather_start_layout_items: [{ id: 'clock', type: 'clock' }] },
+  ])('keeps sunrise and sunset without the weather: %j', async (base) => {
+    const sunHass = makeHass({ entities: [{ entity_id: 'weather.home' }, { entity_id: 'sun.sun' }] });
+    const run = async (extra: Simon42StrategyConfig) => {
+      const dashboardConfig = { ...base, show_weather: false, show_sun_badge: true, ...extra };
+      const view = await overviewStrategy.generate({ dashboardConfig }, sunHass);
+      const section = view.sections!.find((entry) => entry.cards?.some((card) => card.entity === 'sun.sun'));
+      const badges = ((view.badges ?? []) as LovelaceBadgeConfig[]).filter((badge) => badge.entity === 'sun.sun');
+      // The generated order appends the block to the one before, like the weather.
+      const names = section?.cards?.map((card) => card.heading ?? card.name);
+      return { cards: names?.slice(names.indexOf('Sun')), badges: badges.length };
+    };
+    expect(await run({ show_sun_tiles: true })).toEqual({ cards: ['Sun', 'Sunrise', 'Sunset'], badges: 0 });
+    // Dashboards that already switched the weather off stay as they are.
+    expect(await run({})).toEqual({ cards: undefined, badges: 2 });
+  });
+
+  it('adds the sun tiles to the full weather only on request', async () => {
+    const sunHass = makeHass({ entities: [{ entity_id: 'weather.home' }, { entity_id: 'sun.sun' }] });
+    const run = async (extra: Simon42StrategyConfig) => {
+      const dashboardConfig = { weather_start_weather_mode: 'full' as const, ...extra };
+      const view = await overviewStrategy.generate({ dashboardConfig }, sunHass);
+      return view.sections!.flatMap((entry) => entry.cards ?? []).filter((card) => card.entity === 'sun.sun').length;
+    };
+    expect(await run({})).toBe(0);
+    expect(await run({ show_sun_tiles: true })).toBe(2);
+  });
+
   it('tells the security tile which entities have their own tile', async () => {
     const lockHass = makeHass({ entities: [{ entity_id: 'lock.front' }, { entity_id: 'cover.garage' }] });
     const listed = async (extra: Simon42StrategyConfig) => {

@@ -4,6 +4,13 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.56.1
+
+- New: sunrise and sunset can stay without the weather. `show_sun_tiles: true` shows the tiles also with `show_weather: false`, with the full weather and without the house status. In the editor the switch stays available below the weather.
+- Own content can no longer break the dashboard. An empty entry in a list of cards, such as a leftover `-`, took down the whole dashboard with `hide_unavailable_entities`; it is now skipped.
+- Pasted YAML is placed by what it is: a card, a list of cards, a section or a view works in every field for own cards, sections, badges, room content and views. Stacks in a layout block are no longer mistaken for a section.
+- A page that cannot be built shows a message with the reason, and the other pages keep working.
+
 ## 1.56.0
 
 - Fixed: the editor stayed empty for dashboards with custom YAML when a panel with an entity picker was left open (since 1.55.0).

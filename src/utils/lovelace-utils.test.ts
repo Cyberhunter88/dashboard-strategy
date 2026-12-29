@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parsedConfigToSections, withSectionVisibility } from './lovelace-utils';
+import { withSectionVisibility } from './lovelace-utils';
+import { toSections } from './own-content';
 
 describe('withSectionVisibility', () => {
   it('adds a state visibility rule when both entity and state are present', () => {
@@ -31,7 +32,7 @@ describe('withSectionVisibility', () => {
   });
 });
 
-describe('parsedConfigToSections ownership', () => {
+describe('toSections ownership', () => {
   it.each(['array', 'grid', 'sections', 'card'])('keeps %s input untouched when composing sections', async (shape) => {
     const { deepFreeze } = await import('../../tests/fixtures/weather-stacking');
     const cards = [{ type: 'tile', entity: 'sensor.fixture' }];
@@ -50,8 +51,8 @@ describe('parsedConfigToSections ownership', () => {
             : cards[0];
     const original = JSON.stringify(input);
     deepFreeze(input);
-    const first = parsedConfigToSections(input);
-    const second = parsedConfigToSections(input);
+    const first = toSections(input);
+    const second = toSections(input);
     expect(first).toEqual(second);
     expect(first[0]).not.toBe(second[0]);
     expect(first[0].cards).not.toBe(second[0].cards);

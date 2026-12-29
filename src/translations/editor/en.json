@@ -40,6 +40,7 @@
     "show_house_status_weather": "Weather in the card",
     "show_house_status_weather_desc": "Stays even when you turn off the “Weather” section.",
     "show_sun_tiles": "Sunrise and sunset tiles",
+    "show_sun_tiles_desc": "Also works without the weather section.",
     "highlight_lit_areas": "Glow golden while lights are on",
     "highlight_lit_areas_desc": "Area cards glow golden while a light in the room is on.",
     "show_clock_card": "Clock",

@@ -26,6 +26,7 @@
     "areas": "Bereiche",
     "areas_other": "Weitere Bereiche",
     "weather": "Wetter",
+    "sun": "Sonne",
     "weather_today": "Vorschau heute",
     "weather_next_days": "Nächste Tage",
     "energy": "Energie",
@@ -176,6 +177,10 @@
     "room_pins": "Raum-Pins",
     "start_camera_stream": "Live-Stream starten",
     "stop_camera_stream": "Live-Stream stoppen"
+  },
+  "view_error": {
+    "title": "Diese Seite konnte nicht aufgebaut werden",
+    "hint": "Der Rest des Dashboards funktioniert weiter. Prüfe zuletzt eingefügte eigene Karten im Editor."
   },
   "custom_views": {
     "ref_error_title": "Referenzierte View konnte nicht geladen werden",

@@ -39,7 +39,8 @@ import { getWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from
 import { createHouseStatusSection, getHouseStatusEntities } from '../sections/HouseStatusSection';
 import { createWasteSection } from '../sections/WasteSection';
 import { createAlertsSection } from '../sections/AlertsSection';
-import { getWeatherStartWeatherMode } from '../utils/weather-start-defaults';
+import { toBadges } from '../utils/own-content';
+import { showsSunTiles } from '../utils/weather-start-defaults';
 import { localize } from '../utils/localize';
 import { timeStart, timeEnd, debugLog } from '../utils/debug';
 import { resolveAutomaticFeatures } from '../utils/feature-availability';
@@ -136,9 +137,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       });
     }
 
-    const customBadges = (dashboardConfig.custom_badges || [])
-      .filter((b) => b.parsed_config)
-      .map((b) => b.parsed_config as LovelaceBadgeConfig);
+    const customBadges = (dashboardConfig.custom_badges || []).flatMap((badge) => toBadges(badge.parsed_config));
     const powerBadges: LovelaceBadgeConfig[] = [];
     const powerEntity = dashboardConfig.power_badge_entity;
     if (!houseStatus && powerEntity && hass.states[powerEntity]) {
@@ -154,15 +153,13 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       dashboardConfig.show_now_playing_badge === true
         ? createNowPlayingBadges(Registry.getVisibleEntityIdsForDomain('media_player'))
         : [];
-    // The weather block of the house status already shows sunrise and sunset.
-    const sunInWeather =
-      houseStatus &&
-      !!weatherEntity &&
-      dashboardConfig.show_weather !== false &&
-      dashboardConfig.show_sun_tiles !== false &&
-      getWeatherStartWeatherMode(dashboardConfig) === 'compact_hourly';
+    // The weather block may already show sunrise and sunset.
     const sunBadges =
-      dashboardConfig.show_sun_badge === true && !sunInWeather && hass.states['sun.sun'] ? createSunBadges() : [];
+      dashboardConfig.show_sun_badge === true &&
+      hass.states['sun.sun'] &&
+      !showsSunTiles(dashboardConfig, !!weatherEntity)
+        ? createSunBadges()
+        : [];
 
     const overviewBadges = [
       ...personBadges,

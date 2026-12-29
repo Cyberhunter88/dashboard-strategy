@@ -7,7 +7,7 @@ import type { AreaRegistryEntry } from '../../types/registries';
 import type { CustomCard, CustomSection, Simon42StrategyConfig, WeatherStartLayoutItem } from '../../types/strategy';
 import { localize } from '../../utils/localize';
 import { usesHouseStatus } from '../../utils/house-status-utils';
-import { withEnabledOptionalBlocks } from '../../utils/weather-start-defaults';
+import { showsOnlySunTiles, withEnabledOptionalBlocks } from '../../utils/weather-start-defaults';
 import { createDragSortHandlers, moveKey } from '../drag-sort';
 import { requireYaml, withYaml } from '../editor-yaml';
 import type { WeatherStartFloorOption } from '../panels/WeatherStartPanel';
@@ -226,6 +226,9 @@ export class WeatherStartController extends EditorController {
   ): { icon: string; label: string } {
     if (this._isHouseStatusItem(item)) {
       return { icon: 'mdi:home-account', label: localize('sections.house_status') };
+    }
+    if (item.type === 'weather_current' && !item.parsed_config && showsOnlySunTiles(this._config)) {
+      return { icon: 'mdi:weather-sunset', label: localize('sections.sun') };
     }
     return getWeatherStartItemMeta(item, areas, this._getWeatherStartFloorOptions(), customCards, customSections);
   }

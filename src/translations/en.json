@@ -26,6 +26,7 @@
     "areas": "Areas",
     "areas_other": "Other Areas",
     "weather": "Weather",
+    "sun": "Sun",
     "weather_today": "Forecast today",
     "weather_next_days": "Next days",
     "energy": "Energy",
@@ -176,6 +177,10 @@
     "room_pins": "Room Pins",
     "start_camera_stream": "Start live stream",
     "stop_camera_stream": "Stop live stream"
+  },
+  "view_error": {
+    "title": "This page could not be built",
+    "hint": "The rest of the dashboard keeps working. Check recently added own cards in the editor."
   },
   "custom_views": {
     "ref_error_title": "Referenced view could not be loaded",

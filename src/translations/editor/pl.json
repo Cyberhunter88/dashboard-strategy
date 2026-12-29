@@ -40,6 +40,7 @@
     "show_house_status_weather": "Pogoda na karcie",
     "show_house_status_weather_desc": "Zostaje także po wyłączeniu sekcji „Pogoda”.",
     "show_sun_tiles": "Kafelki wschodu i zachodu słońca",
+    "show_sun_tiles_desc": "Działa także bez sekcji pogody.",
     "highlight_lit_areas": "Złota poświata przy włączonym świetle",
     "highlight_lit_areas_desc": "Karty obszarów świecą na złoto, dopóki w pomieszczeniu jest włączone światło.",
     "show_clock_card": "Zegar",
