@@ -1,4 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 
 import type { LovelaceViewBackgroundConfig, MediaSelectorValue } from '../../types/lovelace';
 import type { Simon42StrategyConfig } from '../../types/strategy';
@@ -12,12 +13,27 @@ const BG_IMAGE_FORM_SCHEMA = [
   },
 ];
 
+const BUNDLED_THEME = 'Dashboard Strategy Soft';
+
+/**
+ * Theme packs easily add more than 50 entries, so the picker starts with the
+ * bundled theme and the selected one. A selected theme that is no longer
+ * installed stays listed; otherwise the picker would claim the default is used.
+ */
+export function pickThemeNames(installed: string[], selected: string, showAll: boolean): string[] {
+  const names = installed.filter((name) => showAll || name === BUNDLED_THEME || name === selected);
+  if (selected && !names.includes(selected)) names.push(selected);
+  return names.sort((a, b) => a.localeCompare(b));
+}
+
 export function renderDesignSection(host: StrategyEditorHost): TemplateResult {
   const selectedTheme = host._config.theme || '';
   const background = host._config.background || {};
   const backgroundImage = background.image;
   const opacity = typeof background.opacity === 'number' ? background.opacity : 100;
-  const themeNames = Object.keys(host._hass?.themes.themes || {}).sort((a, b) => a.localeCompare(b));
+  const installedThemes = Object.keys(host._hass?.themes.themes || {});
+  const themeNames = pickThemeNames(installedThemes, selectedTheme, host._showAllThemes);
+  const hasMoreThemes = pickThemeNames(installedThemes, selectedTheme, false).length < installedThemes.length;
 
   return html`
     <div class="form-row">
@@ -27,11 +43,33 @@ export function renderDesignSection(host: StrategyEditorHost): TemplateResult {
         @change=${(event: Event) => themeChanged(host, (event.target as HTMLSelectElement).value.trim())}
       >
         <option value="" ?selected=${!selectedTheme}>${localize('editor.theme_default')}</option>
-        ${themeNames.map(
+        ${repeat(
+          // Keyed: a reused option would keep its selection for another theme.
+          themeNames,
+          (theme) => theme,
           (theme) => html`<option value=${theme} ?selected=${theme === selectedTheme}>${theme}</option>`
         )}
       </select>
     </div>
+    ${
+      hasMoreThemes
+        ? html`<button
+            type="button"
+            class="btn-secondary"
+            style="margin-top: 8px;"
+            aria-expanded=${host._showAllThemes ? 'true' : 'false'}
+            @click=${() => {
+              host._showAllThemes = !host._showAllThemes;
+            }}
+          >
+            ${
+              host._showAllThemes
+                ? localize('editor.theme_show_less')
+                : `${localize('editor.theme_show_all')} (${installedThemes.length})`
+            }
+          </button>`
+        : nothing
+    }
     <div class="description">${localize('editor.theme_desc')}</div>
     <div class="form-row" style="display: block;">
       ${

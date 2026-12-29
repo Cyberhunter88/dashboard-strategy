@@ -307,6 +307,8 @@
     "date_card_native": "Встроенная карточка даты (HA 2026.12+)",
     "date_card_markdown": "Встроенная карточка Markdown",
     "theme_default": "По умолчанию Home Assistant",
+    "theme_show_all": "Показать все установленные темы",
+    "theme_show_less": "Показать меньше тем",
     "theme_desc": "Выберите тему для всех автоматически созданных видов панели. Пользовательские виды со своей YAML-темой сохраняют её. Тема «Dashboard Strategy Soft» находится в папке themes/ проекта и появится здесь после установки в Home Assistant.",
     "background_image": "Фоновое изображение",
     "background_image_desc": "Выберите изображение в диалоге медиа или загрузите его напрямую. Можно также указать путь или URL, например /local/background.jpg.",
