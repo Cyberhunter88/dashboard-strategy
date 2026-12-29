@@ -1,4 +1,4 @@
-import { requireYaml } from './editor-yaml';
+import { isYamlLoaded, requireYaml } from './editor-yaml';
 import type { HomeAssistant } from '../types/homeassistant';
 import { trackOperation } from '../utils/debug';
 import { getConfiguredNavigationPaths } from '../utils/summary-view-utils';
@@ -49,13 +49,15 @@ const ENTITY_FIELDS = new Set([
   'humidity_sensor',
 ]);
 
-/** Per-editor cache; state updates never parse YAML again. */
+/** Per-editor cache; state updates never parse YAML again, except once after js-yaml has loaded. */
 export class ConfigDiagnostics {
   private _config: unknown;
   private _analysis: ConfigAnalysis | undefined;
+  private _withYaml = false;
   analyze(config: unknown): ConfigAnalysis {
-    if (!this._analysis || config !== this._config) {
+    if (!this._analysis || config !== this._config || this._withYaml !== isYamlLoaded()) {
       this._config = config;
+      this._withYaml = isYamlLoaded();
       this._analysis = analyzeConfig(config);
     }
     return this._analysis;
@@ -101,12 +103,15 @@ export function analyzeConfig(config: unknown): ConfigAnalysis {
         if (key === 'navigation_path' && typeof child === 'string' && /^[a-z][a-z0-9_-]*$/.test(child))
           links.push({ path: location, target: child });
         if (key === 'yaml' && typeof child === 'string') {
+          // Entity pickers need the references in the first render, before js-yaml
+          // has loaded. The saved parse result stands in until then.
+          if (!isYamlLoaded()) {
+            walk(record.parsed_config, location, depth + 1);
+            continue;
+          }
           trackOperation('diagnostics-yaml');
-          // Outside the try: a missing js-yaml must fail loudly instead of
-          // caching an analysis without the YAML blocks (see withYaml()).
-          const parser = requireYaml();
           try {
-            walk(parser.load(child), location, depth + 1);
+            walk(requireYaml().load(child), location, depth + 1);
           } catch {
             /* Syntax errors belong to the YAML editor. */
           }

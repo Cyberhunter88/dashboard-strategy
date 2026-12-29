@@ -4,6 +4,17 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.56.0
+
+- Fixed: the editor stayed empty for dashboards with custom YAML when a panel with an entity picker was left open (since 1.55.0).
+- Fixed: with a saved block order the house status was missing from the list in the editor and could not be moved.
+- Fixed: the "Add area" and "Add floor" lists in the editor were far too tall on phones.
+- The option search no longer lists every option of a panel whose description mentions the word.
+- The weather in the house status card and the weather section below are switched separately. Turning off the weather section (`show_weather: false`) keeps the weather in the card; `show_house_status_weather: false` removes it there.
+- New: `show_sun_tiles: false` leaves out the sunrise and sunset tiles below the house status.
+- The security tile of the house status no longer counts locks and other entities again that have their own tile next to it. It then says "Everything else secure" while such an entity is unsafe.
+- Browser Mod screens no longer count as lights in the summary, the lights view and the area cards. Their tile in the room stays.
+
 ## 1.55.1
 
 - Security and windows are one tile: it says "1 window open", "1 unsafe" for locks, doors and detectors, or both. The separate windows tile (`show_windows_summary`) appears only while the security tile is off.

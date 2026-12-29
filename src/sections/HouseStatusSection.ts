@@ -54,8 +54,12 @@ function statusTiles(hass: HomeAssistant, config: Simon42StrategyConfig): Lovela
   const alarm = withBlockUsers(entities.alarm.map(statusTile), config, 'alarm');
   const locks = entities.locks.map(statusTile);
   const extra = entities.extra.map(statusTile);
+  // The security tile does not count again what has its own tile next to it.
+  const listed = [...entities.locks, ...entities.extra];
+  const withoutListed = (card: LovelaceCardConfig): LovelaceCardConfig =>
+    card.summary_type === 'security' && listed.length > 0 ? { ...card, listed_entities: listed } : card;
   const summaries = houseStatusShowsSummaries(config)
-    ? withBlockUsers(createSummaryCards(config, true), config, 'summaries')
+    ? withBlockUsers(createSummaryCards(config, true).map(withoutListed), config, 'summaries')
     : [];
   const isSecurity = (card: LovelaceCardConfig) => card.summary_type === 'security';
 
@@ -106,7 +110,7 @@ export function createHouseStatusSection(
       },
       {
         type: 'custom:dashboard-strategy-house-status-card',
-        ...(weatherEntity && config.show_weather !== false ? { weather_entity: weatherEntity } : {}),
+        ...(weatherEntity && config.show_house_status_weather !== false ? { weather_entity: weatherEntity } : {}),
         ...(config.show_person_badges !== false && persons.length > 0 ? { person_entities: persons } : {}),
         ...(config.power_badge_entity ? { power_entity: config.power_badge_entity } : {}),
         ...countChips(hass, config),

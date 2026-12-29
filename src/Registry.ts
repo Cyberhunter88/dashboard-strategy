@@ -23,7 +23,7 @@ import { timeStart, timeEnd, debugLog } from './utils/debug';
 import { setupLocalize } from './utils/localize';
 import { getEffectiveDeviceAreaId } from './utils/device-utils';
 import { getClimateGroupMembers } from './utils/climate-group-utils';
-import { isEntityDashboardLabelExcluded } from './utils/entity-exclusion';
+import { isBrowserScreen, isEntityDashboardLabelExcluded } from './utils/entity-exclusion';
 
 /**
  * Static singleton registry that holds all HA registry data and provides
@@ -222,7 +222,8 @@ class Registry {
     for (const e of entities) {
       const domain = e.entity_id.substring(0, e.entity_id.indexOf('.'));
       // Keep stateless candidates indexed so a returning state needs no registry rebuild.
-      if (Registry._isEntityVisible(e) && !e.disabled_by) {
+      // Screens are not counted or switched with the lights; their room still shows them.
+      if (Registry._isEntityVisible(e) && !e.disabled_by && !isBrowserScreen(e)) {
         if (!Registry._visibleEntitiesByDomain.has(domain)) Registry._visibleEntitiesByDomain.set(domain, []);
         Registry._visibleEntitiesByDomain.get(domain)?.push(e.entity_id);
       }

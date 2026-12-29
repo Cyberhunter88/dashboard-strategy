@@ -9,7 +9,8 @@ type OptionalBlockConfig = Pick<
   | 'show_activity_section'
   | 'show_waste_section'
   | 'show_alerts_section'
->;
+> &
+  HouseStatusConfig;
 
 /**
  * Overview blocks added after free layouts existed. A saved layout cannot
@@ -33,8 +34,11 @@ export function withEnabledOptionalBlocks(
   // Alerts are only useful where they are seen first.
   const alerts: WeatherStartLayoutItem[] =
     config.show_alerts_section === true && !present.has('alerts') ? [{ id: 'alerts', type: 'alerts' }] : [];
-  if (missing.length === 0 && alerts.length === 0) return items;
-  return [...alerts, ...items, ...missing.map(({ key }) => ({ id: key, type: key }))];
+  // A saved layout without the clock still gets the house status card, first.
+  const houseStatus: WeatherStartLayoutItem[] =
+    usesHouseStatus(config) && !present.has('clock') ? [{ id: 'clock', type: 'clock' }] : [];
+  if (missing.length === 0 && alerts.length === 0 && houseStatus.length === 0) return items;
+  return [...alerts, ...houseStatus, ...items, ...missing.map(({ key }) => ({ id: key, type: key }))];
 }
 
 /** True when the overview has no user-authored order or free-layout items. */

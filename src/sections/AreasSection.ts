@@ -12,6 +12,7 @@ import type { AreaRegistryEntry, EntityRegistryEntry, FloorRegistryEntry } from 
 import type { AreaDisplayType, AreaOptions, Simon42StrategyConfig } from '../types/strategy';
 import { Registry } from '../Registry';
 import { resolveAreaPrimarySensor } from '../utils/badge-utils';
+import { isBrowserScreen } from '../utils/entity-exclusion';
 import type { AreaSensorOverrides } from '../cards/AreaNavigationCard';
 import { localize } from '../utils/localize';
 import { getViewVisibleUsers, unionVisibleUsers, userVisibilityConditions } from '../utils/view-visibility';
@@ -49,7 +50,7 @@ function getAreaCardData(areaId: string, hass: HomeAssistant, context?: AreaCard
   const cached = context?.areas.get(areaId);
   if (cached) return cached;
 
-  const visibleEntities = Registry.getVisibleEntitiesForArea(areaId);
+  const visibleEntities = Registry.getVisibleEntitiesForArea(areaId).filter((entity) => !isBrowserScreen(entity));
   const visibleEntityIds = new Set(visibleEntities.map((entity) => entity.entity_id));
   const excludedEntities = Registry.getEntitiesForArea(areaId)
     .filter((entity) => hass.states[entity.entity_id] && !visibleEntityIds.has(entity.entity_id))

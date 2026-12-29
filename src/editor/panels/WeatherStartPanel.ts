@@ -22,6 +22,8 @@ export interface WeatherStartPanelItem {
   customSection?: CustomSection;
   customSectionIndex: number;
   fixedGridCount: number;
+  /** Cannot be removed from the list. */
+  permanent: boolean;
 }
 
 export interface WeatherStartPanelOptions {
@@ -78,9 +80,10 @@ export function renderWeatherStartOrderPanel(options: WeatherStartPanelOptions):
             customSection,
             customSectionIndex,
             fixedGridCount,
+            permanent,
           }) => {
             const hasOverride = !!item.yaml;
-            const canRemove = item.type !== 'area' && item.type !== 'floor';
+            const canRemove = !permanent && item.type !== 'area' && item.type !== 'floor';
             return html`
               <div>
                 <div

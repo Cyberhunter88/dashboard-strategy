@@ -166,6 +166,8 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `theme` | string | HA-Standard | Theme für alle automatisch generierten Views |
 | `background` | object | — | Hintergrund für alle Views im nativen HA-View-Schema (`image`, `opacity`, `attachment`, `size`, `alignment`, `repeat`); Custom Views können ihn überschreiben |
 | `show_house_status` | boolean | `false` | Haus-Status-Block: Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen und Leistung (`power_badge_entity`), darunter Alarmanlage (`alarm_entity`), Schlösser und die Zusammenfassungen. Der Hintergrund folgt dem Sonnenstand. Offene Fenster und eingeschaltete Lichter erscheinen nur in der Karte, wenn keine Zusammenfassungs-Kachel sie abdeckt. Ersetzt Uhr, Datum, Alarm- und Zusammenfassungs-Block sowie Personen- und Leistungs-Badges; eigenes YAML für den Uhr-Block hat Vorrang |
+| `show_house_status_weather` | boolean | `true` | Wetter in der Haus-Status-Karte, unabhängig vom Abschnitt „Wetter“ (`show_weather`) |
+| `show_sun_tiles` | boolean | `true` | Kacheln für Sonnenauf- und -untergang unter dem Haus-Status |
 | `show_alarm_tile` | boolean | `true` | Kachel der Alarmanlage im Haus-Status |
 | `show_lock_tiles` | boolean | `true` | Kacheln der Türschlösser im Haus-Status |
 | `status_tile_entities` | string[] | `[]` | Weitere Entitäten als Kacheln im Haus-Status |
@@ -206,7 +208,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_area_in_battery_view` | boolean | `false` | Bereichsnamen in Batterie-Kacheln vor dem Entitätsnamen anzeigen |
 | `group_batteries_by_areas` | boolean | `false` | Batterien innerhalb jeder Statusgruppe nach Bereichen gliedern |
 | `unavailable_batteries_bucket` | `'critical' \| 'good'` | `'good'` | Nicht auswertbare Batterien als kritisch oder gut einsortieren |
-| `show_weather` | boolean | `true` | Wetter-Karte |
+| `show_weather` | boolean | `true` | Abschnitt „Wetter“. Das Wetter in der Haus-Status-Karte steuert `show_house_status_weather` |
 | `weather_sensors` | object[] | `[]` | Zusätzliche Sensorzeile über der Wetter-Section (`entity`, optional `icon`, `unit`, `round`) |
 | `show_energy` | boolean | `true` | Energie-Dashboard |
 | `show_energy_distribution_card` | boolean | `true` | Energieverteilungs-Karte in der Energy-Section |

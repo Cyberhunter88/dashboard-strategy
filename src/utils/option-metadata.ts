@@ -94,6 +94,13 @@ export const OPTION_METADATA = {
     labelKey: 'editor.show_house_status',
     values: [true, false],
   },
+  show_house_status_weather: {
+    kind: 'boolean',
+    defaultValue: true,
+    labelKey: 'editor.show_house_status_weather',
+    values: [true, false],
+  },
+  show_sun_tiles: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_sun_tiles', values: [true, false] },
   show_alarm_tile: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_alarm_tile', values: [true, false] },
   show_lock_tiles: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_lock_tiles', values: [true, false] },
   show_clock_card: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_clock_card', values: [true, false] },

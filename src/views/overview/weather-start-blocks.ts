@@ -95,7 +95,11 @@ export function createLargeDateCard(
 }
 
 /** Weather below the house status card, which already shows the current conditions. */
-function createHouseStatusWeatherSection(weatherEntity: string, hass: HomeAssistant): LovelaceSectionConfig {
+function createHouseStatusWeatherSection(
+  weatherEntity: string,
+  config: Simon42StrategyConfig,
+  hass: HomeAssistant
+): LovelaceSectionConfig {
   const forecast = { forecast_type: 'hourly', hours_to_show: 24, show_labels: true } as const;
   const sunTile = (labelKey: string, icon: string, color: string, content: string): LovelaceCardConfig => ({
     type: 'tile',
@@ -107,7 +111,8 @@ function createHouseStatusWeatherSection(weatherEntity: string, hass: HomeAssist
     vertical: false,
     grid_options: { columns: 6, rows: 1 },
   });
-  const showSun = !!hass.states['sun.sun'] && !isDashboardLabelExcluded(hass, 'sun.sun');
+  const showSun =
+    config.show_sun_tiles !== false && !!hass.states['sun.sun'] && !isDashboardLabelExcluded(hass, 'sun.sun');
   return {
     type: 'grid',
     cards: [
@@ -121,8 +126,12 @@ function createHouseStatusWeatherSection(weatherEntity: string, hass: HomeAssist
         type: 'tile',
         entity: weatherEntity,
         name: localize('house_status.next_24_hours'),
-        // The house status card above already shows the condition and the temperature.
-        state_content: ['wind_speed', 'humidity'],
+        // The house status card above usually shows the condition and the temperature already.
+        state_content: [
+          ...(config.show_house_status_weather === false ? ['state', 'temperature'] : []),
+          'wind_speed',
+          'humidity',
+        ],
         vertical: false,
         features: [
           { type: 'temperature-forecast', ...forecast },
@@ -191,7 +200,7 @@ export function createWeatherBlock(
     // The compact tile already contains the hourly forecast.
     if (key === 'weather_current') {
       return usesHouseStatus(config)
-        ? createHouseStatusWeatherSection(weatherEntity, hass)
+        ? createHouseStatusWeatherSection(weatherEntity, config, hass)
         : createCompactWeatherSection(weatherEntity);
     }
     if (key === 'weather_hourly') return null;

@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.55.1`. Unit tests live beside source modules;
+Current development version: `1.56.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -112,6 +112,9 @@ Important behavior:
   `buildClimateTileCardConfig()` so `show_climate_activity` (default on) is respected; the wrapper card keeps the native
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.
 - The security tile names open windows (`countOpenWindows()`); the separate windows tile exists only without it.
+  Entities with their own house status tile reach it as `listed_entities` and are not counted again.
+- Browser Mod screens (`isBrowserScreen()`) are no lamps: they stay out of the light domain index and the area card
+  controls, but keep their tile in the room.
 - Security entities and their attention states come only from `src/utils/security-utils.ts`, shared by the security view
   and the security summary; do not classify them separately.
 - The alerts block (`show_alerts_section`, opt-in) always comes first. What it reports is decided only in
@@ -171,7 +174,7 @@ Important behavior:
 ## Performance constraints
 
 - Keep the entry chunk small and register `ll-strategy-dashboard-strategy` immediately.
-- js-yaml is a lazy `yaml` chunk. Never import `js-yaml` directly: use `requireYaml()` from `src/editor/editor-yaml.ts` inside a user action wrapped in `withYaml()`. The editor preloads the chunk in `connectedCallback`; tests that parse YAML call `preloadYaml()` first.
+- js-yaml is a lazy `yaml` chunk. Never import `js-yaml` directly: use `requireYaml()` from `src/editor/editor-yaml.ts` inside a user action wrapped in `withYaml()`. The editor preloads the chunk in `connectedCallback`; tests that parse YAML call `preloadYaml()` first. Code that runs while rendering must work without it (`isYamlLoaded()`).
 - Dashboard strings live in `src/translations/<lang>.json`; editor-only `editor.*` strings live in `src/translations/editor/<lang>.json` and are registered by `src/editor/editor-translations.ts`, so they never load with the dashboard. Put a new key in the file matching where it renders; `scripts/lint-translations.mjs` rejects `editor.*` keys in the dashboard files.
 - Keep code splitting and content-hashed chunk names; start loading chunks from the entry point.
 - Pre-resolve views in `generate()` rather than returning lazy strategy stubs.

@@ -126,3 +126,24 @@ it('offers the quick start only until own choices exist', async () => {
   await editor.updateComplete;
   expect(find('.preset')).toBeNull();
 });
+
+it('keeps the weather of the house status apart from the weather section', async () => {
+  const both = await mount({ show_house_status: true }, 'header');
+  expect(both.find<HTMLInputElement>('#show-house-status-weather')!.hasAttribute('checked')).toBe(true);
+  expect(both.find('#weather-entity')).toBeNull();
+  // Without the section, its weather entity stays reachable here.
+  const cardOnly = await mount({ show_house_status: true, show_weather: false }, 'header');
+  expect(cardOnly.find('#weather-entity')).not.toBeNull();
+  expect((await mount({}, 'header')).find('#show-house-status-weather')).toBeNull();
+});
+
+it('lists the house status in a saved layout without the clock', async () => {
+  const config = { show_house_status: true, weather_start_layout_items: [{ id: 'waste', type: 'waste' as const }] };
+  const { editor } = await mount({ ...config, show_waste_section: true }, 'sectionOrder');
+  const blocks = [...editor.shadowRoot!.querySelectorAll('.section-order-item')].map((item) => ({
+    text: item.textContent!.replace(/\s+/g, ' ').trim(),
+    removable: item.querySelector('[icon="mdi:delete-outline"]') !== null,
+  }));
+  expect(blocks[0]).toMatchObject({ text: expect.stringContaining('House status'), removable: false });
+  expect(blocks[1]).toMatchObject({ text: expect.stringContaining('Waste'), removable: true });
+});

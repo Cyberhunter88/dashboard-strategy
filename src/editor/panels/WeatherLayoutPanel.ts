@@ -186,6 +186,7 @@ export function renderWeatherLayout(host: WeatherStartController): TemplateResul
       customCardIndex,
       customSection: customSectionIndex >= 0 ? customSections[customSectionIndex] : undefined,
       customSectionIndex,
+      permanent: host._isHouseStatusItem(item),
       fixedGridCount: countNestedFixedGrids(item.parsed_config),
     };
   });

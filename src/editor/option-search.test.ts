@@ -107,6 +107,12 @@ describe('searchOptions', () => {
     expect(keys(searchOptions({}, 'thresholds', false))).toContain('battery_low_threshold');
   });
 
+  it('leaves out options whose panel only mentions the word once others match directly', () => {
+    const found = keys(searchOptions({}, 'waste', false));
+    expect(found).toContain('show_waste_section');
+    expect(found).not.toContain('show_plants_section');
+  });
+
   it('finds overview sections and their switches', () => {
     const found = searchOptions({ show_waste_section: true, show_weather: true }, '', true);
     expect(found).toMatchObject([{ key: 'show_waste_section', panel: 'overviewSections' }]);

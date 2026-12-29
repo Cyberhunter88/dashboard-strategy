@@ -174,6 +174,14 @@ describe('optional layout blocks', () => {
     expect(result.map((item) => item.type)).toEqual(['clock', 'quick_actions', 'media']);
     expect(withEnabledOptionalBlocks(result, config)).toBe(result);
   });
+
+  it('adds the house status to a layout without the clock, so that it can be moved', () => {
+    const items = [{ id: 'waste', type: 'waste' as const }];
+    const config = { show_house_status: true, show_alerts_section: true, weather_start_layout_items: items };
+    const result = withEnabledOptionalBlocks(items, config);
+    expect(result.map((item) => item.type)).toEqual(['alerts', 'clock', 'waste']);
+    expect(withEnabledOptionalBlocks(result, config)).toBe(result);
+  });
 });
 
 describe('windows summary card', () => {
