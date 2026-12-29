@@ -28,6 +28,8 @@ function visibleKeys(host: OptionPanelHost): string[] {
     const meta = builtIn.get(key);
     if (!meta) return houseStatus;
     if (meta.houseStatusOnly && !houseStatus) return false;
+    // The security tile names open windows, so their own tile only matters without it.
+    if (key === 'windows') return host.config.show_security_summary === false;
     return key !== 'locks' || hasLocks(host);
   });
 }

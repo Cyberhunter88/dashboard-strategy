@@ -78,6 +78,11 @@ it('leaves alarm and locks out of the plain summaries', async () => {
   expect(tiles()).not.toContain('locks');
 });
 
+it('offers a windows tile only without the security tile', async () => {
+  expect((await mount({ show_windows_summary: true }, 'summaries')).tiles()).not.toContain('windows');
+  expect((await mount({ show_security_summary: false }, 'summaries')).tiles()).toContain('windows');
+});
+
 it('offers one place for content with a badge and a section', async () => {
   const { find, choose, saved } = await mount({}, 'overviewSections');
   const options = () => [...find<HTMLSelectElement>('#placement-media')!.options].map((option) => option.value);

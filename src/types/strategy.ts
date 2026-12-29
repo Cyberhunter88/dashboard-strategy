@@ -302,7 +302,7 @@ export interface Simon42StrategyConfig {
   show_climate_air_quality?: boolean; // default: false; humidity/CO2 alerts in the climate view
   climate_humidity_threshold?: number; // default: 65 (%)
   climate_co2_threshold?: number; // default: 1200 (ppm)
-  show_windows_summary?: boolean; // default: false; open windows, separate from security
+  show_windows_summary?: boolean; // default: false; open windows, only without the security tile, which already names them
   show_maintenance_tile?: boolean; // default: false; summary tile, opens the maintenance view
   show_energy_view?: boolean; // default: false
   hide_mobile_app_batteries?: boolean; // default: false

@@ -50,7 +50,6 @@ function buildSummaryCards(config: Simon42StrategyConfig, compact = false, slim 
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'security',
-      ...(config.show_windows_summary === true ? { windows_listed: true } : {}),
       hide_unavailable_entities: config.hide_unavailable_entities,
       ...compactConfig,
     });
@@ -78,7 +77,8 @@ function buildSummaryCards(config: Simon42StrategyConfig, compact = false, slim 
     });
   }
 
-  if (config.show_windows_summary === true) {
+  // The security tile already names open windows.
+  if (config.show_windows_summary === true && !showSecuritySummary) {
     summaryCards.push({
       type: 'custom:dashboard-strategy-summary-card',
       summary_type: 'windows',

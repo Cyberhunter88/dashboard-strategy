@@ -74,7 +74,6 @@
     "covers_closed": "Minden árnyékoló zárva",
     "security_unsafe": "biztonsági probléma",
     "security_safe": "Nincs észlelt biztonsági riasztás",
-    "security_rest_safe": "Minden más biztonságban",
     "batteries_critical_one": "akkumulátor kritikus szinten",
     "batteries_critical_many": "akkumulátor kritikus szinten",
     "batteries_ok": "Minden akkumulátor rendben",

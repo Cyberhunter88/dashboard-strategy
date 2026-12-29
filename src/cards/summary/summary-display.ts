@@ -22,13 +22,8 @@ const COLORS = {
   grey: 'var(--disabled-color, #bdbdbd)',
 };
 
-/** `openWindows`: the windows tile next to the security tile reports an open window. */
-export function getSummaryDisplay(
-  type: SummaryType,
-  count: number,
-  heating: number,
-  openWindows = false
-): SummaryDisplay {
+/** `openWindows`: how many of the counted security entities are windows. */
+export function getSummaryDisplay(type: SummaryType, count: number, heating: number, openWindows = 0): SummaryDisplay {
   const hasItems = count > 0;
   switch (type) {
     case 'lights':
@@ -49,15 +44,22 @@ export function getSummaryDisplay(
         color: hasItems ? COLORS.purple : COLORS.grey,
         path: 'covers',
       };
-    case 'security':
+    case 'security': {
+      const others = count - openWindows;
+      const windows = `${openWindows} ${localize(
+        openWindows === 1 ? 'summary.windows_open_one' : 'summary.windows_open_many'
+      )}`;
+      const parts = [
+        ...(others > 0 ? [`${others} ${localize('summary.security_unsafe')}`] : []),
+        ...(openWindows > 0 ? [windows] : []),
+      ];
       return {
         icon: 'mdi:security',
-        name: hasItems
-          ? `${count} ${localize('summary.security_unsafe')}`
-          : localize(openWindows ? 'summary.security_rest_safe' : 'summary.security_safe'),
+        name: hasItems ? parts.join(' · ') : localize('summary.security_safe'),
         color: hasItems ? COLORS.yellow : COLORS.grey,
         path: 'security',
       };
+    }
     case 'batteries':
       return {
         icon: hasItems ? 'mdi:battery-alert' : 'mdi:battery-charging',

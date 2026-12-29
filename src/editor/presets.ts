@@ -15,7 +15,6 @@ export const PRESETS: Readonly<Record<PresetKey, Simon42StrategyConfig>> = {
     show_house_status: true,
     show_alerts_section: true,
     show_climate_summary: true,
-    show_windows_summary: true,
     show_maintenance_tile: true,
     show_agenda_section: true,
     show_todos_section: true,
