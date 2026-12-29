@@ -137,17 +137,11 @@ strategy:
 
 Ein Eintrag ist entweder der Stream-Name (oder eine URL) oder ein Objekt mit `url`, optional `name`, `hd_url` und den Optionen der WebRTC-Karte (`mode`, `muted`, `intersection`, `background`, `server`, ...). Im Editor gibt es pro Raum das Feld „go2rtc-Kamerastreams“ mit einem Eintrag pro Zeile (`stream` oder `stream | Name`); Optionen, die nur per YAML gesetzt wurden, bleiben dabei erhalten. `show_cameras_in_rooms: false` blendet auch diese Streams aus. Die Security- und CCTV-Ansichten zeigen weiterhin nur Kamera-Entitäten.
 
-### Mitgelieferte Themes
+### Mitgeliefertes Theme
 
-Drei optionale Themes liegen in [`themes/dashboard-strategy.yaml`](../themes/dashboard-strategy.yaml), jeweils mit hellem und dunklem Modus:
+Das optionale Theme `Dashboard Strategy Soft` liegt in [`themes/dashboard-strategy.yaml`](../themes/dashboard-strategy.yaml): neutrale Grautöne, feine Rahmen und runde Symbole, mit hellem und dunklem Modus. Farbe zeigt nur, was gerade aktiv ist.
 
-| Theme | Stil |
-|-------|------|
-| `Dashboard Strategy Soft` | Ruhig und neutral: randlose Karten, weicher Schatten, abgerundete Icon-Kacheln |
-| `Dashboard Strategy Warm` | Sand und Terrakotta, abends dunkles Braun |
-| `Dashboard Strategy Glass` | Durchscheinende Karten auf Farbverlauf; die Unschärfe kostet Grafikleistung, daher nicht für alte Wandtablets |
-
-Der Marketplace (HACS) lädt nur die Dashboard-Dateien, deshalb werden die Themes einmalig von Hand eingerichtet:
+Der Marketplace (HACS) lädt nur die Dashboard-Dateien, deshalb wird das Theme einmalig von Hand eingerichtet:
 
 1. Die Datei nach `<config>/themes/` kopieren.
 2. In der `configuration.yaml` sicherstellen (nach einer Änderung Home Assistant neu starten):
@@ -171,6 +165,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 |--------|-----|----------|-------------|
 | `theme` | string | HA-Standard | Theme für alle automatisch generierten Views |
 | `background` | object | — | Hintergrund für alle Views im nativen HA-View-Schema (`image`, `opacity`, `attachment`, `size`, `alignment`, `repeat`); Custom Views können ihn überschreiben |
+| `show_house_status` | boolean | `false` | Haus-Status-Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen und Leistung (`power_badge_entity`). Ersetzt Uhr, Datum sowie Personen- und Leistungs-Badges; `show_weather` und `show_person_badges` gelten weiter. Steht ohne eigene Reihenfolge ganz oben, sonst an der Stelle der Uhr. Eigenes YAML für den Uhr-Block hat Vorrang |
 | `show_clock_card` | boolean | `true` | Uhr auf der Übersicht |
 | `show_person_badges` | boolean | `true` | Automatische Personen-Badges im Header der Übersicht anzeigen |
 | `person_badge_layout` | `"minimal"` \| `"with_state"` \| `"with_state_and_time"` | `"with_state"` | Layout der automatischen Personen-Badges |
@@ -249,6 +244,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `group_by_floors` | boolean | `false` | Bereiche nach Etagen gliedern |
 | `area_display_type` | `"compact"` \| `"picture"` | `"compact"` | Standarddarstellung der Bereichskarten; Bildmodus fällt ohne Bereichsfoto auf kompakt zurück |
 | `show_partially_open_covers` | boolean | `false` | Teiloffene Rollos separat anzeigen |
+| `highlight_lit_areas` | boolean | `true` | Bereichskarten leuchten golden, solange im Raum ein Licht an ist |
 | `show_alerts_on_areas` | boolean | `false` | Alert-Icons auf Bereichskarten |
 | `group_security_by_areas` | boolean | `false` | Sicherheitsansicht nach Bereichen und Etagen gliedern |
 | `hide_hidden_areas_in_security` | boolean | `false` | Auf der Übersicht ausgeblendete Bereiche auch aus Security/CCTV filtern |
@@ -281,7 +277,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_door_contacts_in_rooms` | boolean | `false` | Türkontakte als Badges in Raum-Views |
 | `show_garage_door_contacts_in_rooms` | boolean | `false` | Garagentorkontakte (`binary_sensor`, `device_class: garage_door`) als Badges in Raum-Views |
 | `show_climate_activity` | boolean | `true` | Thermostat-Kacheln leuchten orange, solange `hvac_action` Heizen meldet, und blau beim Kühlen; in Bereitschaft ist das Symbol grau. Gilt für Räume, Klima-View und Favoriten. Geräte ohne `hvac_action` behalten die native Kachel |
-| `extended_tile_controls` | boolean | `false` | Ab HA 2026.11: Farblichter bekommen zusätzlich den Farbton-Regler (`light-color`), Thermostate mit Solltemperatur +/- Tasten (`target-temperature`). Gilt für Lichter-, Klima- und Raum-Views; die Bedienelemente stehen unter der Kachel |
+| `extended_tile_controls` | boolean | `false` | Ab HA 2026.11: Farblichter bekommen zusätzlich den Farbton-Regler (`light-color`), Thermostate mit Solltemperatur die Modus-Tasten (`climate-hvac-modes`). Gilt für Lichter-, Klima- und Raum-Views; die Bedienelemente stehen unter der Kachel |
 | `use_default_area_sort` | boolean | `false` | HA-Sortierung für Bereiche verwenden |
 | `areas_display.hidden` | string[] | `[]` | Ausgeblendete Bereiche |
 | `areas_display.order` | string[] | `[]` | Reihenfolge der Bereiche |

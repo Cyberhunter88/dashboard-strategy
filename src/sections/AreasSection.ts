@@ -175,6 +175,10 @@ export function buildAreaCard(
     const key = kind === 'temperature' ? 'temperature_entity_id' : 'humidity_entity_id';
     if (area[key] !== entityId) sensorOverrides[key] = entityId;
   }
+  const lightEntities =
+    Registry.config.highlight_lit_areas === false
+      ? []
+      : areaData.visibleEntities.map((entity) => entity.entity_id).filter((id) => id.startsWith('light.'));
   const excludeEntities = areaData.excludedEntities.filter((entityId) => !primarySensors.has(entityId));
   const roomPath = `${getDashboardBasePath()}/${area.area_id}`;
   const userVisibility = userVisibilityConditions(getViewVisibleUsers(Registry.config, area.area_id));
@@ -193,6 +197,7 @@ export function buildAreaCard(
     alert_classes: alertClasses && alertClasses.length > 0 ? alertClasses : undefined,
     exclude_entities: excludeEntities.length > 0 ? excludeEntities : undefined,
     ...(Object.keys(sensorOverrides).length > 0 ? { area_sensor_overrides: sensorOverrides } : {}),
+    ...(lightEntities.length > 0 ? { light_entities: lightEntities } : {}),
     features: controls.length > 0 ? [{ type: 'area-controls', controls }] : [],
     features_position: 'inline',
     navigation_path: roomPath,

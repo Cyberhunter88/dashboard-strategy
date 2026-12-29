@@ -14,6 +14,7 @@
     "energy": "Energie"
   },
   "sections": {
+    "house_status": "Haus-Status",
     "overview": "Übersicht",
     "summaries": "Zusammenfassungen",
     "favorites": "Favoriten",
@@ -38,6 +39,9 @@
     "media": "Aktuelle Wiedergabe",
     "timers": "Aktive Timer",
     "activity": "Zuletzt aktiv"
+  },
+  "house_status": {
+    "hello": "Hallo"
   },
   "stacks": {
     "ups": "USV/UPS",

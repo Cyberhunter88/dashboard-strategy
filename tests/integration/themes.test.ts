@@ -22,13 +22,9 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe('bundled themes', () => {
-  it('ships the three documented themes', () => {
-    expect(Object.keys(themes)).toEqual([
-      'Dashboard Strategy Soft',
-      'Dashboard Strategy Warm',
-      'Dashboard Strategy Glass',
-    ]);
+describe('bundled theme', () => {
+  it('ships only the documented theme', () => {
+    expect(Object.keys(themes)).toEqual(['Dashboard Strategy Soft']);
   });
 
   for (const [name, theme] of Object.entries(themes)) {

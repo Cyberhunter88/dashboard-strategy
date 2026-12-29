@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.51.0`. Unit tests live beside source modules;
+Current development version: `1.52.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -14,7 +14,7 @@ Do not rename or remove these identifiers:
 - config type: `custom:dashboard-strategy`
 - strategy: `ll-strategy-dashboard-strategy`
 - views: `ll-strategy-dashboard-strategy-view-{overview,lights,covers,security,batteries,climate,room,cctv,maintenance,energy}`
-- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,maintenance,top-consumers,area,camera,editable,video-tip}-card`
+- cards: `dashboard-strategy-{summary,lights-group,covers-group,batteries,climate-group,climate-tile,maintenance,top-consumers,area,house-status,camera,editable,video-tip}-card`
 - badge: `dashboard-strategy-count-badge`
 - editor: `dashboard-strategy-editor`
 - HACS file: `dashboard-strategy.js`
@@ -98,10 +98,14 @@ Important behavior:
 - Adaptive native tile features are centralized in `src/utils/tile-card-utils.ts` and must only expose features supported by each entity.
   Features newer than the `hacs.json` minimum must be gated with `haVersionAtLeast()` from `src/utils/ha-version.ts`
   (timer actions: 2026.10; alert badge, hue strip and target temperature style: 2026.11; native date card: 2026.12). Multi-feature controls
-  stack below the tile and stay behind the opt-in `extended_tile_controls`.
+  stack below the tile and stay behind the opt-in `extended_tile_controls`. Climates with a single target temperature
+  show the native setpoint control inline; the mode buttons are only the fallback or part of the extended controls.
 - Home Assistant 2026.11 no longer ships `ha-textfield`. Editor free-text fields use `renderTextInput()` from
   `src/editor/text-input.ts`, which renders `ha-input` and falls back to `ha-textfield` on older versions. Do not use
   other internal HA form elements without the same fallback.
+- The house status card (`show_house_status`, opt-in) takes the place of the clock block and replaces the date block and the
+  person/power badges. Decide that only through `usesHouseStatus()` in `src/utils/house-status-utils.ts`; YAML for the clock
+  block wins. Lit area cards (`highlight_lit_areas`) are colored live by the area card wrapper through `--ha-card-*` variables.
 - Climate activity comes only from `src/utils/climate-state-utils.ts`. Build climate tiles with
   `buildClimateTileCardConfig()` so `show_climate_activity` (default on) is respected; the wrapper card keeps the native
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.
@@ -119,7 +123,7 @@ Important behavior:
   `src/cards/group/FloorAreaGroupCard.ts`; change shared behavior there, not in one card.
 - Webpack assigns chunks by path (`webpack.config.ts`): `views/overview/` and `cards/summary/` belong to the core chunk.
   Check the patterns when adding folders.
-- `themes/dashboard-strategy.yaml` holds optional themes with Home Assistant theme variables only (no card-mod). Cards
+- `themes/dashboard-strategy.yaml` holds one optional theme with Home Assistant theme variables only (no card-mod); do not add more. Cards
   must take background, border, radius and shadow from the theme; `tests/integration/themes.test.ts` checks contrast.
 - The room section strategy reuses the room view strategy and folds it into one grid section in
   `src/sections/RoomSection.ts`; options other than `area`/`show_heading` pass through as dashboard options.

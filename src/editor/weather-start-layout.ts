@@ -17,8 +17,8 @@ import type {
   WeatherStartKey,
   WeatherStartLayoutItem,
 } from '../types/strategy';
-import { DEFAULT_WEATHER_START_ORDER } from '../types/strategy';
 import { localize } from '../utils/localize';
+import { getDefaultWeatherStartOrder, usesHouseStatus } from '../utils/house-status-utils';
 import { getWeatherStartWeatherMode } from '../utils/weather-start-defaults';
 import { WEATHER_START_BLOCK_META } from './editor-panel-registry';
 import type { WeatherStartFloorOption } from './panels/WeatherStartPanel';
@@ -30,14 +30,16 @@ const WEATHER_START_BLOCK_META_MAP = new Map<WeatherStartKey, BlockMeta>(
 );
 
 export function getWeatherStartOrder(config: Simon42StrategyConfig): WeatherStartKey[] {
-  return config.weather_start_order || [...DEFAULT_WEATHER_START_ORDER];
+  return config.weather_start_order || getDefaultWeatherStartOrder(config);
 }
 
 /** Whether a built-in block has nothing to show with the current config. */
 export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: WeatherStartKey): boolean {
   switch (key) {
     case 'clock':
-      return config.show_clock_card === false;
+      return config.show_clock_card === false && !usesHouseStatus(config);
+    case 'date':
+      return usesHouseStatus(config);
     case 'weather_current':
     case 'weather_daily':
       return config.show_weather === false;

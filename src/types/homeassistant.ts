@@ -61,6 +61,7 @@ export interface HomeAssistant {
   config: HassConfig;
 
   // UI / locale
+  user?: { name?: string };
   themes: Themes;
   language: string;
   locale: FrontendLocaleData;

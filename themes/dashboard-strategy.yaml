@@ -1,118 +1,46 @@
-# Optional themes for Dashboard Strategy (each with a light and a dark mode).
+# Optional theme for Dashboard Strategy with a light and a dark mode.
 #
 # Copy this file to <config>/themes/ and make sure configuration.yaml contains:
 #
 #   frontend:
 #     themes: !include_dir_merge_named themes
 #
-# Then run the action "frontend.reload_themes" and select a theme in the
+# Then run the action "frontend.reload_themes" and select the theme in the
 # dashboard editor (Layout & design) or in your Home Assistant user profile.
 # Only regular Home Assistant theme variables are used; no card-mod needed.
 
-# Calm and neutral: borderless cards, soft shadow, rounded icon tiles.
+# Neutral greys with fine borders and round icons; color only marks what is active.
 Dashboard Strategy Soft:
   ha-card-border-radius: 18px
-  ha-card-border-width: 0px
-  ha-tile-icon-border-radius: 12px
-  ha-heading-card-title-font-weight: "600"
-  modes:
-    light:
-      primary-color: "#3862cc"
-      accent-color: "#3862cc"
-      state-icon-color: "#3862cc"
-      primary-background-color: "#f2f4f8"
-      secondary-background-color: "#e6e9f0"
-      card-background-color: "#ffffff"
-      primary-text-color: "#1b2130"
-      secondary-text-color: "#5b6477"
-      divider-color: "rgba(27, 33, 48, 0.10)"
-      app-header-background-color: "#f2f4f8"
-      app-header-text-color: "#1b2130"
-      ha-card-box-shadow: "0 1px 2px rgba(27, 33, 48, 0.05), 0 4px 14px rgba(27, 33, 48, 0.06)"
-    dark:
-      primary-color: "#8aa9ff"
-      accent-color: "#8aa9ff"
-      state-icon-color: "#8aa9ff"
-      primary-background-color: "#10131a"
-      secondary-background-color: "#262b37"
-      card-background-color: "#1b1f29"
-      primary-text-color: "#e8ebf2"
-      secondary-text-color: "#a0a8ba"
-      divider-color: "rgba(232, 235, 242, 0.10)"
-      app-header-background-color: "#10131a"
-      app-header-text-color: "#e8ebf2"
-      ha-card-box-shadow: "none"
-
-# Warm and cosy: sand and terracotta by day, dark brown at night.
-Dashboard Strategy Warm:
-  ha-card-border-radius: 22px
-  ha-card-border-width: 0px
-  ha-heading-card-title-font-weight: "600"
-  modes:
-    light:
-      primary-color: "#a94f2d"
-      accent-color: "#a94f2d"
-      state-icon-color: "#a94f2d"
-      primary-background-color: "#f5eee5"
-      secondary-background-color: "#ebe0d3"
-      card-background-color: "#fffaf4"
-      primary-text-color: "#33261d"
-      secondary-text-color: "#725d4e"
-      divider-color: "rgba(51, 38, 29, 0.12)"
-      app-header-background-color: "#f5eee5"
-      app-header-text-color: "#33261d"
-      ha-card-box-shadow: "none"
-    dark:
-      primary-color: "#f0a27e"
-      accent-color: "#f0a27e"
-      state-icon-color: "#f0a27e"
-      primary-background-color: "#17120f"
-      secondary-background-color: "#352a23"
-      card-background-color: "#261e19"
-      primary-text-color: "#f3e8de"
-      secondary-text-color: "#bda99a"
-      divider-color: "rgba(243, 232, 222, 0.11)"
-      app-header-background-color: "#17120f"
-      app-header-text-color: "#f3e8de"
-      ha-card-box-shadow: "none"
-
-# Translucent cards on a color gradient. The blur costs GPU time: prefer one
-# of the other themes on old wall tablets.
-Dashboard Strategy Glass:
-  ha-card-border-radius: 20px
   ha-card-border-width: 1px
-  ha-card-backdrop-filter: "blur(14px)"
-  ha-heading-card-title-font-weight: "600"
+  ha-card-box-shadow: "none"
+  ha-heading-card-title-font-weight: "500"
   modes:
     light:
-      primary-color: "#4a55c8"
-      accent-color: "#4a55c8"
-      state-icon-color: "#4a55c8"
-      primary-background-color: "#e9ecfa"
-      secondary-background-color: "#dce1f5"
+      primary-color: "#2868b0"
+      accent-color: "#2868b0"
+      state-icon-color: "#6b6b73"
+      primary-background-color: "#f4f4f6"
+      secondary-background-color: "#e8e8ec"
       card-background-color: "#ffffff"
-      primary-text-color: "#1c2038"
-      secondary-text-color: "#4d5474"
-      divider-color: "rgba(28, 32, 56, 0.12)"
-      app-header-background-color: "#e9ecfa"
-      app-header-text-color: "#1c2038"
-      lovelace-background: "linear-gradient(145deg, #dbe7ff 0%, #ece4fb 50%, #fde6e4 100%) fixed"
-      ha-card-background: "rgba(255, 255, 255, 0.62)"
-      ha-card-border-color: "rgba(255, 255, 255, 0.75)"
-      ha-card-box-shadow: "0 4px 18px rgba(44, 52, 110, 0.08)"
+      primary-text-color: "#1c1c1e"
+      secondary-text-color: "#5f5f66"
+      divider-color: "rgba(0, 0, 0, 0.10)"
+      ha-card-border-color: "rgba(0, 0, 0, 0.09)"
+      app-header-background-color: "#f4f4f6"
+      app-header-text-color: "#1c1c1e"
+      lovelace-background: "radial-gradient(circle at 0% 0%, #e6ebf7 0%, transparent 45%), radial-gradient(circle at 100% 90%, #f7e9ee 0%, transparent 45%), #f4f4f6"
     dark:
-      primary-color: "#a5b1ff"
-      accent-color: "#a5b1ff"
-      state-icon-color: "#a5b1ff"
-      primary-background-color: "#12142a"
-      secondary-background-color: "#2a2e4d"
-      card-background-color: "#1d203a"
-      primary-text-color: "#eceefb"
-      secondary-text-color: "#b3b8d6"
-      divider-color: "rgba(236, 238, 251, 0.14)"
-      app-header-background-color: "#12142a"
-      app-header-text-color: "#eceefb"
-      lovelace-background: "linear-gradient(145deg, #14213f 0%, #27204a 50%, #3b2140 100%) fixed"
-      ha-card-background: "rgba(255, 255, 255, 0.08)"
-      ha-card-border-color: "rgba(255, 255, 255, 0.12)"
-      ha-card-box-shadow: "none"
+      primary-color: "#6caeef"
+      accent-color: "#6caeef"
+      state-icon-color: "#a6a6a6"
+      primary-background-color: "#111111"
+      secondary-background-color: "#2a2a2a"
+      card-background-color: "#1c1c1c"
+      primary-text-color: "#ededed"
+      secondary-text-color: "#a3a3a3"
+      divider-color: "rgba(255, 255, 255, 0.12)"
+      ha-card-border-color: "rgba(255, 255, 255, 0.14)"
+      app-header-background-color: "#111111"
+      app-header-text-color: "#ededed"
+      lovelace-background: "radial-gradient(circle at 0% 0%, #1a1b2c 0%, transparent 40%), radial-gradient(circle at 100% 90%, #2c1a22 0%, transparent 45%), #111111"

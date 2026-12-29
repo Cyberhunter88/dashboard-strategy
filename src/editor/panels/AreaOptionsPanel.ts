@@ -42,6 +42,7 @@ export function renderAreaOptionsPanel(
           <div class="description">${localize('editor.area_display_type_desc')}</div>
 
           ${toggleRow(host, 'show_switches_on_areas')} ${toggleRow(host, 'show_alerts_on_areas')}
+          ${toggleRow(host, 'highlight_lit_areas', { defaultOn: true })}
         </div>
 
         <div class="option-group">

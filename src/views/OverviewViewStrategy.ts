@@ -8,7 +8,6 @@
 
 import type { HomeAssistant } from '../types/homeassistant';
 import type { Simon42StrategyConfig, SectionKey, WeatherStartKey, CustomCard, HeadingKey } from '../types/strategy';
-import { DEFAULT_WEATHER_START_ORDER } from '../types/strategy';
 import { SECTION_META_BY_KEY, isSectionHiddenByConfig } from '../sections/section-registry';
 import type { LovelaceViewConfig, LovelaceSectionConfig, LovelaceBadgeConfig } from '../types/lovelace';
 import { Registry } from '../Registry';
@@ -36,6 +35,7 @@ import { createMediaSection } from '../sections/MediaSection';
 import { createTimersSection } from '../sections/TimersSection';
 import { createActivitySection } from '../sections/ActivitySection';
 import { createOverviewView } from '../utils/view-builder';
+import { createHouseStatusSection, getDefaultWeatherStartOrder, usesHouseStatus } from '../utils/house-status-utils';
 import { localize } from '../utils/localize';
 import { timeStart, timeEnd, debugLog } from '../utils/debug';
 import { resolveAutomaticFeatures } from '../utils/feature-availability';
@@ -75,9 +75,10 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
     const persons = collectPersons(hass, dashboardConfig);
     const weatherEntity = dashboardConfig.weather_entity || findWeatherEntity(hass);
 
-    // Person badges
+    // The house status card already shows persons and power.
+    const houseStatus = usesHouseStatus(dashboardConfig);
     const personBadges =
-      dashboardConfig.show_person_badges !== false
+      !houseStatus && dashboardConfig.show_person_badges !== false
         ? createPersonBadges(persons, hass, dashboardConfig.person_badge_layout || 'with_state')
         : [];
     const hiddenHeadings = new Set(dashboardConfig.hidden_section_headings || []);
@@ -136,7 +137,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       .map((b) => b.parsed_config as LovelaceBadgeConfig);
     const powerBadges: LovelaceBadgeConfig[] = [];
     const powerEntity = dashboardConfig.power_badge_entity;
-    if (powerEntity && hass.states[powerEntity]) {
+    if (!houseStatus && powerEntity && hass.states[powerEntity]) {
       powerBadges.push({
         type: 'entity',
         entity: powerEntity,
@@ -186,6 +187,16 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       return attachCustomCardsToSection(result, assigned || []);
     };
     const additionalBlocks: Partial<Record<WeatherStartKey, LovelaceSectionConfig | null>> = {
+      ...(houseStatus
+        ? {
+            clock: createHouseStatusSection(
+              dashboardConfig,
+              weatherEntity ?? null,
+              persons.map((person) => person.entity_id)
+            ),
+            date: null,
+          }
+        : {}),
       favorites: applyVisibility('overview', createFavoritesSection(hass, dashboardConfig)),
       alarm: applyVisibility('overview', createAlarmSection(hass, dashboardConfig)),
       house_mode: applyVisibility('overview', createHouseModeSection(dashboardConfig)),
@@ -305,7 +316,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
           createCustomSectionsArray(dashboardConfig.custom_sections || [], hiddenHeadings.has('custom_sections')),
           dashboardConfig,
           hass,
-          dashboardConfig.weather_start_order ?? [...DEFAULT_WEATHER_START_ORDER],
+          dashboardConfig.weather_start_order ?? getDefaultWeatherStartOrder(dashboardConfig),
           dashboardConfig.weather_start_blocks_config ?? {},
           additionalBlocks
         );

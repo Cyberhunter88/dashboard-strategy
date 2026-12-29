@@ -51,12 +51,13 @@ Die Versionsquelle und der automatisierte Release-Ablauf sind in [RELEASE.md](RE
 - **Eigene Karten pro Raum** — YAML, geführte Kacheln oder komplette Sections ober- oder unterhalb der automatischen Raum-Abschnitte
 - **Eigene Badges** — Beliebige Badges via YAML im Header (neben Personen-Chips)
 - **Custom Views** — Eigene Dashboard-Views via YAML oder Live-Referenz auf Views anderer Dashboards
-- **Globales Design** — Theme und natives Hintergrundbild für alle Views; drei optionale Themes (Soft, Warm, Glass) liegen bei, siehe [Mitgelieferte Themes](docs/configuration.md#mitgelieferte-themes)
+- **Haus-Status** — Optionale Karte mit Begrüßung, Uhrzeit, Wetter, Personen und Stromverbrauch (`show_house_status: true`); Räume mit eingeschaltetem Licht leuchten golden
+- **Globales Design** — Theme und natives Hintergrundbild für alle Views; ein optionales modernes Theme liegt bei, siehe [Mitgeliefertes Theme](docs/configuration.md#mitgeliefertes-theme)
 - **Reaktive Updates** — Echtzeit-Aktualisierung via LitElement Custom Cards
 - **Mehrsprachig** — Deutsch, Englisch, Ungarisch, Polnisch und Russisch, automatische Erkennung aus HA-Einstellungen, Fallback auf Englisch
 - **Performance-optimiert** — Code-Split Bundles, Registry-Caching, Tile-Card-Pooling
 - **Raum als Abschnitt** — Ab HA 2026.11 lässt sich ein generierter Raum als „Community-Abschnitt“ in jedes manuelle Dashboard einbauen (`custom:dashboard-strategy-room`)
-- **Aktuelle HA-Bedienelemente** — Timer-Tasten ab HA 2026.10, pulsierende Alert-Badges für Rauch- und Gasmelder ab HA 2026.11, optional Farbton-Regler und Solltemperatur-Tasten (`extended_tile_controls`)
+- **Aktuelle HA-Bedienelemente** — Timer-Tasten ab HA 2026.10, pulsierende Alert-Badges für Rauch- und Gasmelder ab HA 2026.11, Solltemperatur direkt auf der Thermostat-Kachel, optional Farbton-Regler und Modus-Tasten (`extended_tile_controls`)
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -255,9 +256,9 @@ Die Hauptseite des Dashboards zeigt eine Übersicht mit folgenden Bereichen:
 
 **Aktive Timer** — `show_timers_section: true` ergänzt die Übersicht um einen Abschnitt mit allen laufenden oder pausierten Timern. Er blendet sich live aus, sobald kein Timer läuft, und lässt sich wie die anderen Abschnitte frei platzieren. Ab Home Assistant 2026.10 tragen Timer-Kacheln (auch im Helfer-Block der Räume) native Start-, Pause- und Abbrechen-Tasten.
 
-**Heizstatus auf Klima-Kacheln** — Thermostat-Kacheln leuchten orange, solange wirklich geheizt wird, und blau beim Kühlen; in Bereitschaft ist das Symbol grau. Grundlage ist `hvac_action`, das auch Better Thermostat meldet. Geräte ohne diese Angabe behalten die native Kachel. Gilt für Räume, Klima-Ansicht und Favoriten; `show_climate_activity: false` schaltet die Hervorhebung aus.
+**Solltemperatur und Heizstatus auf Klima-Kacheln** — Thermostat-Kacheln zeigen rechts die eingestellte Temperatur mit −/+ Tasten, links Aktivität und Ist-Temperatur. Sie leuchten orange, solange wirklich geheizt wird, und blau beim Kühlen; in Bereitschaft ist das Symbol grau. Grundlage ist `hvac_action`, das auch Better Thermostat meldet. Geräte ohne diese Angabe behalten die native Kachel. Gilt für Räume, Klima-Ansicht und Favoriten; `show_climate_activity: false` schaltet die Hervorhebung aus.
 
-**Erweiterte Kachel-Steuerung** — `extended_tile_controls: true` ergänzt ab Home Assistant 2026.11 Farblichter um den Farbton-Regler und Thermostate mit Solltemperatur um +/- Tasten (Lichter-, Klima- und Raum-Ansichten). Die zusätzlichen Bedienelemente stehen unter der Kachel, deshalb ist die Option standardmäßig aus.
+**Erweiterte Kachel-Steuerung** — `extended_tile_controls: true` ergänzt ab Home Assistant 2026.11 Farblichter um den Farbton-Regler und Thermostate mit Solltemperatur um die Modus-Tasten (Lichter-, Klima- und Raum-Ansichten). Die zusätzlichen Bedienelemente stehen unter der Kachel, deshalb ist die Option standardmäßig aus.
 
 **Rauch- & Gasmelder als Alert-Badge** — Ab Home Assistant 2026.11 erscheinen Rauch- und Gasmelder (`binary_sensor`) in den Raum-Badges als natives Alert-Badge, das bei Alarm rot hinterlegt ist und pulsiert. Ältere Versionen behalten das bisherige Badge.
 

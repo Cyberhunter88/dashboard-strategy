@@ -148,7 +148,10 @@ export function createWeatherStartSectionsFromItems(
   const compactDefaultPresentation = usesDefaultWeatherStartLayout(dashboardConfig);
   const areasById = new Map(visibleAreas.map((area) => [area.area_id, area]));
   const normalizedItems = normalizeWeatherStartLayoutItemsForRender(
-    withEnabledOptionalBlocks(items, dashboardConfig),
+    // A saved layout without the clock still gets the house status card, first.
+    additionalBlocks.clock && !items.some((item) => item.type === 'clock')
+      ? [{ id: 'clock', type: 'clock' }, ...withEnabledOptionalBlocks(items, dashboardConfig)]
+      : withEnabledOptionalBlocks(items, dashboardConfig),
     visibleAreas,
     dashboardConfig,
     hass
@@ -187,12 +190,15 @@ export function createWeatherStartSectionsFromItems(
     switch (item.type) {
       case 'clock':
         section =
-          dashboardConfig.show_clock_card !== false
+          additionalBlocks.clock ??
+          (dashboardConfig.show_clock_card !== false
             ? { type: 'grid', cards: [createLargeTimeCard(compactDefaultPresentation)] }
-            : null;
+            : null);
         break;
       case 'date':
-        section = { type: 'grid', cards: [createLargeDateCard(hass, dashboardConfig, compactDefaultPresentation)] };
+        section = additionalBlocks.clock
+          ? null
+          : { type: 'grid', cards: [createLargeDateCard(hass, dashboardConfig, compactDefaultPresentation)] };
         break;
       case 'summaries':
         section = createWeatherStartSummariesSection(dashboardConfig, item.summary_size || 'mini');

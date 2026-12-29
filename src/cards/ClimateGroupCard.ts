@@ -180,8 +180,8 @@ class DashboardStrategyClimateGroupCard extends LitElement {
   private _tile(entityId: string): LovelaceCardElement {
     const config = buildClimateTileCardConfig(this.hass!, entityId, this._config, {
       vertical: false,
-      // Current next to target temperature makes the gap visible at a glance.
-      state_content: ['hvac_action', 'current_temperature', 'temperature'],
+      // The target temperature is shown by the tile control.
+      state_content: ['hvac_action', 'current_temperature'],
       extendedControls: this._config.extended_tile_controls === true,
     });
     let tile = this._tiles.get(entityId);

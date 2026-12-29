@@ -17,12 +17,24 @@ export interface AreaSensorOverrides {
 interface AreaNavigationCardConfig extends LovelaceCardConfig {
   navigation_path: string;
   area_sensor_overrides?: AreaSensorOverrides;
+  /** The card glows while one of these lights is on. */
+  light_entities?: string[];
 }
 
 type NativeAreaCard = HTMLElement & {
   hass?: HomeAssistant;
   setConfig?: (config: LovelaceCardConfig) => void;
   getCardSize?: () => number;
+};
+
+/** Keys of this wrapper that the native card must not receive. */
+const WRAPPER_KEYS = new Set(['navigation_path', 'type', 'area_sensor_overrides', 'light_entities']);
+
+const LIT_COLOR = 'var(--amber-color, #ffc107)';
+const LIT_STYLES = {
+  // ha-card reads both variables, so the glow needs no extra element.
+  '--ha-card-background': `linear-gradient(100deg, color-mix(in srgb, ${LIT_COLOR} 34%, var(--card-background-color, #fff)), color-mix(in srgb, ${LIT_COLOR} 10%, var(--card-background-color, #fff)))`,
+  '--ha-card-border-color': `color-mix(in srgb, ${LIT_COLOR} 60%, transparent)`,
 };
 
 interface LovelaceCardHelpers {
@@ -43,6 +55,7 @@ class DashboardStrategyAreaNavigationCard extends HTMLElement {
   private _areasSource?: HomeAssistant['areas'];
   private _areasOverride?: HomeAssistant['areas'];
   private _pending = false;
+  private _lit = false;
   private _tapStart: { pointerId: number; x: number; y: number } | null = null;
   private _lastPointerNavigation = 0;
   private readonly _boundHandleClick = (ev: MouseEvent) => this._handleClick(ev);
@@ -53,8 +66,10 @@ class DashboardStrategyAreaNavigationCard extends HTMLElement {
   };
 
   set hass(hass: HomeAssistant | undefined) {
+    const statesChanged = this._hass?.states !== hass?.states;
     this._hass = hass;
     this._updateLabel();
+    if (statesChanged && this._updateLit()) this._updateNativeCard();
     if (this._card) this._card.hass = this._nativeHass();
   }
 
@@ -66,6 +81,7 @@ class DashboardStrategyAreaNavigationCard extends HTMLElement {
     this._config = config;
     this._areasOverride = undefined;
     this._updateLabel();
+    this._updateLit();
     this._ensureCard();
   }
 
@@ -165,12 +181,12 @@ class DashboardStrategyAreaNavigationCard extends HTMLElement {
   private _createNativeConfig(): LovelaceCardConfig {
     if (!this._config) return { type: 'area' };
     const areaConfig: LovelaceCardConfig = Object.fromEntries(
-      Object.entries(this._config).filter(
-        ([key]) => key !== 'navigation_path' && key !== 'type' && key !== 'area_sensor_overrides'
-      )
+      Object.entries(this._config).filter(([key]) => !WRAPPER_KEYS.has(key))
     ) as LovelaceCardConfig;
 
     return {
+      // Tints the area icon; an explicit color wins.
+      ...(this._lit ? { color: 'amber' } : {}),
       ...areaConfig,
       type: 'area',
       tap_action: { action: 'none' },
@@ -268,6 +284,18 @@ class DashboardStrategyAreaNavigationCard extends HTMLElement {
 
   getCardSize(): number {
     return this._card?.getCardSize?.() ?? 1;
+  }
+
+  /** Returns whether the lit state changed. */
+  private _updateLit(): boolean {
+    const lit = (this._config?.light_entities ?? []).some((id) => this._hass?.states[id]?.state === 'on');
+    if (lit === this._lit) return false;
+    this._lit = lit;
+    for (const [property, value] of Object.entries(LIT_STYLES)) {
+      if (lit) this.style.setProperty(property, value);
+      else this.style.removeProperty(property);
+    }
+    return true;
   }
 
   private _updateLabel(): void {

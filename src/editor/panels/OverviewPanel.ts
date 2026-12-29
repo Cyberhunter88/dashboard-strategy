@@ -216,7 +216,7 @@ export function renderOverviewDetailsSection(host: OptionPanelHost): TemplateRes
       <div class="description">${localize('editor.power_badge_entity_desc')}</div>
 
       <div class="subsection-title">${localize('editor.overview_blocks')}</div>
-      ${toggleRow(host, 'show_clock_card', { defaultOn: true })}
+      ${toggleRow(host, 'show_house_status')} ${toggleRow(host, 'show_clock_card', { defaultOn: true })}
       ${entitySelectRow(
         host,
         'alarm_entity',
