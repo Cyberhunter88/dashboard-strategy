@@ -1,4 +1,5 @@
 import { deepFreeze, makeWeatherStackingFixture } from '../fixtures/weather-stacking';
+import { EDITOR_NAV_GROUPS } from '../../src/editor/editor-panel-registry';
 import '../../src/dashboard-strategy';
 import { Registry } from '../../src/Registry';
 import { makeOptimizationFixture } from '../fixtures/optimization';
@@ -363,12 +364,16 @@ async function layout(sidebar: boolean) {
   const editor = await strategy().getConfigElement() as TestCard;
   editor.setConfig(config); editor.hass = hass; content.appendChild(editor);
   content.prepend(editor);
-  (editor as any)._expandedPanels = new Set(['overview', 'summaries', 'section-order', 'diagnostics', 'areas', 'area-options', 'custom-content']);
+  (editor as any)._expandedPanels = new Set(EDITOR_NAV_GROUPS.flatMap((group) => group.panels));
   (editor as any).rooms._expandedAreas = new Set(['room_0']);
   (editor as any)._diagnosticsChecked = true;
   await (editor as any).rooms._loadAreaEntities('room_0');
   await settle(summary); await settle(batteries); await settle(editor);
-  assert(document.documentElement.scrollWidth <= innerWidth + 1, 'Horizontal page overflow');
+  for (const { key } of EDITOR_NAV_GROUPS) {
+    (editor as any)._activeGroup = key;
+    await settle(editor);
+    assert(document.documentElement.scrollWidth <= innerWidth + 1, `Horizontal page overflow in editor tab ${key}`);
+  }
   return { width: innerWidth, sidebar, contentWidth: content.clientWidth };
 }
 
@@ -393,14 +398,25 @@ async function checkEditor() {
     await settle(editor);
   };
   await jumpTo('battery_low_threshold');
-  assert(editor._expandedPanels.has('details'), 'Panel navigation did not expand its target');
-  assert(editor.shadowRoot.querySelector('[data-panel-key="details"] .panel-header') ===
+  assert(editor._expandedPanels.has('batteryPage'), 'Panel navigation did not expand its target');
+  assert(editor.shadowRoot.querySelector('#battery-low-threshold') ===
     editor.shadowRoot.activeElement, 'Panel navigation did not focus its target');
   assert(events.length === 0, 'Panel navigation changed configuration');
   await jumpTo('compact_overview_summaries');
   (editor.shadowRoot.querySelector('#compact-overview-summaries') as HTMLInputElement).click();
   await settle(editor);
   assert(events.at(-1)?.compact_overview_summaries === true, 'Compact overview option did not save');
+  await jumpTo('status_tile_order');
+  const tileKeys = () => [...editor.shadowRoot.querySelectorAll('.status-tile')].map((tile: any) => tile.dataset.tileKey);
+  const second = tileKeys()[1];
+  (editor.shadowRoot.querySelectorAll('.status-tile')[1].querySelector('.stack-move-button') as HTMLElement).click();
+  await settle(editor);
+  assert(tileKeys()[0] === second, 'Status tile did not move up');
+  await jumpTo('show_now_playing_badge');
+  assert(editor.shadowRoot.activeElement?.id === 'placement-media', 'Badge search did not reach the placement choice');
+  await jumpTo('show_todos_section');
+  (editor.shadowRoot.querySelector('#show-todos-section') as HTMLInputElement).click();
+  await settle(editor);
   await jumpTo('hide_completed_todos');
   (editor.shadowRoot.querySelector('#hide-completed-todos') as HTMLInputElement).click();
   await settle(editor);
@@ -441,14 +457,16 @@ async function checkEditor() {
   await settle(editor);
   assert(events.at(-1)?.custom_cards.at(-1).parsed_config.content === 'Browser card', 'Picker save failed');
   assert(!editor.cardPicker.isOpen, 'Picker did not close');
-  editor._config = { ...editor._config, cctv_show_activity: true };
-  editor._expandedPanels.add('views');
+  editor._config = { ...editor._config, show_cctv_view: true, cctv_show_activity: true };
+  editor._activeGroup = 'pages';
+  editor._expandedPanels.add('securityPage');
   editor.requestUpdate(); await settle(editor);
   const cameraEvents = editor.shadowRoot.querySelector('#show-camera-events') as HTMLInputElement;
   assert(cameraEvents?.checked, 'Legacy CCTV config did not show enabled LLM timelines');
   cameraEvents.click(); await settle(editor);
   assert(events.at(-1)?.show_camera_events === false && events.at(-1)?.cctv_show_activity === true,
     'Independent LLM toggle did not preserve native activity');
+  editor._activeGroup = 'rooms';
   editor._expandedPanels.add('areas');
   editor.rooms._expandedAreas.add('room_0');
   await editor.rooms._loadAreaEntities('room_0'); editor.requestUpdate(); await settle(editor);

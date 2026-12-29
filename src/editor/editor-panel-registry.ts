@@ -3,67 +3,85 @@ import { localize } from '../utils/localize';
 import type { PanelMeta } from './panels/panel-shell';
 
 export type EditorPanelKey =
-  | 'overview'
+  | 'header'
   | 'summaries'
+  | 'overviewSections'
   | 'favorites'
+  | 'sectionOrder'
   | 'areas'
-  | 'appearance'
-  | 'details'
+  | 'areaCards'
   | 'areaOptions'
   | 'roomPins'
-  | 'views'
-  | 'advanced'
-  | 'sectionOrder'
-  | 'overviewSections'
+  | 'navigation'
+  | 'lightsPage'
+  | 'coversPage'
+  | 'securityPage'
+  | 'climatePage'
+  | 'batteryPage'
+  | 'design'
+  | 'visibility'
   | 'customContent'
   | 'diagnostics';
 
-/** Editor layout: every panel appears in exactly one group, in this order. */
-export const EDITOR_NAV_GROUPS: readonly { labelKey: string; panels: readonly EditorPanelKey[] }[] = [
+export type EditorGroupKey = 'start' | 'rooms' | 'pages' | 'general';
+
+/** Editor tabs: every panel appears in exactly one group, in this order. */
+export const EDITOR_NAV_GROUPS: readonly {
+  key: EditorGroupKey;
+  icon: string;
+  panels: readonly EditorPanelKey[];
+}[] = [
   {
-    labelKey: 'editor.section_overview',
-    panels: ['overview', 'overviewSections', 'sectionOrder', 'appearance', 'summaries', 'details', 'favorites'],
+    key: 'start',
+    icon: 'mdi:home-outline',
+    panels: ['header', 'summaries', 'overviewSections', 'favorites', 'sectionOrder'],
   },
-  { labelKey: 'editor.section_areas_rooms', panels: ['areas', 'areaOptions', 'roomPins', 'views'] },
-  { labelKey: 'editor.section_advanced', panels: ['advanced', 'customContent', 'diagnostics'] },
+  { key: 'rooms', icon: 'mdi:floor-plan', panels: ['areas', 'areaCards', 'areaOptions', 'roomPins'] },
+  {
+    key: 'pages',
+    icon: 'mdi:tab',
+    panels: ['navigation', 'lightsPage', 'coversPage', 'securityPage', 'climatePage', 'batteryPage'],
+  },
+  { key: 'general', icon: 'mdi:cog-outline', panels: ['design', 'visibility', 'customContent', 'diagnostics'] },
 ];
 
-const PANEL_DEFINITIONS: Record<EditorPanelKey, { key: string; icon: string; labelKey: string }> = {
-  overview: { key: 'overview', icon: 'mdi:view-dashboard-outline', labelKey: 'editor.panel_overview' },
-  summaries: { key: 'summaries', icon: 'mdi:counter', labelKey: 'editor.section_summaries' },
-  favorites: { key: 'favorites', icon: 'mdi:star-outline', labelKey: 'editor.section_favorites' },
-  areas: { key: 'areas', icon: 'mdi:floor-plan', labelKey: 'editor.section_area_views' },
-  appearance: { key: 'appearance', icon: 'mdi:palette-outline', labelKey: 'editor.section_overview_details' },
-  details: { key: 'details', icon: 'mdi:tune-variant', labelKey: 'editor.section_summary_details' },
-  areaOptions: { key: 'area-options', icon: 'mdi:home-edit-outline', labelKey: 'editor.section_areas' },
-  roomPins: { key: 'room-pins', icon: 'mdi:pin-outline', labelKey: 'editor.section_room_pins' },
-  views: { key: 'views', icon: 'mdi:tab', labelKey: 'editor.section_views' },
-  advanced: { key: 'advanced-options', icon: 'mdi:cog-outline', labelKey: 'editor.section_advanced_options' },
-  sectionOrder: { key: 'section-order', icon: 'mdi:sort', labelKey: 'editor.section_order' },
-  overviewSections: {
-    key: 'overview-sections',
-    icon: 'mdi:view-grid-outline',
-    labelKey: 'editor.section_overview_sections',
-  },
-  customContent: {
-    key: 'custom-content',
-    icon: 'mdi:view-grid-plus-outline',
-    labelKey: 'editor.section_custom_content',
-  },
-  diagnostics: { key: 'diagnostics', icon: 'mdi:clipboard-check-outline', labelKey: 'editor.diagnostics_title' },
+const PANEL_ICONS: Record<EditorPanelKey, string> = {
+  header: 'mdi:home-account',
+  summaries: 'mdi:counter',
+  overviewSections: 'mdi:view-grid-outline',
+  favorites: 'mdi:star-outline',
+  sectionOrder: 'mdi:sort',
+  areas: 'mdi:home-edit-outline',
+  areaCards: 'mdi:card-outline',
+  areaOptions: 'mdi:door-open',
+  roomPins: 'mdi:pin-outline',
+  navigation: 'mdi:tab',
+  lightsPage: 'mdi:lightbulb-group-outline',
+  coversPage: 'mdi:window-shutter',
+  securityPage: 'mdi:shield-home-outline',
+  climatePage: 'mdi:thermometer',
+  batteryPage: 'mdi:battery-heart-outline',
+  design: 'mdi:palette-outline',
+  visibility: 'mdi:eye-outline',
+  customContent: 'mdi:view-grid-plus-outline',
+  diagnostics: 'mdi:clipboard-check-outline',
 };
 
 export function editorPanelMeta(key: EditorPanelKey): PanelMeta {
-  const definition = PANEL_DEFINITIONS[key];
   return {
-    key: definition.key,
-    icon: definition.icon,
-    label: localize(definition.labelKey),
+    key,
+    icon: PANEL_ICONS[key],
+    label: localize(`editor.panel_${key}`),
     description: localize(`editor.panel_desc_${key}`),
   };
 }
 
+export function editorGroupOf(panel: EditorPanelKey): EditorGroupKey {
+  return EDITOR_NAV_GROUPS.find((group) => group.panels.includes(panel))!.key;
+}
+
 export const WEATHER_START_BLOCK_META: Readonly<Record<WeatherStartKey, { icon: string; labelKey: string }>> = {
+  alerts: { icon: 'mdi:bell-alert-outline', labelKey: 'weather_start_blocks.alerts' },
   clock: { icon: 'mdi:clock-outline', labelKey: 'weather_start_blocks.clock' },
   date: { icon: 'mdi:calendar-today', labelKey: 'weather_start_blocks.date' },
   summaries: { icon: 'mdi:view-dashboard-outline', labelKey: 'weather_start_blocks.summaries' },

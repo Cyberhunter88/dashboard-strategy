@@ -10,6 +10,7 @@ import type { HassEntity, HomeAssistant } from '../types/homeassistant';
 import { hasHassPresentationChanged, haveEntityStatesChanged } from '../utils/card-element-utils';
 import { formatEntityDisplayName } from '../utils/name-utils';
 import { localize, onLanguageLoaded, setupLocalize } from '../utils/localize';
+import { formatClockTime, profileLanguage, profileTimeZone } from '../utils/time-format';
 
 interface HouseStatusCardConfig {
   weather_entity?: string;
@@ -47,16 +48,10 @@ const MINUTE = 60_000;
 
 /** Time and date follow the format and time zone of the Home Assistant profile. */
 export function formatHouseStatusTime(now: Date, hass: HomeAssistant): { time: string; date: string } {
-  const locale = hass.locale;
-  const language = locale?.language || hass.language || 'en';
-  const timeZone = locale?.time_zone === 'server' ? hass.config?.time_zone : undefined;
-  const format = locale?.time_format;
-  const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit', timeZone };
-  if (format === '12') time.hour12 = true;
-  if (format === '24') time.hourCycle = 'h23';
+  const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
   return {
-    time: new Intl.DateTimeFormat(format === 'system' ? undefined : language, time).format(now),
-    date: new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long', timeZone }).format(now),
+    time: formatClockTime(now, hass),
+    date: new Intl.DateTimeFormat(profileLanguage(hass), { ...options, timeZone: profileTimeZone(hass) }).format(now),
   };
 }
 

@@ -11,6 +11,7 @@ import type { LovelaceViewBackgroundConfig } from './lovelace';
 // -- Section Ordering -------------------------------------------------
 
 export type SectionKey =
+  | 'alerts'
   | 'overview'
   | 'custom_cards'
   | 'custom_sections'
@@ -53,6 +54,11 @@ export type HeadingKey =
   | 'waste';
 
 export type LightsSortBy = 'last_changed' | 'name';
+/** What the "important now" block can report. */
+export type AlertKind = 'danger' | 'weather' | 'rain_windows' | 'waste' | 'appliances';
+/** Built-in tiles of the house status; summaries use the same keys. */
+export type StatusTileKey =
+  'alarm' | 'locks' | 'security' | 'lights' | 'covers' | 'batteries' | 'climate' | 'windows' | 'maintenance';
 export type PersonBadgeLayout = 'minimal' | 'with_state' | 'with_state_and_time';
 export interface WeatherSensorConfig {
   entity: string;
@@ -64,6 +70,7 @@ export interface WeatherSensorConfig {
 // -- Weather-Start Block Ordering --------------------------------------
 
 export type WeatherStartKey =
+  | 'alerts'
   | 'clock'
   | 'date'
   | 'summaries'
@@ -94,6 +101,7 @@ export type WeatherStartKey =
   | 'custom_sections';
 
 export const DEFAULT_WEATHER_START_ORDER: WeatherStartKey[] = [
+  'alerts',
   'house_mode',
   'alarm',
   'summaries',
@@ -271,6 +279,10 @@ export interface Simon42StrategyConfig {
   show_covers_view?: boolean; // default: false; keeps the view when the summary is hidden
   show_partially_open_covers?: boolean; // default: false
   show_house_status?: boolean; // default: false; one card replaces clock, date, alarm block, person and power badges
+  show_alarm_tile?: boolean; // default: true; alarm system tile of the house status
+  show_lock_tiles?: boolean; // default: true; lock tiles of the house status
+  status_tile_order?: string[]; // order of the status tiles: StatusTileKey or an entity of status_tile_entities
+  status_tile_entities?: string[]; // extra entities as tiles in the house status
   show_clock_card?: boolean; // default: true
   show_person_badges?: boolean; // default: true
   person_badge_layout?: PersonBadgeLayout; // default: 'with_state'
@@ -341,6 +353,9 @@ export interface Simon42StrategyConfig {
   show_activity_section?: boolean; // default: false; recent motion/door/window activity (needs logbook)
   show_waste_section?: boolean; // default: false; upcoming waste collections
   waste_entities?: string[]; // default: sensors of the Waste Calendar integration
+  show_alerts_section?: boolean; // default: false; smoke, water, weather warnings, open windows in the rain, waste, appliances
+  alerts_hidden?: AlertKind[]; // default: []; kinds the alerts block leaves out
+  appliance_entities?: string[]; // default: status sensors that know a running and a finished state
   quick_action_entities?: string[]; // scenes, scripts, buttons and other one-tap entities
   show_maintenance_view?: boolean; // default: auto when maintenance data exists
   show_maintenance_activity?: boolean; // default: true

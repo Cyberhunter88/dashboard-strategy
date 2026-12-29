@@ -39,7 +39,8 @@
     "media": "Most szól",
     "timers": "Aktív időzítők",
     "activity": "Legutóbbi aktivitás",
-    "waste": "Hulladékszállítás"
+    "waste": "Hulladékszállítás",
+    "alerts": "Most fontos"
   },
   "house_status": {
     "hello": "Szia",
@@ -73,6 +74,7 @@
     "covers_closed": "Minden árnyékoló zárva",
     "security_unsafe": "biztonsági probléma",
     "security_safe": "Nincs észlelt biztonsági riasztás",
+    "security_rest_safe": "Minden más biztonságban",
     "batteries_critical_one": "akkumulátor kritikus szinten",
     "batteries_critical_many": "akkumulátor kritikus szinten",
     "batteries_ok": "Minden akkumulátor rendben",
@@ -209,7 +211,8 @@
     "media": "Most szól",
     "timers": "Aktív időzítők",
     "activity": "Legutóbbi aktivitás",
-    "waste": "Hulladékszállítás"
+    "waste": "Hulladékszállítás",
+    "alerts": "Most fontos"
   },
   "cctv": {
     "no_cameras": "Nem található kamera. A kamerák automatikusan megjelennek itt, miután beállítottad őket a Home Assistantban.",
@@ -252,5 +255,14 @@
   "energy_view": {
     "top_consumers": "Legnagyobb pillanatnyi fogyasztók",
     "empty": "Nem található energiaérzékelő. A teljesítmény-, energia-, víz- és gázérzékelők automatikusan megjelennek itt, amint egy területhez vannak rendelve."
+  },
+  "alerts": {
+    "raining": "Esik az eső",
+    "today": "Ma",
+    "tomorrow": "Holnap",
+    "until": "eddig: {time}",
+    "running": "Fut",
+    "finished": "Kész",
+    "remaining": "még {time}"
   }
 }

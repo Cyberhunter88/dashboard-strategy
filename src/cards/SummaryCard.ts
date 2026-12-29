@@ -18,6 +18,7 @@ import {
   collectSummaryEntities,
   countHeating,
   countSummaryEntities,
+  hasListedOpenWindow,
   SUMMARY_CANDIDATE_DOMAINS,
   type SummaryCardConfig,
 } from './summary/summary-data';
@@ -143,7 +144,9 @@ class Simon42SummaryCard extends LitElement {
   private _getDisplay(): SummaryDisplay {
     const heating =
       this._config.summary_type === 'climate' && this.hass ? countHeating(this.hass, this._relevantEntityIds) : 0;
-    return getSummaryDisplay(this._config.summary_type, this._count, heating);
+    const openWindows =
+      this._config.windows_listed === true && !!this.hass && hasListedOpenWindow(this.hass, this._relevantEntityIds);
+    return getSummaryDisplay(this._config.summary_type, this._count, heating, openWindows);
   }
 
   private _handleClick(): void {

@@ -39,6 +39,8 @@ const ENTITY_FIELDS = new Set([
   'room_pin_entities',
   'quick_action_entities',
   'waste_entities',
+  'appliance_entities',
+  'status_tile_entities',
   'favorites',
   'light_favorites',
   'additional',

@@ -150,7 +150,7 @@ export function createWeatherStartSectionsFromItems(
   const normalizedItems = normalizeWeatherStartLayoutItemsForRender(
     // A saved layout without the clock still gets the house status card, first.
     additionalBlocks.clock && !items.some((item) => item.type === 'clock')
-      ? [{ id: 'clock', type: 'clock' }, ...withEnabledOptionalBlocks(items, dashboardConfig)]
+      ? withEnabledOptionalBlocks([{ id: 'clock', type: 'clock' }, ...items], dashboardConfig)
       : withEnabledOptionalBlocks(items, dashboardConfig),
     visibleAreas,
     dashboardConfig,
@@ -315,6 +315,7 @@ export function createWeatherStartSectionsFromItems(
       case 'timers':
       case 'activity':
       case 'waste':
+      case 'alerts':
         // Built once in generate() so section visibility and assigned custom cards apply.
         section = additionalBlocks[item.type] ?? null;
         break;

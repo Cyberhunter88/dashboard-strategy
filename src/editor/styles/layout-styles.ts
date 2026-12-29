@@ -74,13 +74,59 @@ export const layoutStyles = css`
     color: var(--secondary-text-color);
     font-size: 0.85em;
   }
-  /* Rounded card per group; the panels inside are rows separated by lines. */
-  .panel-group-title {
-    margin: 24px 4px 8px;
-    font-size: 14px;
-    font-weight: 500;
+  .option-search-changed {
+    align-self: flex-end;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--divider-color, #e8e8e8);
+    border-radius: 16px;
+    background: none;
     color: var(--secondary-text-color);
+    font-size: 13px;
+    cursor: pointer;
   }
+  .option-search-changed[aria-pressed='true'] {
+    border-color: var(--primary-color);
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
+    color: var(--primary-text-color);
+  }
+  .editor-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin: 12px 0;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--secondary-background-color);
+  }
+  .editor-tab {
+    --mdc-icon-size: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 2px;
+    border: none;
+    border-radius: 12px;
+    background: none;
+    color: var(--secondary-text-color);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .editor-tab > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .editor-tab[aria-selected='true'] {
+    background: var(--card-background-color, #fff);
+    color: var(--primary-color);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  }
+  /* The panels of the open tab are rows separated by lines. */
   .panel-group {
     border: 1px solid var(--divider-color, #e8e8e8);
     border-radius: var(--ha-card-border-radius, 12px);

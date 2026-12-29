@@ -5,13 +5,14 @@
 // ====================================================================
 
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 
 import type { HomeAssistant } from '../types/homeassistant';
 import type { AreaRegistryEntry } from '../types/registries';
 import type { AreasDisplay, Simon42StrategyConfig } from '../types/strategy';
 import { hasHassPresentationChanged } from '../utils/card-element-utils';
 import { timeEnd, timeStart } from '../utils/debug';
-import { loadLanguage, localize, onLanguageLoaded } from '../utils/localize';
+import { loadLanguage, onLanguageLoaded } from '../utils/localize';
 import { normalizeAreasDisplay } from '../utils/name-utils';
 import { getOptionDefault } from '../utils/option-metadata';
 import { normalizeStrategyConfig } from '../utils/strategy-config';
@@ -25,29 +26,40 @@ import { RoomsController } from './controllers/rooms-controller';
 import { WeatherStartController } from './controllers/weather-start-controller';
 import { buildPersistentConfig } from './editor-config-utils';
 import { dispatchStrategyConfigChanged } from './editor-host';
-import { EDITOR_NAV_GROUPS, editorPanelMeta, type EditorPanelKey } from './editor-panel-registry';
+import {
+  EDITOR_NAV_GROUPS,
+  editorGroupOf,
+  editorPanelMeta,
+  type EditorGroupKey,
+  type EditorPanelKey,
+} from './editor-panel-registry';
 import { strategyEditorStyles } from './editor-styles';
 import './editor-translations';
 import { preloadYaml, withYaml } from './editor-yaml';
 import { EntitySelectOptions } from './entity-select-options';
-import { renderAreaOptionsPanel } from './panels/AreaOptionsPanel';
+import { panelForConfigPath } from './option-search';
+import { renderAreaCardsPanel, renderAreaOptionsPanel } from './panels/AreaOptionsPanel';
 import { renderCardPickerOverlay } from './panels/CardPickerPanel';
 import { renderCustomContentPanel } from './panels/CustomContentPanel';
 import { renderDiagnosticsPanel } from './panels/DiagnosticsPanel';
 import { renderFavoritesSection, renderRoomPinsSection } from './panels/EntityListPanel';
 import { renderOptionSearch, type OptionSearchHost } from './panels/OptionSearchPanel';
+import { renderDesignPanel, renderHeaderPanel, renderOverviewSectionsPanel } from './panels/OverviewPanel';
 import {
-  renderAdvancedOptionsSection,
-  renderBasicOverviewSection,
-  renderOverviewDetailsSection,
-  renderOverviewSectionsPanel,
-} from './panels/OverviewPanel';
+  renderBatteryPagePanel,
+  renderClimatePagePanel,
+  renderCoversPagePanel,
+  renderLightsPagePanel,
+  renderNavigationPanel,
+  renderSecurityPagePanel,
+} from './panels/PagePanels';
 import { renderAreasListSection } from './panels/RoomOptionsPanel';
-import { renderBasicSummariesSection, renderSummaryDetailsSection } from './panels/SummariesPanel';
-import { renderViewsSection } from './panels/ViewsPanel';
+import { renderPresets } from './panels/PresetPanel';
+import { renderSummariesPanel } from './panels/SummariesPanel';
+import { renderVisibilityPanel } from './panels/VisibilityPanels';
 import { renderWeatherLayout } from './panels/WeatherLayoutPanel';
-import type { EntityListState, OptionPanelHost } from './panels/option-panel-host';
-import { loadExpandedPanels, openPanel, renderCollapsiblePanel } from './panels/panel-shell';
+import { toggleRow, type EntityListState, type OptionPanelHost } from './panels/option-panel-host';
+import { loadExpandedPanels, openPanel, renderCollapsiblePanel, renderEditorTabs } from './panels/panel-shell';
 
 // -- Supporting types for the editor ------------------------------------
 
@@ -68,6 +80,7 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
     _optionSearch: { state: true },
     _showChangedOnly: { state: true },
     _showAllThemes: { state: true },
+    _activeGroup: { state: true },
   };
 
   // hass is set externally by HA — use a setter, not a Lit property
@@ -82,6 +95,7 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
   private _diagnosticsChecked = false;
   private _optionSearch = '';
   _showAllThemes = false;
+  _activeGroup: EditorGroupKey = 'start';
   private _showChangedOnly = false;
   private readonly _diagnostics = new ConfigDiagnostics();
   private _openingMeasured = false;
@@ -185,51 +199,71 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
 
   protected render() {
     if (!this._hass) return nothing;
+    // Results replace the menu, so there is only one list to look at.
+    const searching = this._optionSearch.trim() !== '' || this._showChangedOnly;
     return html`
       <div class="card-config">
-        ${renderOptionSearch(this._optionSearchHost)}
-        ${EDITOR_NAV_GROUPS.map(
-          (group) => html`
-            <h2 class="panel-group-title">${localize(group.labelKey)}</h2>
-            <div class="panel-group">
-              ${group.panels.map((key) =>
-                renderCollapsiblePanel(this, editorPanelMeta(key), () => this._renderPanelBody(key))
-              )}
-            </div>
-          `
-        )}
+        ${renderOptionSearch(this._optionSearchHost)} ${searching ? nothing : this._renderActiveGroup()}
       </div>
       ${this.cardPicker.isOpen ? renderCardPickerOverlay(this.cardPicker) : nothing}
+    `;
+  }
+
+  private _renderActiveGroup(): TemplateResult {
+    const group = EDITOR_NAV_GROUPS.find(({ key }) => key === this._activeGroup)!;
+    return html`
+      ${renderEditorTabs(EDITOR_NAV_GROUPS, this._activeGroup, (key) => {
+        this._activeGroup = key;
+      })}
+      ${group.key === 'start' ? renderPresets(this._optionPanelHost) : nothing}
+      <div class="panel-group" id="editor-tab-panel" role="tabpanel" aria-labelledby=${`editor-tab-${group.key}`}>
+        ${repeat(
+          group.panels,
+          (key) => key,
+          (key) => renderCollapsiblePanel(this, editorPanelMeta(key), () => this._renderPanelBody(key))
+        )}
+      </div>
     `;
   }
 
   private _renderPanelBody(key: EditorPanelKey): TemplateResult {
     const options = this._optionPanelHost;
     switch (key) {
-      case 'overview':
-        return renderBasicOverviewSection(options);
+      case 'header':
+        return renderHeaderPanel(options);
+      case 'summaries':
+        return renderSummariesPanel(options);
       case 'overviewSections':
         return renderOverviewSectionsPanel(options);
-      case 'sectionOrder':
-        return renderWeatherLayout(this.weatherStart);
-      case 'appearance':
-        return renderOverviewDetailsSection(options);
-      case 'summaries':
-        return renderBasicSummariesSection(options);
-      case 'details':
-        return renderSummaryDetailsSection(options);
       case 'favorites':
         return renderFavoritesSection(options);
+      case 'sectionOrder':
+        return renderWeatherLayout(this.weatherStart);
       case 'areas':
-        return renderAreasListSection(this.rooms, this._getSortedAreas(), this._getNormalizedAreasDisplay());
+        return html`${renderAreasListSection(this.rooms, this._getSortedAreas(), this._getNormalizedAreasDisplay())}
+        ${toggleRow(options, 'use_default_area_sort')}`;
+      case 'areaCards':
+        return renderAreaCardsPanel(options, (displayType) => this.rooms._globalAreaDisplayTypeChanged(displayType));
       case 'areaOptions':
-        return renderAreaOptionsPanel(options, (displayType) => this.rooms._globalAreaDisplayTypeChanged(displayType));
+        return renderAreaOptionsPanel(options);
       case 'roomPins':
         return renderRoomPinsSection(options);
-      case 'views':
-        return renderViewsSection(options);
-      case 'advanced':
-        return renderAdvancedOptionsSection(options);
+      case 'navigation':
+        return renderNavigationPanel(options);
+      case 'lightsPage':
+        return renderLightsPagePanel(options);
+      case 'coversPage':
+        return renderCoversPagePanel(options);
+      case 'securityPage':
+        return renderSecurityPagePanel(options);
+      case 'climatePage':
+        return renderClimatePagePanel(options);
+      case 'batteryPage':
+        return renderBatteryPagePanel(options);
+      case 'design':
+        return renderDesignPanel(options);
+      case 'visibility':
+        return renderVisibilityPanel(this);
       case 'customContent':
         return renderCustomContentPanel(this.customContent);
       case 'diagnostics':
@@ -253,34 +287,37 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
 
   // -- Navigation -------------------------------------------------------
 
-  private async _jumpToPanel(key: EditorPanelKey): Promise<void> {
-    const panel = editorPanelMeta(key);
-    openPanel(this, panel.key);
+  /** Opens the tab and panel; the search would hide them. */
+  private _showPanel(key: EditorPanelKey): void {
+    this._optionSearch = '';
+    this._showChangedOnly = false;
+    this._activeGroup = editorGroupOf(key);
+    openPanel(this, key);
+  }
+
+  /** Jumps to the option itself, or to the panel while the option is not shown. */
+  private async _jumpToOption(key: EditorPanelKey, option: string): Promise<void> {
+    this._showPanel(key);
     await this.updateComplete;
-    const header = this.shadowRoot?.querySelector<HTMLElement>(`[data-panel-key="${panel.key}"] .panel-header`);
-    header?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    header?.focus({ preventScroll: true });
+    const control =
+      this.shadowRoot?.getElementById(option.replace(/_/g, '-')) ??
+      this.shadowRoot?.querySelector<HTMLElement>(`[data-options~="${option}"] select`);
+    const target = control ?? this.shadowRoot?.querySelector<HTMLElement>(`[data-panel-key="${key}"] .panel-header`);
+    target?.scrollIntoView({ block: control ? 'center' : 'start', behavior: 'smooth' });
+    target?.focus({ preventScroll: true });
+    control
+      ?.closest('.form-row')
+      ?.animate?.([{ background: 'color-mix(in srgb, var(--primary-color) 24%, transparent)' }, {}], 1600);
   }
 
   private async _openDiagnosticLocation(path: string): Promise<void> {
-    const key = path.startsWith('areas_')
-      ? 'areaOptions'
-      : path.startsWith('room_pin')
-        ? 'roomPins'
-        : path.startsWith('weather_start')
-          ? 'sectionOrder'
-          : path.startsWith('custom_')
-            ? 'customContent'
-            : path.includes('favorite') || path.startsWith('quick_action')
-              ? 'favorites'
-              : 'overview';
-    const panel = editorPanelMeta(key);
-    this._expandedPanels.add(panel.key);
+    const key = panelForConfigPath(path);
+    this._showPanel(key);
     const areaId = path.startsWith('areas_options.') ? path.split('.')[1] : undefined;
     if (areaId) this.rooms.expandArea(areaId);
     this.requestUpdate();
     await this.updateComplete;
-    const header = this.shadowRoot?.querySelector(`[data-panel-key="${panel.key}"] .panel-header`);
+    const header = this.shadowRoot?.querySelector(`[data-panel-key="${key}"] .panel-header`);
     const area = areaId
       ? [...(this.shadowRoot?.querySelectorAll<HTMLElement>('.area-item') ?? [])].find(
           (element) => element.dataset.areaId === areaId
@@ -402,14 +439,13 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
       get changedOnly() {
         return editor._showChangedOnly;
       },
-      checkbox: this._renderCheckbox.bind(this),
       setQuery: (query) => {
         editor._optionSearch = query;
       },
       setChangedOnly: (changedOnly) => {
         editor._showChangedOnly = changedOnly;
       },
-      openPanel: (key) => void editor._jumpToPanel(key),
+      openOption: (key, option) => void editor._jumpToOption(key, option),
     };
   }
 
@@ -439,8 +475,7 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
       },
       requestUpdate: this.requestUpdate.bind(this),
       entityOptions: () => editor._entityOptions.all(editor._hass, editor._config),
-      filterEntities: (query, withAreaOnly) =>
-        editor._entityOptions.filter(editor._hass, editor._config, query, withAreaOnly),
+      filterEntities: (query, accept) => editor._entityOptions.filter(editor._hass, editor._config, query, accept),
       sortedAreas: this._getSortedAreas.bind(this),
     };
   }

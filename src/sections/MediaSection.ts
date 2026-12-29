@@ -20,11 +20,15 @@ function activeCondition(entityId: string): LovelaceCondition {
 export function createMediaSection(
   hass: HomeAssistant,
   enabled: boolean,
-  hideHeading = false
+  hideHeading = false,
+  /** Players that already have a tile on the same page. */
+  shownElsewhere: readonly string[] = []
 ): LovelaceSectionConfig | null {
   if (!enabled) return null;
 
-  const playerIds = Registry.getVisibleEntityIdsForDomain('media_player').filter((id) => hass.states[id] !== undefined);
+  const playerIds = Registry.getVisibleEntityIdsForDomain('media_player').filter(
+    (id) => hass.states[id] !== undefined && !shownElsewhere.includes(id)
+  );
   if (playerIds.length === 0) return null;
 
   const cards: LovelaceCardConfig[] = [];

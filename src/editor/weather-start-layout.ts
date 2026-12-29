@@ -18,7 +18,7 @@ import type {
   WeatherStartLayoutItem,
 } from '../types/strategy';
 import { localize } from '../utils/localize';
-import { getDefaultWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
+import { getWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
 import { getWeatherStartWeatherMode } from '../utils/weather-start-defaults';
 import { WEATHER_START_BLOCK_META } from './editor-panel-registry';
 import type { WeatherStartFloorOption } from './panels/WeatherStartPanel';
@@ -28,10 +28,6 @@ type BlockMeta = { icon: string; labelKey: string };
 const WEATHER_START_BLOCK_META_MAP = new Map<WeatherStartKey, BlockMeta>(
   Object.entries(WEATHER_START_BLOCK_META) as [WeatherStartKey, BlockMeta][]
 );
-
-export function getWeatherStartOrder(config: Simon42StrategyConfig): WeatherStartKey[] {
-  return config.weather_start_order || getDefaultWeatherStartOrder(config);
-}
 
 /** Whether a built-in block has nothing to show with the current config. */
 export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: WeatherStartKey): boolean {
@@ -82,6 +78,8 @@ export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: 
       return config.show_timers_section !== true;
     case 'activity':
       return config.show_activity_section !== true;
+    case 'alerts':
+      return config.show_alerts_section !== true;
     case 'waste':
       return config.show_waste_section !== true;
     case 'custom_cards':

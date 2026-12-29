@@ -22,7 +22,13 @@ const COLORS = {
   grey: 'var(--disabled-color, #bdbdbd)',
 };
 
-export function getSummaryDisplay(type: SummaryType, count: number, heating: number): SummaryDisplay {
+/** `openWindows`: the windows tile next to the security tile reports an open window. */
+export function getSummaryDisplay(
+  type: SummaryType,
+  count: number,
+  heating: number,
+  openWindows = false
+): SummaryDisplay {
   const hasItems = count > 0;
   switch (type) {
     case 'lights':
@@ -46,7 +52,9 @@ export function getSummaryDisplay(type: SummaryType, count: number, heating: num
     case 'security':
       return {
         icon: 'mdi:security',
-        name: hasItems ? `${count} ${localize('summary.security_unsafe')}` : localize('summary.security_safe'),
+        name: hasItems
+          ? `${count} ${localize('summary.security_unsafe')}`
+          : localize(openWindows ? 'summary.security_rest_safe' : 'summary.security_safe'),
         color: hasItems ? COLORS.yellow : COLORS.grey,
         path: 'security',
       };

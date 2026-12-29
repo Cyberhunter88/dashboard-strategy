@@ -1,221 +1,172 @@
 // ====================================================================
-// Summary panels — summary toggles and per-summary detail options
+// Status tiles panel — which tiles appear and in which order
+// ====================================================================
+// One list for the house status and the summaries block, so a tile is
+// switched in exactly one place.
 // ====================================================================
 
 import { html, nothing, type TemplateResult } from 'lit';
 
-import type { Simon42StrategyConfig } from '../../types/strategy';
+import { Registry } from '../../Registry';
+import { usesHouseStatus } from '../../utils/house-status-utils';
 import { localize } from '../../utils/localize';
-import { getOptionDefault } from '../../utils/option-metadata';
-import { DEFAULT_CO2_THRESHOLD, DEFAULT_HUMIDITY_THRESHOLD } from '../../views/ClimateAirQuality';
-import { parseEntityList, toggleRow, type OptionPanelHost } from './option-panel-host';
-import { renderTextInput } from '../text-input';
+import { getStatusTileOrder, STATUS_TILES, type StatusTileMeta } from '../../utils/status-tiles';
+import { createDragSortHandlers, moveKey, type DragSortHandlers } from '../drag-sort';
+import { renderEntityPicker } from './EntityListPanel';
+import { isOptionEnabled, selectRow, toggleRow, type OptionPanelHost } from './option-panel-host';
 
-type NumberOptionKey =
-  'battery_critical_threshold' | 'battery_low_threshold' | 'climate_humidity_threshold' | 'climate_co2_threshold';
-
-interface NumberRowOptions {
-  id: string;
-  label: string;
-  defaultValue: number;
-  min: number;
-  max: number;
-  unit: string;
+function hasLocks(host: OptionPanelHost): boolean {
+  return Object.keys(host.hass?.states ?? {}).some(
+    (id) => id.startsWith('lock.') && !(Registry.initialized && Registry.isExcludedByLabel(id))
+  );
 }
 
-/** Number input that ignores out-of-range values and drops the default from YAML. */
-function numberRow(host: OptionPanelHost, key: NumberOptionKey, options: NumberRowOptions): TemplateResult {
-  return html`
-    <div class="form-row">
-      <label for=${options.id} class="form-label">${options.label}</label>
-      <input
-        type="number"
-        id=${options.id}
-        min=${options.min}
-        max=${options.max}
-        .value=${String(host.config[key] ?? options.defaultValue)}
-        style="width: 80px;"
-        @change=${(event: Event) => {
-          const value = parseInt((event.target as HTMLInputElement).value, 10);
-          if (isNaN(value) || value < options.min || value > options.max) return;
-          host.setOption(key, value, options.defaultValue);
-        }}
-      />
-      ${options.unit}
-    </div>
-  `;
-}
-
-function radioRow(id: string, name: string, label: string, checked: boolean, change: () => void): TemplateResult {
-  return html`
-    <div class="form-row choice-row">
-      <input type="radio" id=${id} name=${name} ?checked=${checked} @change=${change} />
-      <label for=${id}>${label}</label>
-    </div>
-  `;
-}
-
-function setOrDelete<K extends keyof Simon42StrategyConfig>(
-  host: OptionPanelHost,
-  key: K,
-  value: Simon42StrategyConfig[K] | undefined
-): void {
-  host.update((config) => {
-    if (value === undefined) delete config[key];
-    else config[key] = value;
+function visibleKeys(host: OptionPanelHost): string[] {
+  const houseStatus = usesHouseStatus(host.config);
+  const builtIn = new Map<string, StatusTileMeta>(STATUS_TILES.map((meta) => [meta.key, meta]));
+  return getStatusTileOrder(host.config).filter((key) => {
+    const meta = builtIn.get(key);
+    if (!meta) return houseStatus;
+    if (meta.houseStatusOnly && !houseStatus) return false;
+    return key !== 'locks' || hasLocks(host);
   });
 }
 
-export function renderBasicSummariesSection(host: OptionPanelHost): TemplateResult {
-  const basic = { description: false } as const;
+function moveTile(host: OptionPanelHost, from: string, to: string): void {
+  // Computed on the full order, so tiles that are not listed right now keep their place.
+  const order = moveKey(getStatusTileOrder(host.config), (key) => key, from, to);
+  if (order) host.setOption('status_tile_order', order, undefined);
+}
+
+function removeEntity(host: OptionPanelHost, entityId: string): void {
+  host.update((config) => {
+    const entities = (config.status_tile_entities ?? []).filter((id) => id !== entityId);
+    if (entities.length > 0) config.status_tile_entities = entities;
+    else delete config.status_tile_entities;
+    if (!config.status_tile_order) return;
+    config.status_tile_order = config.status_tile_order.filter((key) => key !== entityId);
+  });
+}
+
+// The drag state lives in the handlers, so they must survive a re-render.
+const dragHandlers = new WeakMap<OptionPanelHost, DragSortHandlers>();
+
+function getDragHandlers(host: OptionPanelHost): DragSortHandlers {
+  let handlers = dragHandlers.get(host);
+  if (!handlers) {
+    handlers = createDragSortHandlers({
+      itemSelector: '.status-tile',
+      keyOf: (item) => item.dataset.tileKey,
+      clearScope: () => (host.editor as unknown as Element).shadowRoot,
+      onReorder: (dragged, drop) => moveTile(host, dragged, drop),
+    });
+    dragHandlers.set(host, handlers);
+  }
+  return handlers;
+}
+
+function renderTile(host: OptionPanelHost, key: string, index: number, keys: string[]): TemplateResult {
+  const meta = STATUS_TILES.find((tile) => tile.key === key);
+  const drag = getDragHandlers(host);
+  const name = meta
+    ? localize(`editor.${meta.flag}`)
+    : (host.entityOptions().find((entity) => entity.entity_id === key)?.name ?? key);
+  // Without an alarm system there is nothing to switch on.
+  const missingAlarm = key === 'alarm' && !host.config.alarm_entity;
+  const move = (step: -1 | 1) => html`
+    <button
+      type="button"
+      class="stack-move-button"
+      ?disabled=${keys[index + step] === undefined}
+      aria-label=${`${name}: ${localize(step === -1 ? 'editor.move_up' : 'editor.move_down')}`}
+      @click=${() => moveTile(host, key, keys[index + step])}
+    >
+      <ha-icon icon=${step === -1 ? 'mdi:arrow-up' : 'mdi:arrow-down'}></ha-icon>
+    </button>
+  `;
   return html`
-    <div class="section">
-      ${toggleRow(host, 'show_light_summary', { ...basic, defaultOn: true, id: 'basic-show-light-summary' })}
-      ${toggleRow(host, 'show_covers_summary', { ...basic, defaultOn: true, id: 'basic-show-covers-summary' })}
-      ${toggleRow(host, 'show_security_summary', { ...basic, defaultOn: true, id: 'basic-show-security-summary' })}
-      ${toggleRow(host, 'show_climate_summary', { ...basic, id: 'basic-show-climate-summary' })}
-      ${toggleRow(host, 'show_battery_summary', { ...basic, defaultOn: true, id: 'basic-show-battery-summary' })}
-      ${toggleRow(host, 'show_windows_summary')} ${toggleRow(host, 'show_maintenance_tile')}
-      ${toggleRow(host, 'compact_overview_summaries')}
+    <div
+      class="section-order-item status-tile"
+      data-tile-key=${key}
+      draggable="true"
+      @dragstart=${drag.onDragStart}
+      @dragend=${drag.onDragEnd}
+      @dragover=${drag.onDragOver}
+      @dragleave=${drag.onDragLeave}
+      @drop=${drag.onDrop}
+    >
+      <span class="drag-handle"><ha-icon icon="mdi:drag"></ha-icon></span>
+      ${
+        meta
+          ? html`<ha-icon class="section-icon" icon=${meta.icon}></ha-icon>`
+          : html`<ha-icon class="section-icon" icon="mdi:shape-outline"></ha-icon>`
+      }
+      ${
+        meta
+          ? host.checkbox(
+              meta.flag.replace(/_/g, '-'),
+              name,
+              !missingAlarm && isOptionEnabled(host.config, meta.flag, meta.defaultOn),
+              (checked) => host.toggle(meta.flag, checked, meta.defaultOn),
+              missingAlarm
+            )
+          : html`
+              <span class="section-label">${name}</span>
+              <button
+                type="button"
+                class="btn-remove"
+                aria-label=${`${name}: ${localize('editor.remove_entity')}`}
+                @click=${() => removeEntity(host, key)}
+              >
+                <ha-icon icon="mdi:close"></ha-icon>
+              </button>
+            `
+      }
+      <span class="status-tile-moves">${move(-1)}${move(1)}</span>
     </div>
   `;
 }
 
-export function renderSummaryDetailsSection(host: OptionPanelHost): TemplateResult {
-  const config = host.config;
-  const summariesColumns = config.summaries_columns || 2;
-  const unavailableBucket = config.unavailable_batteries_bucket === 'critical' ? 'critical' : 'good';
-  const securityExtraEntities = config.security_extra_entities || [];
-  // A view stays reachable without its summary only through the explicit view switch.
-  const viewSwitch = (summaryShown: boolean, key: 'show_security_view' | 'show_light_view' | 'show_covers_view') =>
-    summaryShown ? nothing : toggleRow(host, key);
-
+export function renderSummariesPanel(host: OptionPanelHost): TemplateResult {
+  const houseStatus = usesHouseStatus(host.config);
+  const keys = visibleKeys(host);
   return html`
     <div class="section">
-      ${radioRow('summaries-2-columns', 'summaries-columns', localize('editor.columns_2'), summariesColumns === 2, () =>
-        setOrDelete(host, 'summaries_columns', undefined)
-      )}
-      ${radioRow('summaries-4-columns', 'summaries-columns', localize('editor.columns_4'), summariesColumns === 4, () =>
-        setOrDelete(host, 'summaries_columns', 4)
-      )}
-      <div class="description">${localize('editor.columns_desc')}</div>
-
-      <div class="subsection-title">${localize('editor.security_options')}</div>
-      ${viewSwitch(config.show_security_summary !== false, 'show_security_view')}
-      ${toggleRow(host, 'group_security_by_areas')} ${toggleRow(host, 'hide_hidden_areas_in_security')}
-      ${toggleRow(host, 'show_security_activity')}
-      <div class="form-row">
-        <label for="security-activity-position" class="form-label"
-          >${localize('editor.security_activity_position')}</label
-        >
-        <select
-          id="security-activity-position"
-          @change=${(event: Event) =>
-            setOrDelete(
-              host,
-              'security_activity_position',
-              (event.target as HTMLSelectElement).value === 'end' ? 'end' : undefined
-            )}
-        >
-          <option value="start" ?selected=${config.security_activity_position !== 'end'}>
-            ${localize('editor.position_start')}
-          </option>
-          <option value="end" ?selected=${config.security_activity_position === 'end'}>
-            ${localize('editor.position_end')}
-          </option>
-        </select>
+      <div class="description">${localize('editor.summaries_desc')}</div>
+      <div class="section-order-list" id="status-tile-order" tabindex="-1">
+        ${keys.map((key, index) => renderTile(host, key, index, keys))}
       </div>
-      ${renderTextInput({
-        value: securityExtraEntities.join(', '),
-        label: localize('editor.security_extra_entities'),
-        onChange: (value) => {
-          const entities = parseEntityList(value, (entry) => entry.includes('.'));
-          setOrDelete(host, 'security_extra_entities', entities.length > 0 ? entities : undefined);
-        },
-      })}
-
-      <div class="subsection-title">${localize('editor.lights_options')}</div>
-      ${viewSwitch(config.show_light_summary !== false, 'show_light_view')} ${toggleRow(host, 'group_lights_by_floors')}
-      ${toggleRow(host, 'group_lights_by_areas')} ${toggleRow(host, 'nested_light_groups')}
-      ${host.checkbox(
-        'lights-sort-by-name',
-        localize('editor.lights_sort_by_name'),
-        config.lights_sort_by === 'name',
-        (checked) => setOrDelete(host, 'lights_sort_by', checked ? 'name' : undefined)
-      )}
-      <div class="description">${localize('editor.lights_sort_by_name_desc')}</div>
-
-      <div class="subsection-title">${localize('editor.covers_options')}</div>
-      ${viewSwitch(config.show_covers_summary !== false, 'show_covers_view')}
-      ${toggleRow(host, 'group_covers_by_floors')} ${toggleRow(host, 'group_covers_by_areas')}
-      ${toggleRow(host, 'show_partially_open_covers')}
-
-      <div class="subsection-title">${localize('editor.climate_options')}</div>
-      ${config.show_climate_summary === true ? nothing : toggleRow(host, 'show_climate_view')}
-      ${toggleRow(host, 'show_climate_air_quality')}
       ${
-        config.show_climate_air_quality === true
+        houseStatus
           ? html`
-              ${numberRow(host, 'climate_humidity_threshold', {
-                id: 'climate-humidity-threshold',
-                label: localize('editor.climate_humidity_threshold'),
-                defaultValue: DEFAULT_HUMIDITY_THRESHOLD,
-                min: 1,
-                max: 100,
-                unit: '%',
-              })}
-              ${numberRow(host, 'climate_co2_threshold', {
-                id: 'climate-co2-threshold',
-                label: localize('editor.climate_co2_threshold'),
-                defaultValue: DEFAULT_CO2_THRESHOLD,
-                min: 400,
-                max: 5000,
-                unit: 'ppm',
-              })}
+              ${
+                host.config.alarm_entity
+                  ? nothing
+                  : html`<div class="description list-hint">${localize('editor.alarm_tile_hint')}</div>`
+              }
+              <div class="subsection-title">${localize('editor.status_tile_entities')}</div>
+              ${renderEntityPicker(host, { key: 'status_tile_entities' })}
+              <div class="description">${localize('editor.status_tile_entities_desc')}</div>
             `
-          : nothing
+          : html`
+              <div class="subsection-title">${localize('editor.arrangement')}</div>
+              ${selectRow(
+                'summaries-columns',
+                localize('editor.tiles_per_row'),
+                String(host.config.summaries_columns || 2),
+                [
+                  { value: '2', label: '2' },
+                  { value: '4', label: '4' },
+                ],
+                (value) =>
+                  host.update((config) => {
+                    if (value === '4') config.summaries_columns = 4;
+                    else delete config.summaries_columns;
+                  })
+              )}
+              ${toggleRow(host, 'compact_overview_summaries')}
+            `
       }
-
-      <div class="subsection-title">${localize('editor.battery_options')}</div>
-      ${toggleRow(host, 'hide_mobile_app_batteries')} ${toggleRow(host, 'hide_battery_notes_entities')}
-      ${config.show_battery_summary !== false ? nothing : toggleRow(host, 'show_battery_view')}
-      ${toggleRow(host, 'show_area_in_battery_view')} ${toggleRow(host, 'group_batteries_by_areas')}
-
-      <div class="option-group-title">${localize('editor.battery_thresholds')}</div>
-      ${numberRow(host, 'battery_critical_threshold', {
-        id: 'battery-critical-threshold',
-        label: localize('editor.battery_critical_below'),
-        defaultValue: getOptionDefault('battery_critical_threshold', config) as number,
-        min: 1,
-        max: 99,
-        unit: '%',
-      })}
-      ${numberRow(host, 'battery_low_threshold', {
-        id: 'battery-low-threshold',
-        label: localize('editor.battery_low_below'),
-        defaultValue: getOptionDefault('battery_low_threshold', config) as number,
-        min: 1,
-        max: 99,
-        unit: '%',
-      })}
-      <div class="description">${localize('editor.battery_thresholds_desc')}</div>
-
-      <div class="option-group-title">${localize('editor.unavailable_batteries_bucket')}</div>
-      ${radioRow(
-        'battery-unavailable-good',
-        'battery-unavailable-bucket',
-        localize('batteries.good'),
-        unavailableBucket === 'good',
-        () => setOrDelete(host, 'unavailable_batteries_bucket', undefined)
-      )}
-      ${radioRow(
-        'battery-unavailable-critical',
-        'battery-unavailable-bucket',
-        localize('batteries.critical'),
-        unavailableBucket === 'critical',
-        () => setOrDelete(host, 'unavailable_batteries_bucket', 'critical')
-      )}
-      <div class="description">${localize('editor.unavailable_batteries_bucket_desc')}</div>
     </div>
   `;
 }

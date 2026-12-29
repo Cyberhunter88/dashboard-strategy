@@ -1,77 +1,72 @@
 // ====================================================================
-// Area options panel — area overview, room view and area management
+// Room panels — room cards on the overview and content of room pages
 // ====================================================================
-// Config and expansion state stay in the editor host; this panel only
-// renders the toggles and forwards changes through OptionPanelHost.
+// Config and expansion state stay in the editor host; these panels only
+// render the toggles and forward changes through OptionPanelHost.
 // ====================================================================
 
-import { html, type TemplateResult } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 
 import type { AreaDisplayType } from '../../types/strategy';
 import { localize } from '../../utils/localize';
-import { toggleRow, type OptionPanelHost } from './option-panel-host';
+import { nestedOptions, selectRow, toggleRow, type BooleanOptionKey, type OptionPanelHost } from './option-panel-host';
 
-export function renderAreaOptionsPanel(
+export function renderAreaCardsPanel(
   host: OptionPanelHost,
   onAreaDisplayTypeChange: (displayType: AreaDisplayType) => void
 ): TemplateResult {
-  const areaDisplayType = host.config.area_display_type ?? 'compact';
-
   return html`
     <div class="section">
-      <div class="option-groups">
-        <div class="option-group">
-          <div class="option-group-title">
-            <ha-icon icon="mdi:view-dashboard-outline"></ha-icon>
-            <span>${localize('editor.area_overview_options')}</span>
-          </div>
-          ${toggleRow(host, 'group_by_floors')}
+      ${toggleRow(host, 'group_by_floors', { description: false })}
+      ${selectRow(
+        'area-display-type',
+        localize('editor.area_display_type'),
+        host.config.area_display_type ?? 'compact',
+        [
+          { value: 'compact', label: localize('editor.area_display_type_compact') },
+          { value: 'picture', label: localize('editor.area_display_type_picture') },
+        ],
+        (value) => onAreaDisplayTypeChange(value as AreaDisplayType)
+      )}
+      ${selectRow(
+        'overview-area-card-columns',
+        localize('editor.overview_area_card_columns'),
+        String(host.config.overview_area_card_columns ?? 'full'),
+        [
+          { value: 'full', label: '1' },
+          { value: '6', label: '2' },
+          { value: '4', label: '3' },
+        ],
+        (value) => host.setOption('overview_area_card_columns', value === 'full' ? 'full' : Number(value), 'full')
+      )}
+      ${toggleRow(host, 'show_switches_on_areas')} ${toggleRow(host, 'show_alerts_on_areas')}
+      ${toggleRow(host, 'highlight_lit_areas', { description: false })}
+    </div>
+  `;
+}
 
-          <div class="form-row">
-            <label for="area-display-type" class="form-label">${localize('editor.area_display_type')}</label>
-            <select
-              id="area-display-type"
-              .value=${areaDisplayType}
-              @change=${(event: Event) =>
-                onAreaDisplayTypeChange((event.target as HTMLSelectElement).value as AreaDisplayType)}
-            >
-              <option value="compact">${localize('editor.area_display_type_compact')}</option>
-              <option value="picture">${localize('editor.area_display_type_picture')}</option>
-            </select>
-          </div>
-          <div class="description">${localize('editor.area_display_type_desc')}</div>
+export function renderAreaOptionsPanel(host: OptionPanelHost): TemplateResult {
+  const plain = (key: BooleanOptionKey, defaultOn = false) => toggleRow(host, key, { defaultOn, description: false });
+  return html`
+    <div class="section">
+      <div class="description">${localize('editor.room_blocks_desc')}</div>
+      ${plain('show_cameras_in_rooms', true)} ${plain('show_energy_in_rooms', true)} ${plain('show_ups_in_rooms', true)}
+      ${plain('show_locks_in_rooms')} ${toggleRow(host, 'show_switches_section_in_rooms')}
+      ${toggleRow(host, 'show_helpers_section_in_rooms')} ${toggleRow(host, 'show_sensors_section_in_rooms')}
+      ${plain('show_vacuums_section_in_rooms')} ${plain('show_automations_in_rooms')} ${plain('show_scripts_in_rooms')}
 
-          ${toggleRow(host, 'show_switches_on_areas')} ${toggleRow(host, 'show_alerts_on_areas')}
-          ${toggleRow(host, 'highlight_lit_areas')}
-        </div>
+      <div class="subsection-title">${localize('editor.room_contacts')}</div>
+      ${plain('show_window_contacts_in_rooms')} ${plain('show_door_contacts_in_rooms')}
+      ${plain('show_garage_door_contacts_in_rooms')}
 
-        <div class="option-group">
-          <div class="option-group-title">
-            <ha-icon icon="mdi:door-open"></ha-icon>
-            <span>${localize('editor.room_view_options')}</span>
-          </div>
-          ${toggleRow(host, 'show_locks_in_rooms')} ${toggleRow(host, 'show_automations_in_rooms')}
-          ${toggleRow(host, 'show_scripts_in_rooms')} ${toggleRow(host, 'show_vacuums_section_in_rooms')}
-          ${toggleRow(host, 'show_switches_section_in_rooms')} ${toggleRow(host, 'show_helpers_section_in_rooms')}
-          ${toggleRow(host, 'show_sensors_section_in_rooms')} ${toggleRow(host, 'show_cover_controls_in_rooms')}
-          ${toggleRow(host, 'extended_tile_controls')} ${toggleRow(host, 'show_cameras_in_rooms', { defaultOn: true })}
-          ${toggleRow(host, 'camera_live_toggle')} ${toggleRow(host, 'camera_pause_when_hidden')}
-          ${toggleRow(host, 'show_energy_in_rooms', { defaultOn: true })}
-          ${toggleRow(host, 'show_ups_in_rooms', { defaultOn: true })}
-          ${toggleRow(host, 'hide_grouped_climate_members', { defaultOn: true })}
-          ${toggleRow(host, 'show_climate_activity', { defaultOn: true })}
-          ${toggleRow(host, 'show_window_contacts_in_rooms')} ${toggleRow(host, 'show_door_contacts_in_rooms')}
-          ${toggleRow(host, 'show_garage_door_contacts_in_rooms')}
-        </div>
+      <div class="subsection-title">${localize('editor.tile_controls')}</div>
+      ${toggleRow(host, 'show_climate_activity', { defaultOn: true })}
+      ${toggleRow(host, 'hide_grouped_climate_members', { defaultOn: true })}
+      ${toggleRow(host, 'show_cover_controls_in_rooms')} ${toggleRow(host, 'extended_tile_controls')}
 
-        <div class="option-group">
-          <div class="option-group-title">
-            <ha-icon icon="mdi:sort-alphabetical-ascending"></ha-icon>
-            <span>${localize('editor.area_management_options')}</span>
-          </div>
-          ${toggleRow(host, 'use_default_area_sort')}
-        </div>
-      </div>
+      <div class="subsection-title">${localize('editor.camera_images')}</div>
+      ${toggleRow(host, 'camera_live_toggle')}
+      ${host.config.camera_live_toggle === true ? nestedOptions(toggleRow(host, 'camera_pause_when_hidden')) : nothing}
     </div>
   `;
 }

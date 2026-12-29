@@ -85,13 +85,13 @@ export class EntitySelectOptions {
     hass: HomeAssistant | null,
     config: Simon42StrategyConfig,
     query: string,
-    filterWithArea = false
+    accept?: (entity: EntitySelectOption) => boolean
   ): EntitySelectOption[] {
     if (!hass || query.length < 2) return [];
     const q = query.toLowerCase();
     const all = this.all(hass, config);
     const filtered = all.filter((entity) => {
-      if (filterWithArea && !entity.area_id && !entity.device_area_id) return false;
+      if (accept && !accept(entity)) return false;
       return entity.name.toLowerCase().includes(q) || entity.entity_id.toLowerCase().includes(q);
     });
     // Prioritize: exact match > starts-with > contains

@@ -6,10 +6,10 @@ import { isUtilityViewEnabled } from '../../utils/summary-view-utils';
 import type { StrategyEditorHost } from '../editor-host';
 import { renderTextInput } from '../text-input';
 
-export function renderRoomVisibilityPanel(host: StrategyEditorHost): TemplateResult {
+function renderRoomVisibility(host: StrategyEditorHost): TemplateResult {
   if (!host._hass) return html``;
-  return html`<div class="section">
-    <div class="section-title">${localize('editor.room_visibility')}</div>
+  return html`<details class="more-options">
+    <summary>${localize('editor.room_visibility')}</summary>
     <div class="description">${localize('editor.room_visibility_desc')}</div>
     ${host._getSortedAreas().map((area) => {
       const rule = host._config.room_visibility?.[area.area_id];
@@ -29,7 +29,7 @@ export function renderRoomVisibilityPanel(host: StrategyEditorHost): TemplateRes
         </div>
       </div>`;
     })}
-  </div>`;
+  </details>`;
 }
 
 function roomVisibilityChanged(
@@ -48,7 +48,7 @@ function roomVisibilityChanged(
   host._fireConfigChanged(updated);
 }
 
-export function renderUserVisibilityPanel(host: StrategyEditorHost): TemplateResult {
+function renderUserVisibility(host: StrategyEditorHost): TemplateResult {
   if (!host._hass) return html``;
   const users = Object.entries(host._hass.states)
     .filter(([id, state]) => id.startsWith('person.') && typeof state.attributes.user_id === 'string')
@@ -109,8 +109,8 @@ export function renderUserVisibilityPanel(host: StrategyEditorHost): TemplateRes
         )}
       </div>`;
     });
-  return html`<div class="section">
-    <div class="section-title">${localize('editor.user_visibility')}</div>
+  return html`<details class="more-options">
+    <summary>${localize('editor.user_visibility')}</summary>
     <div class="description">${localize('editor.user_visibility_warning')}</div>
     <div class="description" style="margin-left: 0; color: var(--warning-color, #ffa600);">
       ${localize('editor.user_visibility_no_person_warning')}
@@ -119,7 +119,7 @@ export function renderUserVisibilityPanel(host: StrategyEditorHost): TemplateRes
     ${rules('view', views)}
     <div class="option-group-title">${localize('editor.user_visibility_sections')}</div>
     ${rules('section', sections)}
-  </div>`;
+  </details>`;
 }
 
 function userVisibilityChanged(
@@ -146,4 +146,9 @@ function userVisibilityChanged(
   } else if (Object.keys(current).length) updated.section_visible_users = current;
   else delete updated.section_visible_users;
   host._fireConfigChanged(updated);
+}
+
+/** Who sees what, and which rooms depend on an entity. */
+export function renderVisibilityPanel(host: StrategyEditorHost): TemplateResult {
+  return html`<div class="section">${renderUserVisibility(host)} ${renderRoomVisibility(host)}</div>`;
 }

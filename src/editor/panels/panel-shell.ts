@@ -1,5 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 
+import { localize } from '../../utils/localize';
+
 export interface CollapsiblePanelHost {
   _expandedPanels: Set<string>;
   requestUpdate(): void;
@@ -72,6 +74,45 @@ export function renderCollapsiblePanel(
         <ha-icon class="panel-chevron" icon="mdi:chevron-down"></ha-icon>
       </button>
       ${expanded ? html`<div class="panel-body">${body()}</div>` : nothing}
+    </div>
+  `;
+}
+
+/** Tab bar of the editor; arrow keys move between the tabs. */
+export function renderEditorTabs<K extends string>(
+  groups: readonly { key: K; icon: string }[],
+  active: K,
+  onSelect: (key: K) => void
+): TemplateResult {
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = (index + step + groups.length) % groups.length;
+    onSelect(groups[next].key);
+    const tabs = (event.currentTarget as HTMLElement).parentElement?.children;
+    (tabs?.[next] as HTMLElement | undefined)?.focus();
+  };
+  return html`
+    <div class="editor-tabs" role="tablist">
+      ${groups.map(
+        ({ key, icon }, index) => html`
+          <button
+            type="button"
+            role="tab"
+            class="editor-tab"
+            id=${`editor-tab-${key}`}
+            aria-selected=${key === active ? 'true' : 'false'}
+            aria-controls="editor-tab-panel"
+            tabindex=${key === active ? 0 : -1}
+            @click=${() => onSelect(key)}
+            @keydown=${(event: KeyboardEvent) => onKeyDown(event, index)}
+          >
+            <ha-icon icon=${icon}></ha-icon>
+            <span>${localize(`editor.group_${key}`)}</span>
+          </button>
+        `
+      )}
     </div>
   `;
 }

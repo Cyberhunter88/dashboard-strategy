@@ -24,6 +24,8 @@ export interface SummaryCardConfig {
   compact?: boolean;
   slim?: boolean;
   alignment?: 'start' | 'center';
+  /** The windows tile stands next to the security tile, which then leaves open windows to it. */
+  windows_listed?: boolean;
   /** Overrides the default target view; an empty string disables navigation. */
   navigation_path?: string;
 }
@@ -107,6 +109,15 @@ export function countHeating(hass: HomeAssistant, entityIds: Set<string> | null)
   return count;
 }
 
+function isWindow(hass: HomeAssistant, entityId: string): boolean {
+  return hass.states[entityId]?.attributes.device_class === 'window';
+}
+
+/** Whether a security tile without the windows would hide an open one. */
+export function hasListedOpenWindow(hass: HomeAssistant, entityIds: Set<string> | null): boolean {
+  return [...(entityIds ?? [])].some((id) => isWindow(hass, id) && isSecurityStateActive(id, hass.states[id]?.state));
+}
+
 /** Entities that currently need attention: on, open, unsafe, critical or due. */
 export function countSummaryEntities(
   hass: HomeAssistant,
@@ -129,6 +140,7 @@ export function countSummaryEntities(
 
     case 'security':
       for (const id of entityIds) {
+        if (config.windows_listed && isWindow(hass, id)) continue;
         if (!isEntityCurrentlyAvailable(hass, id, config)) continue;
         if (isSecurityStateActive(id, hass.states[id]?.state)) count++;
       }

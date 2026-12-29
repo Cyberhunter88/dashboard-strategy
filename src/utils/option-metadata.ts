@@ -1,6 +1,6 @@
 import type { Simon42StrategyConfig } from '../types/strategy';
 import { CONFIG_ALIASES } from './config-aliases';
-import { usesDefaultWeatherStartLayout } from './weather-start-defaults';
+import { getDefaultWeatherMode } from './weather-start-defaults';
 
 type ScalarOptionKey = {
   [K in keyof Simon42StrategyConfig]-?: NonNullable<Simon42StrategyConfig[K]> extends string | number | boolean
@@ -94,6 +94,8 @@ export const OPTION_METADATA = {
     labelKey: 'editor.show_house_status',
     values: [true, false],
   },
+  show_alarm_tile: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_alarm_tile', values: [true, false] },
+  show_lock_tiles: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_lock_tiles', values: [true, false] },
   show_clock_card: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_clock_card', values: [true, false] },
   show_search_card: {
     kind: 'boolean',
@@ -452,7 +454,7 @@ export function getOptionMetadata(key: string): OptionMetadata<ScalarOptionKey> 
 }
 
 export function getOptionDefault(key: string, config: Simon42StrategyConfig, fallback?: unknown): unknown {
-  if (key === 'weather_start_weather_mode') return usesDefaultWeatherStartLayout(config) ? 'compact_hourly' : 'full';
+  if (key === 'weather_start_weather_mode') return getDefaultWeatherMode(config);
   // Unset maintenance visibility is intentionally automatic, never false.
   return getOptionMetadata(key)?.defaultValue ?? fallback;
 }
