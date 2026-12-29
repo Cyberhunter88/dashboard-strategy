@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.54.1
+
+- Area cards no longer glow golden while a light in the room is on. `highlight_lit_areas: true` turns the glow back on.
+
 ## 1.54.0
 
 - The house status is now one block: the card with greeting, time, weather, persons and power, then the alarm system and locks as native tiles, then the summaries with security first. The separate summaries block is left out while the house status shows them; a free layout without summaries stays without them.

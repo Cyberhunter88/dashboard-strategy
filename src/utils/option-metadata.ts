@@ -220,7 +220,7 @@ export const OPTION_METADATA = {
   },
   highlight_lit_areas: {
     kind: 'boolean',
-    defaultValue: true,
+    defaultValue: false,
     labelKey: 'editor.highlight_lit_areas',
     values: [true, false],
   },

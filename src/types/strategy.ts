@@ -319,7 +319,7 @@ export interface Simon42StrategyConfig {
   show_switches_on_areas?: boolean; // default: false
   area_display_type?: AreaDisplayType; // default: compact
   show_alerts_on_areas?: boolean; // default: false
-  highlight_lit_areas?: boolean; // default: true; area cards glow while a light is on
+  highlight_lit_areas?: boolean; // default: false; area cards glow while a light is on
   energy_link_dashboard?: boolean; // default: true
   power_badge_entity?: string;
   show_unavailable_alert_badge?: boolean; // default: false

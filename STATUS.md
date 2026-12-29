@@ -4,7 +4,8 @@ Updated: 2026-12-29
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.54.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.54.1. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.54.1 (branch `codex/area-glow-off`) turns the glow of area cards with lights on off by default (`highlight_lit_areas`).
 - Version 1.54.0 (branch `codex/house-status-layout`) turns the house status into one block with alarm, lock and summary tiles, a sky background that follows the sun and a 24-hour weather tile, and adds the opt-in waste section (`show_waste_section`). Rendered with synthetic data in the official Home Assistant demo frontend; validation in Home Assistant is still pending.
 - Version 1.53.0 (branch `codex/house-status-chips`) adds live chips for open windows, locks, alarm and lights to the house status card. Rendered with synthetic data in the official Home Assistant demo frontend; validation in Home Assistant is still pending.
 - Version 1.52.1 (branch `codex/short-theme-list`) shortens the theme picker in the editor; a button lists all installed themes. Validation in Home Assistant is still pending.
