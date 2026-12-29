@@ -38,11 +38,14 @@
     "quick_actions": "Schnellaktionen",
     "media": "Aktuelle Wiedergabe",
     "timers": "Aktive Timer",
-    "activity": "Zuletzt aktiv"
+    "activity": "Zuletzt aktiv",
+    "waste": "Müllabfuhr"
   },
   "house_status": {
     "hello": "Hallo",
-    "alarm": "Alarm"
+    "next_24_hours": "Nächste 24 Stunden",
+    "sunrise": "Aufgang",
+    "sunset": "Untergang"
   },
   "stacks": {
     "ups": "USV/UPS",
@@ -205,7 +208,8 @@
     "quick_actions": "Schnellaktionen",
     "media": "Aktuelle Wiedergabe",
     "timers": "Aktive Timer",
-    "activity": "Zuletzt aktiv"
+    "activity": "Zuletzt aktiv",
+    "waste": "Müllabfuhr"
   },
   "cctv": {
     "no_cameras": "Keine Kameras gefunden. Kameras erscheinen hier automatisch, sobald sie in Home Assistant eingerichtet sind.",

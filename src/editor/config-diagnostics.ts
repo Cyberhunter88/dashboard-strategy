@@ -38,6 +38,7 @@ const ENTITY_FIELDS = new Set([
   'camera_image',
   'room_pin_entities',
   'quick_action_entities',
+  'waste_entities',
   'favorites',
   'light_favorites',
   'additional',

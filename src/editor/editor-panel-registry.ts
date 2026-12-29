@@ -88,6 +88,7 @@ export const WEATHER_START_BLOCK_META: Readonly<Record<WeatherStartKey, { icon: 
   media: { icon: 'mdi:play-circle-outline', labelKey: 'weather_start_blocks.media' },
   timers: { icon: 'mdi:timer-outline', labelKey: 'weather_start_blocks.timers' },
   activity: { icon: 'mdi:history', labelKey: 'weather_start_blocks.activity' },
+  waste: { icon: 'mdi:trash-can-outline', labelKey: 'weather_start_blocks.waste' },
   areas: { icon: 'mdi:floor-plan', labelKey: 'weather_start_blocks.areas' },
   custom_cards: { icon: 'mdi:cards', labelKey: 'weather_start_blocks.custom_cards' },
   custom_sections: { icon: 'mdi:view-grid-plus-outline', labelKey: 'weather_start_blocks.custom_sections' },

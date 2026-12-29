@@ -30,6 +30,7 @@ describe('weather-start defaults', () => {
       'media',
       'timers',
       'activity',
+      'waste',
       'custom_cards',
       'custom_sections',
     ]);

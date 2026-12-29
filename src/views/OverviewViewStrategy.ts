@@ -35,7 +35,9 @@ import { createMediaSection } from '../sections/MediaSection';
 import { createTimersSection } from '../sections/TimersSection';
 import { createActivitySection } from '../sections/ActivitySection';
 import { createOverviewView } from '../utils/view-builder';
-import { createHouseStatusSection, getDefaultWeatherStartOrder, usesHouseStatus } from '../utils/house-status-utils';
+import { getDefaultWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
+import { createHouseStatusSection } from '../sections/HouseStatusSection';
+import { createWasteSection } from '../sections/WasteSection';
 import { localize } from '../utils/localize';
 import { timeStart, timeEnd, debugLog } from '../utils/debug';
 import { resolveAutomaticFeatures } from '../utils/feature-availability';
@@ -196,6 +198,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
               persons.map((person) => person.entity_id)
             ),
             date: null,
+            ...(houseStatusShowsSummaries(dashboardConfig) ? { summaries: null } : {}),
           }
         : {}),
       favorites: applyVisibility('overview', createFavoritesSection(hass, dashboardConfig)),
@@ -294,6 +297,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
         'activity',
         createActivitySection(hass, dashboardConfig.show_activity_section === true, hiddenHeadings.has('activity'))
       ),
+      waste: decorateBlock('waste', createWasteSection(hass, dashboardConfig, hiddenHeadings.has('waste'))),
     };
 
     const overviewSections = usesFreeLayout

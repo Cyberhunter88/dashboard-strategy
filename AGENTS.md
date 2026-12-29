@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.53.0`. Unit tests live beside source modules;
+Current development version: `1.54.0`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -103,9 +103,11 @@ Important behavior:
 - Home Assistant 2026.11 no longer ships `ha-textfield`. Editor free-text fields use `renderTextInput()` from
   `src/editor/text-input.ts`, which renders `ha-input` and falls back to `ha-textfield` on older versions. Do not use
   other internal HA form elements without the same fallback.
-- The house status card (`show_house_status`, opt-in) takes the place of the clock block and replaces the date and alarm
-  blocks and the person/power badges. Its window and light chips are skipped while the matching summary tile is shown. Decide that only through `usesHouseStatus()` in `src/utils/house-status-utils.ts`; YAML for the clock
-  block wins. Lit area cards (`highlight_lit_areas`) are colored live by the area card wrapper through `--ha-card-*` variables.
+- The house status block (`show_house_status`, opt-in, `src/sections/HouseStatusSection.ts`) takes the place of the clock
+  block and replaces the date, alarm and summaries blocks and the person/power badges. Decide that only through
+  `usesHouseStatus()` and `houseStatusShowsSummaries()` in `src/utils/house-status-utils.ts`; YAML for the clock or
+  summaries block wins. Per-user rules of the replaced blocks move to their cards. Window and light chips are skipped
+  while a summary tile covers them. Lit area cards (`highlight_lit_areas`) are colored live by the area card wrapper through `--ha-card-*` variables.
 - Climate activity comes only from `src/utils/climate-state-utils.ts`. Build climate tiles with
   `buildClimateTileCardConfig()` so `show_climate_activity` (default on) is respected; the wrapper card keeps the native
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.

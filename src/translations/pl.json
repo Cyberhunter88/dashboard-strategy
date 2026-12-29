@@ -38,11 +38,14 @@
     "quick_actions": "Szybkie akcje",
     "media": "Teraz odtwarzane",
     "timers": "Aktywne timery",
-    "activity": "Ostatnia aktywność"
+    "activity": "Ostatnia aktywność",
+    "waste": "Wywóz odpadów"
   },
   "house_status": {
     "hello": "Cześć",
-    "alarm": "Alarm"
+    "next_24_hours": "Następne 24 godziny",
+    "sunrise": "Wschód",
+    "sunset": "Zachód"
   },
   "stacks": {
     "ups": "UPS",
@@ -205,7 +208,8 @@
     "quick_actions": "Szybkie akcje",
     "media": "Teraz odtwarzane",
     "timers": "Aktywne timery",
-    "activity": "Ostatnia aktywność"
+    "activity": "Ostatnia aktywność",
+    "waste": "Wywóz odpadów"
   },
   "cctv": {
     "no_cameras": "Nie znaleziono kamer. Kamery pojawią się tutaj automatycznie po skonfigurowaniu ich w Home Assistant.",

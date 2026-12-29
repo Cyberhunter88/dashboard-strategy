@@ -7,6 +7,8 @@ import type { Simon42StrategyConfig, WeatherStartKey, WeatherStartBlockConfig } 
 import type { LovelaceSectionConfig, LovelaceCardConfig } from '../../types/lovelace';
 import { localize } from '../../utils/localize';
 import { haVersionAtLeast } from '../../utils/ha-version';
+import { isDashboardLabelExcluded } from '../../utils/entity-exclusion';
+import { usesHouseStatus } from '../../utils/house-status-utils';
 import { getWeatherStartWeatherMode } from '../../utils/weather-start-defaults';
 
 export function createLargeTimeCard(compact = false): LovelaceCardConfig {
@@ -92,6 +94,51 @@ export function createLargeDateCard(
   };
 }
 
+/** Weather below the house status card, which already shows the current conditions. */
+function createHouseStatusWeatherSection(weatherEntity: string, hass: HomeAssistant): LovelaceSectionConfig {
+  const forecast = { forecast_type: 'hourly', hours_to_show: 24, show_labels: true } as const;
+  const sunTile = (labelKey: string, icon: string, color: string, content: string): LovelaceCardConfig => ({
+    type: 'tile',
+    entity: 'sun.sun',
+    name: localize(labelKey),
+    icon,
+    color,
+    state_content: [content],
+    vertical: false,
+    grid_options: { columns: 6, rows: 1 },
+  });
+  const showSun = !!hass.states['sun.sun'] && !isDashboardLabelExcluded(hass, 'sun.sun');
+  return {
+    type: 'grid',
+    cards: [
+      {
+        type: 'heading',
+        heading: localize('sections.weather'),
+        heading_style: 'title',
+        icon: 'mdi:weather-partly-cloudy',
+      },
+      {
+        type: 'tile',
+        entity: weatherEntity,
+        name: localize('house_status.next_24_hours'),
+        state_content: ['state', 'temperature', 'wind_speed'],
+        vertical: false,
+        features: [
+          { type: 'temperature-forecast', ...forecast },
+          { type: 'precipitation-forecast', ...forecast },
+        ],
+        grid_options: { columns: 'full', rows: 'auto' },
+      },
+      ...(showSun
+        ? [
+            sunTile('house_status.sunrise', 'mdi:weather-sunset-up', 'amber', 'next_rising'),
+            sunTile('house_status.sunset', 'mdi:weather-sunset-down', 'deep-orange', 'next_setting'),
+          ]
+        : []),
+    ],
+  };
+}
+
 function createCompactWeatherSection(weatherEntity: string): LovelaceSectionConfig {
   return {
     type: 'grid',
@@ -135,12 +182,17 @@ const WEATHER_BLOCKS = {
 export function createWeatherBlock(
   key: keyof typeof WEATHER_BLOCKS,
   weatherEntity: string | null,
-  config: Simon42StrategyConfig
+  config: Simon42StrategyConfig,
+  hass: HomeAssistant
 ): LovelaceSectionConfig | null {
   if (!weatherEntity || config.show_weather === false) return null;
   if (getWeatherStartWeatherMode(config) === 'compact_hourly') {
     // The compact tile already contains the hourly forecast.
-    if (key === 'weather_current') return createCompactWeatherSection(weatherEntity);
+    if (key === 'weather_current') {
+      return usesHouseStatus(config)
+        ? createHouseStatusWeatherSection(weatherEntity, hass)
+        : createCompactWeatherSection(weatherEntity);
+    }
     if (key === 'weather_hourly') return null;
   }
   const { heading, icon, card } = WEATHER_BLOCKS[key];

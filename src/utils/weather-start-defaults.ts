@@ -1,8 +1,13 @@
 import type { Simon42StrategyConfig, WeatherStartKey, WeatherStartLayoutItem } from '../types/strategy';
+import { usesHouseStatus, type HouseStatusConfig } from './house-status-utils';
 
 type OptionalBlockConfig = Pick<
   Simon42StrategyConfig,
-  'quick_action_entities' | 'show_media_section' | 'show_timers_section' | 'show_activity_section'
+  | 'quick_action_entities'
+  | 'show_media_section'
+  | 'show_timers_section'
+  | 'show_activity_section'
+  | 'show_waste_section'
 >;
 
 /**
@@ -15,6 +20,7 @@ const LATE_OPTIONAL_BLOCKS: readonly { key: WeatherStartKey; enabled: (config: O
   { key: 'media', enabled: (config) => config.show_media_section === true },
   { key: 'activity', enabled: (config) => config.show_activity_section === true },
   { key: 'timers', enabled: (config) => config.show_timers_section === true },
+  { key: 'waste', enabled: (config) => config.show_waste_section === true },
 ];
 
 export function withEnabledOptionalBlocks(
@@ -34,12 +40,15 @@ export function usesDefaultWeatherStartLayout(
   return !config.weather_start_order?.length && !config.weather_start_layout_items?.length;
 }
 
-/** Explicit weather settings win; compact mode is only the fallback for the generated default layout. */
-export function getWeatherStartWeatherMode(
-  config: Pick<
-    Simon42StrategyConfig,
-    'weather_start_order' | 'weather_start_layout_items' | 'weather_start_weather_mode'
-  >
-): 'full' | 'compact_hourly' {
-  return config.weather_start_weather_mode ?? (usesDefaultWeatherStartLayout(config) ? 'compact_hourly' : 'full');
+type WeatherModeConfig = HouseStatusConfig &
+  Pick<Simon42StrategyConfig, 'weather_start_order' | 'weather_start_weather_mode'>;
+
+/** Compact for the generated default layout and below the house status card. */
+export function getDefaultWeatherMode(config: WeatherModeConfig): 'full' | 'compact_hourly' {
+  return usesDefaultWeatherStartLayout(config) || usesHouseStatus(config) ? 'compact_hourly' : 'full';
+}
+
+/** An explicit weather setting wins. */
+export function getWeatherStartWeatherMode(config: WeatherModeConfig): 'full' | 'compact_hourly' {
+  return config.weather_start_weather_mode ?? getDefaultWeatherMode(config);
 }

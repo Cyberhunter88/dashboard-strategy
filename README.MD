@@ -51,7 +51,8 @@ Die Versionsquelle und der automatisierte Release-Ablauf sind in [RELEASE.md](RE
 - **Eigene Karten pro Raum** — YAML, geführte Kacheln oder komplette Sections ober- oder unterhalb der automatischen Raum-Abschnitte
 - **Eigene Badges** — Beliebige Badges via YAML im Header (neben Personen-Chips)
 - **Custom Views** — Eigene Dashboard-Views via YAML oder Live-Referenz auf Views anderer Dashboards
-- **Haus-Status** — Optionale Karte mit Begrüßung, Uhrzeit, Wetter, Personen, offenen Fenstern, Schlössern, Alarmanlage und Stromverbrauch (`show_house_status: true`); Räume mit eingeschaltetem Licht leuchten golden
+- **Haus-Status** — Optionaler Block mit Begrüßung, Uhrzeit, Wetter, Personen und Stromverbrauch, darunter Alarmanlage, Schlösser und Zusammenfassungen (`show_house_status: true`); Räume mit eingeschaltetem Licht leuchten golden
+- **Müllabfuhr** — Optionaler, verschiebbarer Abschnitt mit den nächsten Abholungen (`show_waste_section: true`)
 - **Globales Design** — Theme und natives Hintergrundbild für alle Views; ein optionales modernes Theme liegt bei, siehe [Mitgeliefertes Theme](docs/configuration.md#mitgeliefertes-theme)
 - **Reaktive Updates** — Echtzeit-Aktualisierung via LitElement Custom Cards
 - **Mehrsprachig** — Deutsch, Englisch, Ungarisch, Polnisch und Russisch, automatische Erkennung aus HA-Einstellungen, Fallback auf Englisch

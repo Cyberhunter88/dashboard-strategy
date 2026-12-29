@@ -86,6 +86,12 @@ export const SECTION_REGISTRY: readonly SectionMeta[] = [
     labelKey: 'sections.activity',
     toggle: { flag: 'show_activity_section', defaultOn: false },
   },
+  {
+    key: 'waste',
+    icon: 'mdi:trash-can-outline',
+    labelKey: 'sections.waste',
+    toggle: { flag: 'show_waste_section', defaultOn: false },
+  },
 ];
 
 export const SECTION_META_BY_KEY: ReadonlyMap<SectionKey, SectionMeta> = new Map(
