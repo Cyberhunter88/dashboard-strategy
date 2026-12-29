@@ -4,7 +4,8 @@ Updated: 2026-12-29
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.52.1. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.53.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.53.0 (branch `codex/house-status-chips`) adds live chips for open windows, locks, alarm and lights to the house status card. Rendered with synthetic data in the official Home Assistant demo frontend; validation in Home Assistant is still pending.
 - Version 1.52.1 (branch `codex/short-theme-list`) shortens the theme picker in the editor; a button lists all installed themes. Validation in Home Assistant is still pending.
 - Version 1.52.0 (branch `codex/climate-target-temperature`) shows the target temperature on thermostat tiles through the native setpoint control instead of the mode buttons adds the opt-in house status card (`show_house_status`) and the glow of area cards with lights on (`highlight_lit_areas`), and reduces the bundled themes to a reworked `Dashboard Strategy Soft`. Rendered with synthetic data in the official Home Assistant demo frontend; validation in Home Assistant is still pending.
 - Version 1.51.0 (branch `codex/modern-themes`) adds three optional themes (`themes/dashboard-strategy.yaml`), aligns the summary tiles with the native tile metrics, and makes summary tiles and light group frames follow all card theme variables. Rendered with synthetic data in the official Home Assistant demo frontend; validation in Home Assistant is still pending. It also splits the long source files (editor controllers, room/overview/CCTV builders, shared base of the lights and covers cards) without behavior changes: generated dashboards, card DOM and editor DOM/events were compared with the build before the split and are identical.

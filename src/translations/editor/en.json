@@ -42,7 +42,7 @@
     "weather_entity_auto": "Auto-detect",
     "weather_entity_desc": "Manually select a weather entity. If nothing is selected, the first available weather entity is used automatically.",
     "show_house_status": "Show house status",
-    "show_house_status_desc": "One card with greeting, time, date, weather, persons and power usage. It replaces the clock, the date and the person and power badges in the header.",
+    "show_house_status_desc": "One card with greeting, time, date, weather, persons, open windows, locks, alarm system and power usage. It replaces the clock, the date, the alarm block and the person and power badges in the header.",
     "highlight_lit_areas": "Highlight rooms with lights on",
     "highlight_lit_areas_desc": "Area cards glow golden while a light in the room is on.",
     "show_clock_card": "Show clock card",

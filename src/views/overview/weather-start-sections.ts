@@ -207,7 +207,7 @@ export function createWeatherStartSectionsFromItems(
         section = additionalBlocks.favorites ?? createFavoritesSection(hass, dashboardConfig);
         break;
       case 'alarm':
-        section = additionalBlocks.alarm ?? createAlarmSection(hass, dashboardConfig);
+        section = additionalBlocks.clock ? null : (additionalBlocks.alarm ?? createAlarmSection(hass, dashboardConfig));
         break;
       case 'house_mode':
         section = additionalBlocks.house_mode ?? createHouseModeSection(dashboardConfig);

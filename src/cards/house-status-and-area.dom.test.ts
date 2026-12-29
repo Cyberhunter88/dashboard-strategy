@@ -115,6 +115,72 @@ describe('house status card', () => {
     expect(opened).toEqual(['weather.home', 'person.alex', 'sensor.power']);
   });
 
+  describe('live chips', () => {
+    const chipHass = (states: Record<string, string>) => {
+      const base = statusHass();
+      const { states: chipStates } = makeHass({
+        entities: Object.entries(states).map(([entity_id, state]) => ({
+          entity_id,
+          state,
+          attributes: { friendly_name: entity_id.split('.')[1] },
+        })),
+      });
+      return { ...base, states: { ...base.states, ...chipStates } } as HomeAssistant;
+    };
+    const chips = (card: TestCard) =>
+      [...card.shadowRoot!.querySelectorAll('.chip')].map(
+        (chip) => `${chip.classList.contains('attention') ? '!' : ''}${chip.textContent!.trim()}`
+      );
+
+    it('shows open windows only while one is open and links to the details', async () => {
+      const windows = ['binary_sensor.bath', 'cover.roof'];
+      const hass = chipHass({ 'binary_sensor.bath': 'off', 'cover.roof': 'closed' });
+      const card = await mountStatus({ window_entities: windows, security_path: 'security' }, hass);
+      expect(chips(card)).toEqual([]);
+
+      const events: string[] = [];
+      card.addEventListener('hass-more-info', (event) => events.push((event as CustomEvent).detail.entityId));
+      card.addEventListener('hass-action', (event) =>
+        events.push((event as CustomEvent).detail.config.tap_action.navigation_path)
+      );
+      const oneOpen = withState(hass, 'binary_sensor.bath', 'on');
+      card.hass = oneOpen;
+      await card.updateComplete;
+      expect(chips(card)).toEqual(['!1 window open']);
+      card.shadowRoot!.querySelector<HTMLButtonElement>('.chip')!.click();
+
+      card.hass = withState(oneOpen, 'cover.roof', 'open');
+      await card.updateComplete;
+      expect(chips(card)).toEqual(['!2 windows open']);
+      card.shadowRoot!.querySelector<HTMLButtonElement>('.chip')!.click();
+      expect(events).toEqual(['binary_sensor.bath', 'security']);
+    });
+
+    it('stays calm while everything is locked and names what is not', async () => {
+      const locks = ['lock.front', 'lock.back'];
+      const hass = chipHass({ 'lock.front': 'locked', 'lock.back': 'locked' });
+      const card = await mountStatus({ lock_entities: locks }, hass);
+      expect(chips(card)).toEqual(['locked']);
+      card.hass = withState(hass, 'lock.back', 'unlocked');
+      await card.updateComplete;
+      expect(chips(card)).toEqual(['!back: unlocked']);
+      // An unreachable lock must never look locked.
+      card.hass = withState(hass, 'lock.back', 'unavailable');
+      await card.updateComplete;
+      expect(chips(card)).toEqual(['back: unavailable']);
+    });
+
+    it('shows the alarm state and the number of lights', async () => {
+      const hass = chipHass({ 'alarm_control_panel.home': 'disarmed', 'light.a': 'on', 'light.b': 'off' });
+      const config = { alarm_entity: 'alarm_control_panel.home', light_entities: ['light.a', 'light.b'] };
+      const card = await mountStatus(config, hass);
+      expect(chips(card)).toEqual(['Alarm: disarmed', '1 light on']);
+      card.hass = withState(hass, 'alarm_control_panel.home', 'triggered');
+      await card.updateComplete;
+      expect(chips(card)[0]).toBe('!Alarm: triggered');
+    });
+  });
+
   it('follows the time format and the server time zone', () => {
     const now = new Date('2026-12-29T14:46:00Z');
     const hass = (locale: Record<string, string>) =>

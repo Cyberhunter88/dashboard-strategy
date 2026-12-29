@@ -41,7 +41,8 @@
     "activity": "Legutóbbi aktivitás"
   },
   "house_status": {
-    "hello": "Szia"
+    "hello": "Szia",
+    "alarm": "Riasztó"
   },
   "stacks": {
     "ups": "UPS",

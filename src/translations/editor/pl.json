@@ -42,7 +42,7 @@
     "weather_entity_auto": "Wykryj automatycznie (pierwsza dostępna)",
     "weather_entity_desc": "Wybierz encję pogody. Bez wyboru zostanie automatycznie użyta pierwsza dostępna encja.",
     "show_house_status": "Pokaż stan domu",
-    "show_house_status_desc": "Jedna karta z powitaniem, godziną, datą, pogodą, osobami i zużyciem energii. Zastępuje zegar, datę oraz odznaki osób i mocy w nagłówku.",
+    "show_house_status_desc": "Jedna karta z powitaniem, godziną, datą, pogodą, osobami, otwartymi oknami, zamkami, alarmem i zużyciem energii. Zastępuje zegar, datę, blok alarmu oraz odznaki osób i mocy w nagłówku.",
     "highlight_lit_areas": "Wyróżnij pokoje z włączonym światłem",
     "highlight_lit_areas_desc": "Karty obszarów świecą na złoto, dopóki w pomieszczeniu jest włączone światło.",
     "show_clock_card": "Pokaż kartę zegara",
