@@ -1,4 +1,5 @@
 import '../cards/SummaryCard';
+import '../cards/HouseStatusCard';
 // Favorites on the overview use the climate tile, so it belongs to core.
 import '../cards/ClimateTileCard';
 import '../cards/AreaNavigationCard';

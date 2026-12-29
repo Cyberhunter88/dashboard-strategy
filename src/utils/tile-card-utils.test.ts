@@ -35,10 +35,22 @@ describe('buildAdaptiveTileCardConfig', () => {
     const light = buildAdaptiveTileCardConfig(hass, 'light.desk');
     expect(light.features).toEqual([{ type: 'light-brightness' }]);
     expect(light.features_position).toBe('inline');
-    expect(buildAdaptiveTileCardConfig(hass, 'climate.office').features).toEqual([{ type: 'climate-hvac-modes' }]);
+    const climate = buildAdaptiveTileCardConfig(hass, 'climate.office');
+    expect(climate.features).toEqual([{ type: 'target-temperature' }]);
+    expect(climate.features_position).toBe('inline');
   });
 
-  it('adds the hue strip and target temperature buttons with extended controls', () => {
+  it('keeps the mode buttons for climates without a single target temperature', () => {
+    const hass = hassAt('2026.11.3', {
+      'climate.range': { attributes: { supported_features: 2 } },
+      'climate.fan': { attributes: { supported_features: 0 } },
+    });
+    for (const id of ['climate.range', 'climate.fan']) {
+      expect(buildAdaptiveTileCardConfig(hass, id).features).toEqual([{ type: 'climate-hvac-modes' }]);
+    }
+  });
+
+  it('adds the hue strip and climate mode buttons with extended controls', () => {
     const hass = hassAt('2026.11.3', { 'light.desk': colorLight, 'climate.office': thermostat });
     const light = buildAdaptiveTileCardConfig(hass, 'light.desk', { extendedControls: true });
     expect(light.features).toEqual([{ type: 'light-brightness' }, { type: 'light-color', controls: 'hue' }]);

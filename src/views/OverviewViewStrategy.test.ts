@@ -422,3 +422,71 @@ describe('overview custom cards and live badges', () => {
     expect(clock?.visibility).toBeUndefined();
   });
 });
+
+describe('house status', () => {
+  const hass = makeHass({
+    entities: [
+      { entity_id: 'person.alex', state: 'home' },
+      { entity_id: 'sensor.power', state: '312', attributes: { device_class: 'power' } },
+      { entity_id: 'weather.home', state: 'sunny' },
+      { entity_id: 'light.living_room', area_id: 'living_room' },
+    ],
+    areas: [{ area_id: 'living_room', name: 'Living room' }],
+  });
+  const generate = (dashboardConfig: Simon42StrategyConfig) => overviewStrategy.generate({ dashboardConfig }, hass);
+  const types = (view: LovelaceViewConfig) =>
+    view.sections!.flatMap((section) => section.cards ?? []).map((c) => c.type);
+  const STATUS = 'custom:dashboard-strategy-house-status-card';
+
+  it('is off by default', async () => {
+    const view = await generate({ power_badge_entity: 'sensor.power' });
+    expect(types(view)).toContain('clock');
+    expect(types(view)).not.toContain(STATUS);
+    expect(view.badges).toHaveLength(2);
+  });
+
+  it('replaces clock, date and the person and power badges', async () => {
+    const view = await generate({ show_house_status: true, power_badge_entity: 'sensor.power' });
+    expect(types(view).slice(0, 2)).toEqual(['heading', STATUS]);
+    expect(types(view)).not.toContain('clock');
+    expect(types(view)).not.toContain('custom:button-card');
+    expect(view.badges).toBeUndefined();
+    expect(findCard(view, (card) => card.type === STATUS)).toMatchObject({
+      weather_entity: 'weather.home',
+      person_entities: ['person.alex'],
+      power_entity: 'sensor.power',
+    });
+  });
+
+  it('respects the weather and person switches', async () => {
+    const view = await generate({ show_house_status: true, show_weather: false, show_person_badges: false });
+    const card = findCard(view, (candidate) => candidate.type === STATUS);
+    expect(card).not.toHaveProperty('weather_entity');
+    expect(card).not.toHaveProperty('person_entities');
+  });
+
+  it.each([
+    {
+      name: 'with a clock',
+      items: [
+        { id: 'date', type: 'date' as const },
+        { id: 'clock', type: 'clock' as const },
+      ],
+    },
+    { name: 'without a clock', items: [{ id: 'date', type: 'date' as const }] },
+  ])('appears once in a free layout $name', async ({ items }) => {
+    const view = await generate({ show_house_status: true, weather_start_layout_items: items });
+    expect(types(view).filter((type) => type === STATUS)).toHaveLength(1);
+    expect(types(view)).not.toContain('custom:button-card');
+  });
+
+  it('gives way to hand-written YAML for the clock block', async () => {
+    const view = await generate({
+      show_house_status: true,
+      weather_start_blocks_config: { clock: { parsed_config: [{ type: 'markdown', content: 'mine' }] } },
+    });
+    expect(types(view)).toContain('markdown');
+    expect(types(view)).not.toContain(STATUS);
+    expect(view.badges).toHaveLength(1);
+  });
+});

@@ -4,6 +4,14 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.52.0
+
+- Thermostat tiles show the target temperature with -/+ buttons, next to the activity and the current temperature. Before, room tiles did not show the target temperature at all, and the climate view listed two unlabeled temperatures that were cut off on phones.
+- The mode buttons (off/heat) moved to the details dialog, because the orange "heat" button looked like active heating even when idle. `extended_tile_controls` shows them below the tile. Devices without a single target temperature keep them.
+- New: `show_house_status` adds a house status card with greeting, time, date, weather, persons and power usage. It replaces the clock, the date and the person and power badges in the header. Off by default.
+- New: area cards glow golden while a light in the room is on (`highlight_lit_areas`, on by default).
+- Only one optional theme is left: "Dashboard Strategy Soft", now in neutral greys with fine borders and round icons. "Warm" and "Glass" are removed from `themes/dashboard-strategy.yaml`; copies already installed in Home Assistant keep working.
+
 ## 1.51.0
 
 - New: three optional themes in `themes/dashboard-strategy.yaml` (Soft, Warm, Glass), each with a light and a dark mode. They use only Home Assistant theme variables and need no card-mod. The setup is described in `docs/configuration.md`.

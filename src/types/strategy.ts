@@ -266,6 +266,7 @@ export interface Simon42StrategyConfig {
   show_covers_summary?: boolean; // default: true
   show_covers_view?: boolean; // default: false; keeps the view when the summary is hidden
   show_partially_open_covers?: boolean; // default: false
+  show_house_status?: boolean; // default: false; one card replaces clock, date, person and power badges
   show_clock_card?: boolean; // default: true
   show_person_badges?: boolean; // default: true
   person_badge_layout?: PersonBadgeLayout; // default: 'with_state'
@@ -306,7 +307,7 @@ export interface Simon42StrategyConfig {
   show_energy_in_rooms?: boolean; // default: true (keeps current behavior)
   show_cover_controls_in_rooms?: boolean; // default: false in this fork (conservative opt-in)
   show_climate_activity?: boolean; // default: true; climate tiles highlight while hvac_action reports heating or cooling
-  extended_tile_controls?: boolean; // default: false; HA 2026.11+ hue strip for color lights and target temperature buttons for climates
+  extended_tile_controls?: boolean; // default: false; HA 2026.11+ hue strip for color lights and mode buttons for climates
   show_cameras_in_rooms?: boolean; // default: true
   show_window_contacts_in_rooms?: boolean; // default: false
   show_door_contacts_in_rooms?: boolean; // default: false
@@ -314,6 +315,7 @@ export interface Simon42StrategyConfig {
   show_switches_on_areas?: boolean; // default: false
   area_display_type?: AreaDisplayType; // default: compact
   show_alerts_on_areas?: boolean; // default: false
+  highlight_lit_areas?: boolean; // default: true; area cards glow while a light is on
   energy_link_dashboard?: boolean; // default: true
   power_badge_entity?: string;
   show_unavailable_alert_badge?: boolean; // default: false

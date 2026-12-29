@@ -88,6 +88,12 @@ export const OPTION_METADATA = {
     labelKey: 'editor.show_updates_badge',
     values: [true, false],
   },
+  show_house_status: {
+    kind: 'boolean',
+    defaultValue: false,
+    labelKey: 'editor.show_house_status',
+    values: [true, false],
+  },
   show_clock_card: { kind: 'boolean', defaultValue: true, labelKey: 'editor.show_clock_card', values: [true, false] },
   show_search_card: {
     kind: 'boolean',
@@ -210,6 +216,12 @@ export const OPTION_METADATA = {
     kind: 'boolean',
     defaultValue: false,
     labelKey: 'editor.show_switches_on_areas',
+    values: [true, false],
+  },
+  highlight_lit_areas: {
+    kind: 'boolean',
+    defaultValue: true,
+    labelKey: 'editor.highlight_lit_areas',
     values: [true, false],
   },
   show_alerts_on_areas: {

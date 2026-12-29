@@ -27,8 +27,8 @@ export interface AdaptiveTileCardOptions extends Omit<
   preferFeaturePosition?: 'auto' | 'inline' | 'bottom' | 'none';
   /**
    * Opt-in `extended_tile_controls` (HA 2026.11+): color lights add the hue
-   * strip and climates with a target temperature add +/- buttons. Both stack
-   * below the tile, so they stay off by default to keep tiles single-row.
+   * strip and climates with a target temperature add the mode buttons. Both
+   * stack below the tile, so they stay off by default to keep tiles single-row.
    */
   extendedControls?: boolean;
 }
@@ -51,6 +51,10 @@ function lightSupportsColor(state: HassEntity): boolean {
 function climateSupportsTargetTemperature(state: HassEntity): boolean {
   const supported = (state.attributes?.supported_features as number) || 0;
   return (supported & (CLIMATE_TARGET_TEMPERATURE | CLIMATE_TARGET_TEMPERATURE_RANGE)) !== 0;
+}
+
+function climateSupportsSingleTarget(state: HassEntity): boolean {
+  return (((state.attributes?.supported_features as number) || 0) & CLIMATE_TARGET_TEMPERATURE) !== 0;
 }
 
 function fanSupportsSpeed(state: HassEntity): boolean {
@@ -90,9 +94,12 @@ function buildAdaptiveFeatures(
       return features;
     }
     case 'climate':
-      return extended && climateSupportsTargetTemperature(state)
-        ? [{ type: 'target-temperature', style: 'buttons' }, { type: 'climate-hvac-modes' }]
-        : [{ type: 'climate-hvac-modes' }];
+      if (extended && climateSupportsTargetTemperature(state))
+        return [{ type: 'target-temperature', style: 'buttons' }, { type: 'climate-hvac-modes' }];
+      // The setpoint matters more than the mode, and the highlighted mode button
+      // looks like "heating" even while idle. A range needs two controls, which
+      // do not fit into the tile. `style` is omitted: it needs HA 2026.11.
+      return climateSupportsSingleTarget(state) ? [{ type: 'target-temperature' }] : [{ type: 'climate-hvac-modes' }];
     case 'cover':
       return [{ type: 'cover-open-close' }];
     case 'fan':
