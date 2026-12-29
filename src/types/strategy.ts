@@ -280,7 +280,7 @@ export interface Simon42StrategyConfig {
   show_partially_open_covers?: boolean; // default: false
   show_house_status?: boolean; // default: false; one card replaces clock, date, alarm block, person and power badges
   show_house_status_weather?: boolean; // default: true; weather in the card, independent of show_weather
-  show_sun_tiles?: boolean; // default: true; sunrise and sunset below the 24-hour weather of the house status
+  show_sun_tiles?: boolean; // default: on below the 24-hour weather of the house status, otherwise off; true also works without the weather
   show_alarm_tile?: boolean; // default: true; alarm system tile of the house status
   show_lock_tiles?: boolean; // default: true; lock tiles of the house status
   status_tile_order?: string[]; // order of the status tiles: StatusTileKey or an entity of status_tile_entities

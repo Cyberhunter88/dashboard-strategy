@@ -11,7 +11,7 @@ import type { AlertKind, HeadingKey, SectionKey, Simon42StrategyConfig } from '.
 import { usesHouseStatus } from '../../utils/house-status-utils';
 import { localize } from '../../utils/localize';
 import { getOptionMetadata } from '../../utils/option-metadata';
-import { getDefaultWeatherMode, getWeatherStartWeatherMode } from '../../utils/weather-start-defaults';
+import { getDefaultWeatherMode, getWeatherStartWeatherMode, showsSunTiles } from '../../utils/weather-start-defaults';
 import { renderDesignSection } from './DesignPanel';
 import {
   isOptionEnabled,
@@ -322,6 +322,12 @@ function personBadgeLayout(host: OptionPanelHost): TemplateResult {
   );
 }
 
+/** Also available while the weather is off, so that sunrise and sunset can stay alone. */
+function sunTilesRow(host: OptionPanelHost): TemplateResult {
+  const defaultOn = showsSunTiles({ ...host.config, show_sun_tiles: undefined });
+  return toggleRow(host, 'show_sun_tiles', { defaultOn });
+}
+
 /** Options of one section, shown below its switch while the section is on. */
 function sectionDetails(host: OptionPanelHost, key: SectionKey): TemplateResult | typeof nothing {
   switch (key) {
@@ -338,11 +344,7 @@ function sectionDetails(host: OptionPanelHost, key: SectionKey): TemplateResult 
           ],
           (value) => host.setOption('weather_start_weather_mode', value, getDefaultWeatherMode(host.config))
         )}
-        ${
-          usesHouseStatus(host.config) && getWeatherStartWeatherMode(host.config) === 'compact_hourly'
-            ? toggleRow(host, 'show_sun_tiles', { defaultOn: true, description: false })
-            : nothing
-        }
+        ${sunTilesRow(host)}
       `);
     case 'agenda':
       return nestedOptions(autoEntityList(host, 'agenda_calendar_entities', (id) => id.startsWith('calendar.')));
@@ -384,7 +386,7 @@ export function renderOverviewSectionsPanel(host: OptionPanelHost): TemplateResu
             />
             <label for=${id}> <ha-icon class="row-icon" icon=${meta.icon}></ha-icon>${localize(meta.labelKey)} </label>
           </div>
-          ${enabled ? sectionDetails(host, meta.key) : nothing}
+          ${enabled ? sectionDetails(host, meta.key) : meta.key === 'weather' ? nestedOptions(sunTilesRow(host)) : nothing}
         `;
       })}
 

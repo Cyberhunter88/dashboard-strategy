@@ -13,6 +13,8 @@ export { loadLanguage, localize } from '../utils/localize';
 export { withUnavailableEntitiesHidden } from '../utils/availability-utils';
 export { applyViewVisibility } from '../utils/view-visibility';
 export { insertCustomViews, resolveCustomViews } from '../utils/custom-view-ref';
+export { toView, withValidContent } from '../utils/own-content';
+export { buildViewErrorView } from '../utils/view-error';
 export { applyDesign } from '../utils/design';
 export { isUtilityViewEnabled } from '../utils/summary-view-utils';
 export { resolveAutomaticFeatures } from '../utils/feature-availability';

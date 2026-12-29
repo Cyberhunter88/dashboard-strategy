@@ -36,7 +36,8 @@ import { localize } from '../../utils/localize';
 import { supportsCustomHeading, withCustomHeading } from '../../utils/section-heading';
 import { mergeConfiguredOrder } from '../../utils/order-utils';
 import { usesDefaultWeatherStartLayout, withEnabledOptionalBlocks } from '../../utils/weather-start-defaults';
-import { parsedConfigToSections, renderParsedCustomCardAsSection } from '../../utils/lovelace-utils';
+import { renderParsedCustomCardAsSection } from '../../utils/lovelace-utils';
+import { toSections } from '../../utils/own-content';
 import {
   createLargeTimeCard,
   createLargeDateCard,
@@ -177,7 +178,7 @@ export function createWeatherStartSectionsFromItems(
   for (const item of normalizedItems) {
     if (item._yaml_error) continue;
     if (item.parsed_config) {
-      for (const section of parsedConfigToSections(item.parsed_config)) {
+      for (const section of toSections(item.parsed_config)) {
         appendSection(section, item.stack_with_previous);
       }
       continue;

@@ -9,7 +9,8 @@ import { localize } from '../../utils/localize';
 import { haVersionAtLeast } from '../../utils/ha-version';
 import { isDashboardLabelExcluded } from '../../utils/entity-exclusion';
 import { usesHouseStatus } from '../../utils/house-status-utils';
-import { getWeatherStartWeatherMode } from '../../utils/weather-start-defaults';
+import { toCards } from '../../utils/own-content';
+import { getWeatherStartWeatherMode, showsSunTiles } from '../../utils/weather-start-defaults';
 
 export function createLargeTimeCard(compact = false): LovelaceCardConfig {
   // Native clock card — DOMPurify strips style in markdown cards in recent HA versions.
@@ -95,24 +96,8 @@ export function createLargeDateCard(
 }
 
 /** Weather below the house status card, which already shows the current conditions. */
-function createHouseStatusWeatherSection(
-  weatherEntity: string,
-  config: Simon42StrategyConfig,
-  hass: HomeAssistant
-): LovelaceSectionConfig {
+function createHouseStatusWeatherSection(weatherEntity: string, config: Simon42StrategyConfig): LovelaceSectionConfig {
   const forecast = { forecast_type: 'hourly', hours_to_show: 24, show_labels: true } as const;
-  const sunTile = (labelKey: string, icon: string, color: string, content: string): LovelaceCardConfig => ({
-    type: 'tile',
-    entity: 'sun.sun',
-    name: localize(labelKey),
-    icon,
-    color,
-    state_content: [content],
-    vertical: false,
-    grid_options: { columns: 6, rows: 1 },
-  });
-  const showSun =
-    config.show_sun_tiles !== false && !!hass.states['sun.sun'] && !isDashboardLabelExcluded(hass, 'sun.sun');
   return {
     type: 'grid',
     cards: [
@@ -139,12 +124,6 @@ function createHouseStatusWeatherSection(
         ],
         grid_options: { columns: 'full', rows: 'auto' },
       },
-      ...(showSun
-        ? [
-            sunTile('house_status.sunrise', 'mdi:weather-sunset-up', 'amber', 'next_rising'),
-            sunTile('house_status.sunset', 'mdi:weather-sunset-down', 'deep-orange', 'next_setting'),
-          ]
-        : []),
     ],
   };
 }
@@ -188,19 +167,50 @@ const WEATHER_BLOCKS = {
   },
 } as const;
 
-/** One native weather block, shared by the generated order and the free layout. */
+function createSunTiles(hass: HomeAssistant): LovelaceCardConfig[] {
+  if (!hass.states['sun.sun'] || isDashboardLabelExcluded(hass, 'sun.sun')) return [];
+  const tile = (labelKey: string, icon: string, color: string, content: string): LovelaceCardConfig => ({
+    type: 'tile',
+    entity: 'sun.sun',
+    name: localize(labelKey),
+    icon,
+    color,
+    state_content: [content],
+    vertical: false,
+    grid_options: { columns: 6, rows: 1 },
+  });
+  return [
+    tile('house_status.sunrise', 'mdi:weather-sunset-up', 'amber', 'next_rising'),
+    tile('house_status.sunset', 'mdi:weather-sunset-down', 'deep-orange', 'next_setting'),
+  ];
+}
+
+/** One weather block, shared by the generated order and the free layout. The first one carries the sun tiles. */
 export function createWeatherBlock(
   key: keyof typeof WEATHER_BLOCKS,
   weatherEntity: string | null,
   config: Simon42StrategyConfig,
   hass: HomeAssistant
 ): LovelaceSectionConfig | null {
+  const weather = createWeatherOnlyBlock(key, weatherEntity, config);
+  const sun = key === 'weather_current' && showsSunTiles(config, !!weatherEntity) ? createSunTiles(hass) : [];
+  if (sun.length === 0) return weather;
+  if (weather) return { ...weather, cards: [...(weather.cards ?? []), ...sun] };
+  const heading = { type: 'heading', heading: localize('sections.sun'), heading_style: 'title' as const };
+  return { type: 'grid', cards: [{ ...heading, icon: 'mdi:weather-sunset' }, ...sun] };
+}
+
+function createWeatherOnlyBlock(
+  key: keyof typeof WEATHER_BLOCKS,
+  weatherEntity: string | null,
+  config: Simon42StrategyConfig
+): LovelaceSectionConfig | null {
   if (!weatherEntity || config.show_weather === false) return null;
   if (getWeatherStartWeatherMode(config) === 'compact_hourly') {
     // The compact tile already contains the hourly forecast.
     if (key === 'weather_current') {
       return usesHouseStatus(config)
-        ? createHouseStatusWeatherSection(weatherEntity, config, hass)
+        ? createHouseStatusWeatherSection(weatherEntity, config)
         : createCompactWeatherSection(weatherEntity);
     }
     if (key === 'weather_hourly') return null;
@@ -220,11 +230,8 @@ export function withBlockOverride(
   defaultSection: LovelaceSectionConfig | null,
   blocksConfig: Partial<Record<WeatherStartKey, WeatherStartBlockConfig>>
 ): LovelaceSectionConfig | null {
-  const cfg = blocksConfig[key];
-  if (cfg?.parsed_config && cfg.parsed_config.length > 0) {
-    return { type: 'grid', cards: cfg.parsed_config as LovelaceCardConfig[] };
-  }
-  return defaultSection;
+  const cards = toCards(blocksConfig[key]?.parsed_config);
+  return cards.length > 0 ? { type: 'grid', cards } : defaultSection;
 }
 
 const WEATHER_START_INFO_BLOCKS = new Set<WeatherStartKey>([

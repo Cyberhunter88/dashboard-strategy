@@ -19,7 +19,7 @@ import type {
 } from '../types/strategy';
 import { localize } from '../utils/localize';
 import { getWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
-import { getWeatherStartWeatherMode } from '../utils/weather-start-defaults';
+import { getWeatherStartWeatherMode, showsOnlySunTiles } from '../utils/weather-start-defaults';
 import { WEATHER_START_BLOCK_META } from './editor-panel-registry';
 import type { WeatherStartFloorOption } from './panels/WeatherStartPanel';
 
@@ -40,6 +40,7 @@ export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: 
       // Rendered inside the house status block.
       return houseStatusShowsSummaries(config);
     case 'weather_current':
+      return config.show_weather === false && !showsOnlySunTiles(config);
     case 'weather_daily':
       return config.show_weather === false;
     case 'weather_hourly':

@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.56.0`. Unit tests live beside source modules;
+Current development version: `1.56.1`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -88,6 +88,8 @@ Important behavior:
 - Power, energy, water, and gas sensors belong to the room energy block and are not automatic badge candidates. Config and diagnostic registry entities must not appear in editor entity pickers.
 - UPS detection uses only visible pre-filtered entities and is enabled by default.
 - `house_mode_entity` accepts user-facing `input_select.*` and `select.*` entities. It renders as a full-width native tile with `select-options`; categorized config/diagnostic selects are excluded from the editor picker.
+- Own YAML reaches views only through `src/utils/own-content.ts` (`toCards()`, `toSections()`, `toBadges()`, `toView()`): it accepts a card, list, section or view in every field, skips empty entries and returns valid content unchanged. `generate()` builds each view through `safely()`, so one broken view shows an error page instead of taking down the dashboard.
+- Sunrise and sunset tiles are decided only by `showsSunTiles()` in `src/utils/weather-start-defaults.ts`.
 - Camera behavior is controlled by `camera_renderer`, `camera_live_toggle`, and `camera_webrtc_streams`; do not assume native `camera.*` entities are always used.
 - Dual-lens camera devices render one block per preferred lens stream, but device-level companion entities, PTZ controls, and recordings links render only once per device.
 - Areas hidden from the overview remain visible in Security/CCTV by default and get no invalid room navigation link. Only `hide_hidden_areas_in_security: true` filters them from both layouts, cameras, and security activity.

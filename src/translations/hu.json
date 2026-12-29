@@ -26,6 +26,7 @@
     "areas": "Területek",
     "areas_other": "Egyéb területek",
     "weather": "Időjárás",
+    "sun": "Nap",
     "weather_today": "Mai előrejelzés",
     "weather_next_days": "Következő napok",
     "energy": "Energia",
@@ -176,6 +177,10 @@
     "room_pins": "Helyiség kiemelt elemei",
     "start_camera_stream": "Élő közvetítés indítása",
     "stop_camera_stream": "Élő közvetítés leállítása"
+  },
+  "view_error": {
+    "title": "Ezt az oldalt nem sikerült felépíteni",
+    "hint": "Az irányítópult többi része tovább működik. Ellenőrizd a szerkesztőben a legutóbb hozzáadott saját kártyákat."
   },
   "custom_views": {
     "ref_error_title": "Nem sikerült betölteni a hivatkozott nézetet",

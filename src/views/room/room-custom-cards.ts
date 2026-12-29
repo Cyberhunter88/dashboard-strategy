@@ -5,7 +5,8 @@
 import type { HomeAssistant } from '../../types/homeassistant';
 import type { LovelaceCardConfig, LovelaceSectionConfig } from '../../types/lovelace';
 import type { AreaCustomCard } from '../../types/strategy';
-import { createHeadingCard, parsedConfigToCards } from '../../utils/lovelace-utils';
+import { createHeadingCard } from '../../utils/lovelace-utils';
+import { toCards, toSections } from '../../utils/own-content';
 import { buildAdaptiveTileCardConfig } from '../../utils/tile-card-utils';
 
 /**
@@ -32,11 +33,8 @@ export function buildAreaCustomCardSection(
     const mode = card.mode || 'yaml';
     if (mode === 'section') {
       if (!card.parsed_config || card._yaml_error) continue;
-      const parsedSections = Array.isArray(card.parsed_config) ? card.parsed_config : [card.parsed_config];
-      const validSections = parsedSections.filter(
-        (section) => section && typeof section === 'object' && Array.isArray((section as LovelaceSectionConfig).cards)
-      ) as LovelaceSectionConfig[];
-
+      const parsed = Array.isArray(card.parsed_config) ? card.parsed_config : [card.parsed_config];
+      const validSections = parsed.flatMap(toSections);
       if (validSections.length === 0) continue;
       flushCards();
 
@@ -66,7 +64,7 @@ export function buildAreaCustomCardSection(
         if (card.title) {
           built.push(createHeadingCard(card.title));
         }
-        built.push(...parsedConfigToCards(card.parsed_config));
+        built.push(...toCards(card.parsed_config));
       }
     }
   }

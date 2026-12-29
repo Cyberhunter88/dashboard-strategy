@@ -26,6 +26,7 @@
     "areas": "Obszary",
     "areas_other": "Inne obszary",
     "weather": "Pogoda",
+    "sun": "Słońce",
     "weather_today": "Prognoza na dziś",
     "weather_next_days": "Kolejne dni",
     "energy": "Energia",
@@ -176,6 +177,10 @@
     "room_pins": "Przypięte elementy",
     "start_camera_stream": "Uruchom transmisję na żywo",
     "stop_camera_stream": "Zatrzymaj transmisję na żywo"
+  },
+  "view_error": {
+    "title": "Nie udało się zbudować tej strony",
+    "hint": "Pozostała część dashboardu nadal działa. Sprawdź w edytorze ostatnio dodane własne karty."
   },
   "custom_views": {
     "ref_error_title": "Nie udało się załadować widoku referencyjnego",

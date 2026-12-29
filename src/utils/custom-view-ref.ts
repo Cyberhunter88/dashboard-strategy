@@ -2,6 +2,7 @@ import type { HomeAssistant } from '../types/homeassistant';
 import type { LovelaceViewConfig } from '../types/lovelace';
 import type { CustomView } from '../types/strategy';
 import { localize } from './localize';
+import { toView } from './own-content';
 
 export const DEFAULT_DASHBOARD_SENTINEL = 'lovelace';
 
@@ -91,9 +92,11 @@ export async function resolveCustomViews(
         path: view.path,
         icon: view.icon || 'mdi:link-variant',
       });
-    } else if (view.parsed_config) {
+    } else {
+      const own = toView(view.parsed_config);
+      if (!own) continue;
       resolved.push({
-        ...view.parsed_config,
+        ...own,
         title: view.title,
         path: view.path,
         icon: view.icon || 'mdi:card-text-outline',

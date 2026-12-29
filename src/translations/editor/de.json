@@ -40,6 +40,7 @@
     "show_house_status_weather": "Wetter in der Karte",
     "show_house_status_weather_desc": "Bleibt auch dann, wenn du den Abschnitt „Wetter“ ausschaltest.",
     "show_sun_tiles": "Kacheln für Sonnenauf- und -untergang",
+    "show_sun_tiles_desc": "Geht auch ohne den Abschnitt „Wetter“.",
     "highlight_lit_areas": "Bei Licht golden leuchten",
     "highlight_lit_areas_desc": "Bereichskarten leuchten golden, solange im Raum ein Licht an ist.",
     "show_clock_card": "Uhrzeit",

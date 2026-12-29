@@ -40,6 +40,7 @@
     "show_house_status_weather": "Időjárás a kártyán",
     "show_house_status_weather_desc": "Akkor is megmarad, ha kikapcsolod az „Időjárás” szakaszt.",
     "show_sun_tiles": "Napkelte és napnyugta csempék",
+    "show_sun_tiles_desc": "Az időjárás szakasz nélkül is működik.",
     "highlight_lit_areas": "Arany fény, ha ég a lámpa",
     "highlight_lit_areas_desc": "A területkártyák aranyszínben világítanak, amíg a helyiségben ég egy lámpa.",
     "show_clock_card": "Óra",

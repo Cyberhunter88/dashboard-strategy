@@ -9,6 +9,8 @@ Beliebige Lovelace-Karten via YAML zur Übersicht hinzufügen. Die Karten ersche
 
 **Tipp:** Erstelle die Karte zuerst in einem normalen Dashboard, kopiere den YAML-Code und füge ihn im Editor ein.
 
+Eingefügt werden kann eine Karte, eine Liste von Karten, ein ganzer Abschnitt oder eine ganze Ansicht; die Strategy setzt den Inhalt passend ein. Fehler bleiben auf die eigene Karte begrenzt: Ungültiges YAML wird nicht gespeichert, leere Einträge werden übergangen, und eine nicht installierte Karte zeigt nur an ihrer Stelle einen Hinweis. Lässt sich eine Seite gar nicht aufbauen, erscheint dort eine Meldung, und der Rest des Dashboards läuft weiter.
+
 ```yaml
 # Beispiel: Markdown-Karte
 type: markdown
@@ -167,7 +169,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `background` | object | — | Hintergrund für alle Views im nativen HA-View-Schema (`image`, `opacity`, `attachment`, `size`, `alignment`, `repeat`); Custom Views können ihn überschreiben |
 | `show_house_status` | boolean | `false` | Haus-Status-Block: Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen und Leistung (`power_badge_entity`), darunter Alarmanlage (`alarm_entity`), Schlösser und die Zusammenfassungen. Der Hintergrund folgt dem Sonnenstand. Offene Fenster und eingeschaltete Lichter erscheinen nur in der Karte, wenn keine Zusammenfassungs-Kachel sie abdeckt. Ersetzt Uhr, Datum, Alarm- und Zusammenfassungs-Block sowie Personen- und Leistungs-Badges; eigenes YAML für den Uhr-Block hat Vorrang |
 | `show_house_status_weather` | boolean | `true` | Wetter in der Haus-Status-Karte, unabhängig vom Abschnitt „Wetter“ (`show_weather`) |
-| `show_sun_tiles` | boolean | `true` | Kacheln für Sonnenauf- und -untergang unter dem Haus-Status |
+| `show_sun_tiles` | boolean | Auto | Kacheln für Sonnenauf- und -untergang. Ohne Angabe erscheinen sie unter dem kompakten Wetter des Haus-Status; `true` zeigt sie immer, auch bei `show_weather: false` |
 | `show_alarm_tile` | boolean | `true` | Kachel der Alarmanlage im Haus-Status |
 | `show_lock_tiles` | boolean | `true` | Kacheln der Türschlösser im Haus-Status |
 | `status_tile_entities` | string[] | `[]` | Weitere Entitäten als Kacheln im Haus-Status |

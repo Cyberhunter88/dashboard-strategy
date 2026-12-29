@@ -14,7 +14,7 @@ import { isRoomViewVisible } from './utils/room-visibility';
 import { normalizeStrategyConfig } from './utils/strategy-config';
 import { registerCustomStrategy, type CustomStrategyEntry } from './utils/custom-strategy-registry';
 
-const STRATEGY_VERSION = '1.56.0'; // synchronized from package.json
+const STRATEGY_VERSION = '1.56.1'; // synchronized from package.json
 
 declare let __webpack_public_path__: string;
 declare let __webpack_get_script_filename__: (chunkId: number | string) => string;
@@ -114,7 +114,18 @@ class Simon42DashboardStrategy extends HTMLElement {
       isUtilityViewEnabled,
       resolveAutomaticFeatures,
       applyDashboardLabelExclusion,
+      toView,
+      withValidContent,
+      buildViewErrorView,
     } = runtime;
+    // One broken view must not take the whole dashboard with it.
+    const safely = async (build: () => Promise<LovelaceViewConfig>): Promise<LovelaceViewConfig> => {
+      try {
+        return withUnavailableEntitiesHidden(withValidContent(await build()), config);
+      } catch (error) {
+        return buildViewErrorView(error);
+      }
+    };
     t('imports done');
 
     // Strict no_dboard rule: drop labeled entities from every entity option
@@ -144,9 +155,8 @@ class Simon42DashboardStrategy extends HTMLElement {
     const showMaintenanceView = config.show_maintenance_view === true;
     const navItems = new Set(normalizedAreasDisplay?.nav_items || []);
     // Pre-resolve ALL views upfront (like HA's Home Panel does)
-    const overviewConfig = await getStrategy('ll-strategy-dashboard-strategy-view-overview').generate(
-      { dashboardConfig: config },
-      hass
+    const overviewConfig = await safely(() =>
+      getStrategy('ll-strategy-dashboard-strategy-view-overview').generate({ dashboardConfig: config }, hass)
     );
     t('overview resolved');
 
@@ -215,25 +225,25 @@ class Simon42DashboardStrategy extends HTMLElement {
     ];
 
     const enabledDefs = utilityViewDefs.filter((d) => d.enabled);
-    const utilityConfigs = await Promise.all(enabledDefs.map((d) => d.resolve()));
+    const utilityConfigs = await Promise.all(enabledDefs.map((d) => safely(async () => d.resolve())));
     t('utility views resolved');
 
     const roomStrategy = getStrategy('ll-strategy-dashboard-strategy-view-room');
     const roomConfigs = await Promise.all(
       roomAreas.map((area) => {
         const areaOptions = config.areas_options?.[area.area_id];
-        const override = areaOptions?.view_override?.parsed_config;
-        if (override && typeof override === 'object' && !Array.isArray(override)) {
-          return Promise.resolve(override as LovelaceViewConfig);
-        }
-        return roomStrategy.generate(
-          {
-            area,
-            groups_options: areaOptions?.groups_options || {},
-            custom_cards: areaOptions?.custom_cards || [],
-            dashboardConfig: config,
-          },
-          hass
+        return safely(
+          async () =>
+            toView(areaOptions?.view_override?.parsed_config) ??
+            roomStrategy.generate(
+              {
+                area,
+                groups_options: areaOptions?.groups_options || {},
+                custom_cards: areaOptions?.custom_cards || [],
+                dashboardConfig: config,
+              },
+              hass
+            )
         );
       })
     );
@@ -263,16 +273,24 @@ class Simon42DashboardStrategy extends HTMLElement {
     ];
 
     const customViews = config.custom_views || [];
-    insertCustomViews(views, customViews, await resolveCustomViews(customViews, hass));
+    const ownViews = await resolveCustomViews(customViews, hass);
+    insertCustomViews(
+      views,
+      customViews,
+      await Promise.all(
+        ownViews.map(async (view) => {
+          const { title, path, icon } = view;
+          return { ...(await safely(async () => view)), title, path, icon };
+        })
+      )
+    );
     t('custom views resolved');
 
     t(`generate() done — ${views.length} views`);
 
     return {
       title: localize('dashboard.title'),
-      views: views.map((view) =>
-        applyViewVisibility(applyDesign(withUnavailableEntitiesHidden(view, config), config), config)
-      ),
+      views: views.map((view) => applyViewVisibility(applyDesign(view, config), config)),
     };
   }
 
@@ -316,7 +334,11 @@ class DashboardStrategyRoomSection extends HTMLElement {
       },
       hass
     );
-    return runtime.buildRoomSection(runtime.withUnavailableEntitiesHidden(view, dashboardConfig), area, showHeading);
+    return runtime.buildRoomSection(
+      runtime.withUnavailableEntitiesHidden(runtime.withValidContent(view), dashboardConfig),
+      area,
+      showHeading
+    );
   }
 
   static async getStubConfig(hass: HomeAssistant): Promise<RoomSectionStrategyConfig> {

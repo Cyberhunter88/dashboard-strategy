@@ -1,4 +1,5 @@
 import type { LovelaceCardConfig, LovelaceSectionConfig } from '../types/lovelace';
+import { toCards } from '../utils/own-content';
 
 function isCard(value: unknown): value is LovelaceCardConfig {
   return !!value && typeof value === 'object' && typeof (value as { type?: unknown }).type === 'string';
@@ -16,7 +17,8 @@ export function normalizeSectionYaml(parsed: unknown): NormalizedSectionYaml | n
   if ((object.type === 'grid' || object.type === undefined) && Array.isArray(object.cards)) {
     return { cards: object.cards.filter(isCard), sectionProps: object };
   }
-  return isCard(object) ? { cards: [object], sectionProps: null } : null;
+  const cards = toCards(object).filter(isCard);
+  return cards.length > 0 ? { cards, sectionProps: null } : null;
 }
 
 export function buildCompleteCustomSection(parsed: unknown): LovelaceSectionConfig | null {

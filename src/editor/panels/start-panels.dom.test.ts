@@ -147,3 +147,22 @@ it('lists the house status in a saved layout without the clock', async () => {
   expect(blocks[0]).toMatchObject({ text: expect.stringContaining('House status'), removable: false });
   expect(blocks[1]).toMatchObject({ text: expect.stringContaining('Waste'), removable: true });
 });
+
+it('offers sunrise and sunset also while the weather is off', async () => {
+  const on = await mount({ show_house_status: true }, 'overviewSections');
+  expect(on.find('#show-sun-tiles')!.hasAttribute('checked')).toBe(true);
+
+  const off = await mount({ show_house_status: true, show_weather: false }, 'overviewSections');
+  const toggle = off.find<HTMLInputElement>('#show-sun-tiles')!;
+  expect(toggle.hasAttribute('checked')).toBe(false);
+  toggle.checked = true;
+  toggle.dispatchEvent(new Event('change'));
+  expect(off.saved()).toMatchObject({ show_weather: false, show_sun_tiles: true });
+
+  const items = [{ id: 'weather', type: 'weather_current' as const }];
+  const config = { show_weather: false, show_sun_tiles: true, weather_start_layout_items: items };
+  const { editor } = await mount(config, 'sectionOrder');
+  const block = editor.shadowRoot!.querySelector('.section-order-item')!;
+  expect(block.textContent).toContain('Sun');
+  expect(block.classList.contains('disabled')).toBe(false);
+});
