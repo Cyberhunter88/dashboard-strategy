@@ -14,11 +14,15 @@ beforeAll(async () => {
 
 beforeEach(() => Registry.resetForTesting());
 
-async function summaryText(spec: HassFixtureSpec, config: Simon42StrategyConfig = {}): Promise<string> {
+async function summaryText(
+  spec: HassFixtureSpec,
+  config: Simon42StrategyConfig = {},
+  cardConfig: object = {}
+): Promise<string> {
   const hass = makeHass(spec);
   Registry.initialize(hass, config);
   const card = document.createElement('dashboard-strategy-summary-card') as SummaryElement;
-  card.setConfig({ summary_type: 'security' });
+  card.setConfig({ summary_type: 'security', ...cardConfig });
   card.hass = hass;
   document.body.append(card);
   await card.updateComplete;
@@ -84,4 +88,21 @@ it('names open windows and counts everything else as unsafe', async () => {
   expect(await run(['on', 'off'], 'unlocked')).toBe('1 unsafe · 1 window open');
   expect(await run(['off'], 'unlocked')).toBe('1 unsafe');
   expect(await run(['off', 'unavailable'], 'locked')).toBe('All secure');
+});
+
+it('does not count entities with their own tile again', async () => {
+  const run = (window: string, lock: string) =>
+    summaryText(
+      {
+        entities: [
+          { entity_id: 'binary_sensor.window', state: window, attributes: { device_class: 'window' } },
+          { entity_id: 'lock.front', state: lock },
+        ],
+      },
+      {},
+      { listed_entities: ['lock.front'] }
+    );
+  expect(await run('on', 'unlocked')).toBe('1 window open');
+  expect(await run('off', 'unlocked')).toBe('Everything else secure');
+  expect(await run('off', 'locked')).toBe('All secure');
 });

@@ -22,8 +22,17 @@ const COLORS = {
   grey: 'var(--disabled-color, #bdbdbd)',
 };
 
-/** `openWindows`: how many of the counted security entities are windows. */
-export function getSummaryDisplay(type: SummaryType, count: number, heating: number, openWindows = 0): SummaryDisplay {
+/**
+ * `openWindows`: how many of the counted security entities are windows.
+ * `unsafeListed`: an entity with its own tile next to this one is unsafe.
+ */
+export function getSummaryDisplay(
+  type: SummaryType,
+  count: number,
+  heating: number,
+  openWindows = 0,
+  unsafeListed = false
+): SummaryDisplay {
   const hasItems = count > 0;
   switch (type) {
     case 'lights':
@@ -55,7 +64,9 @@ export function getSummaryDisplay(type: SummaryType, count: number, heating: num
       ];
       return {
         icon: 'mdi:security',
-        name: hasItems ? parts.join(' · ') : localize('summary.security_safe'),
+        name: hasItems
+          ? parts.join(' · ')
+          : localize(unsafeListed ? 'summary.security_rest_safe' : 'summary.security_safe'),
         color: hasItems ? COLORS.yellow : COLORS.grey,
         path: 'security',
       };

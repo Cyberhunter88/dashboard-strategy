@@ -42,6 +42,11 @@ export function isDashboardLabelExcluded(hass: HomeAssistant, entityId: string):
   return isEntityDashboardLabelExcluded(hass.entities[entityId], hass.devices);
 }
 
+/** Browser Mod registers every browser's screen as a light; it is no lamp. */
+export function isBrowserScreen(entry: { entity_id: string; platform?: string | null }): boolean {
+  return entry.platform === 'browser_mod' && entry.entity_id.startsWith('light.');
+}
+
 /**
  * Returns the first registry rule that already excludes the entity, or
  * undefined when only the strategy configuration could hide it.

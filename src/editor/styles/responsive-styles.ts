@@ -40,6 +40,11 @@ export const responsiveStyles = css`
     .custom-item-row {
       flex-direction: column;
     }
+
+    /* In a column the basis would be a height. */
+    .weather-start-add-row select {
+      flex-basis: auto;
+    }
     .weather-start-add-row .btn-primary,
     .weather-start-add-row select {
       width: 100%;

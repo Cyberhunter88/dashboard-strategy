@@ -5,6 +5,8 @@
 import type { HomeAssistant } from '../../types/homeassistant';
 import type { AreaRegistryEntry } from '../../types/registries';
 import type { CustomCard, CustomSection, Simon42StrategyConfig, WeatherStartLayoutItem } from '../../types/strategy';
+import { localize } from '../../utils/localize';
+import { usesHouseStatus } from '../../utils/house-status-utils';
 import { withEnabledOptionalBlocks } from '../../utils/weather-start-defaults';
 import { createDragSortHandlers, moveKey } from '../drag-sort';
 import { requireYaml, withYaml } from '../editor-yaml';
@@ -211,12 +213,20 @@ export class WeatherStartController extends EditorController {
     return customSections.findIndex((entry, index) => getCustomSectionRef(entry, index) === item.custom_section_id);
   }
 
+  /** The house status takes the place of the clock and is switched off in its own panel. */
+  _isHouseStatusItem(item: WeatherStartLayoutItem): boolean {
+    return item.type === 'clock' && usesHouseStatus(this._config);
+  }
+
   _getWeatherStartItemMeta(
     item: WeatherStartLayoutItem,
     areas: AreaRegistryEntry[],
     customCards: CustomCard[],
     customSections: CustomSection[]
   ): { icon: string; label: string } {
+    if (this._isHouseStatusItem(item)) {
+      return { icon: 'mdi:home-account', label: localize('sections.house_status') };
+    }
     return getWeatherStartItemMeta(item, areas, this._getWeatherStartFloorOptions(), customCards, customSections);
   }
 

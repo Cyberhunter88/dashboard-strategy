@@ -458,11 +458,44 @@ describe('house status', () => {
     });
   });
 
-  it('respects the weather and person switches', async () => {
-    const view = await generate({ show_house_status: true, show_weather: false, show_person_badges: false });
-    const card = findCard(view, (candidate) => candidate.type === STATUS);
-    expect(card).not.toHaveProperty('weather_entity');
-    expect(card).not.toHaveProperty('person_entities');
+  it('switches the weather in the card and the weather section separately', async () => {
+    const run = async (extra: Simon42StrategyConfig) => {
+      const view = await generate({ show_house_status: true, ...extra });
+      const tile = findCard(view, (card) => card.type === 'tile' && card.entity === 'weather.home');
+      return { card: findCard(view, (candidate) => candidate.type === STATUS)!, tile };
+    };
+    const below = await run({ show_weather: false, show_person_badges: false });
+    expect(below.card.weather_entity).toBe('weather.home');
+    expect(below.card).not.toHaveProperty('person_entities');
+    expect(below.tile).toBeUndefined();
+
+    const inCard = await run({ show_house_status_weather: false });
+    expect(inCard.card).not.toHaveProperty('weather_entity');
+    // Nothing above shows the current conditions then.
+    expect(inCard.tile!.state_content).toEqual(['state', 'temperature', 'wind_speed', 'humidity']);
+  });
+
+  it('leaves out the sunrise and sunset tiles on request', async () => {
+    const sunHass = makeHass({ entities: [{ entity_id: 'weather.home' }, { entity_id: 'sun.sun' }] });
+    const suns = async (extra: Simon42StrategyConfig) => {
+      const dashboardConfig = { show_house_status: true, ...extra };
+      const view = await overviewStrategy.generate({ dashboardConfig }, sunHass);
+      return view.sections!.flatMap((section) => section.cards ?? []).filter((card) => card.entity === 'sun.sun');
+    };
+    expect(await suns({})).toHaveLength(2);
+    expect(await suns({ show_sun_tiles: false })).toHaveLength(0);
+  });
+
+  it('tells the security tile which entities have their own tile', async () => {
+    const lockHass = makeHass({ entities: [{ entity_id: 'lock.front' }, { entity_id: 'cover.garage' }] });
+    const listed = async (extra: Simon42StrategyConfig) => {
+      Registry.resetForTesting();
+      const dashboardConfig = { show_house_status: true, ...extra };
+      const view = await overviewStrategy.generate({ dashboardConfig }, lockHass);
+      return findCard(view, (card) => card.summary_type === 'security')!.listed_entities;
+    };
+    expect(await listed({ status_tile_entities: ['cover.garage'] })).toEqual(['lock.front', 'cover.garage']);
+    expect(await listed({ show_lock_tiles: false })).toBeUndefined();
   });
 
   it.each([

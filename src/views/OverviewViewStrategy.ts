@@ -159,6 +159,7 @@ class Simon42ViewOverviewStrategy extends HTMLElement {
       houseStatus &&
       !!weatherEntity &&
       dashboardConfig.show_weather !== false &&
+      dashboardConfig.show_sun_tiles !== false &&
       getWeatherStartWeatherMode(dashboardConfig) === 'compact_hourly';
     const sunBadges =
       dashboardConfig.show_sun_badge === true && !sunInWeather && hass.states['sun.sun'] ? createSunBadges() : [];

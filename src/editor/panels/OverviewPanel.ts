@@ -94,6 +94,25 @@ function entitySelectRow(
   );
 }
 
+function weatherEntityRow(host: OptionPanelHost): TemplateResult {
+  return entitySelectRow(
+    host,
+    'weather_entity',
+    'weather-entity',
+    localize('editor.weather_entity_auto'),
+    entityOptions(host.hass, (entityId) => entityId.startsWith('weather.'))
+  );
+}
+
+/** The weather section below has its own switch, and the entity while it is on. */
+function houseStatusWeather(host: OptionPanelHost): TemplateResult {
+  const { show_house_status_weather: inCard, show_weather: section } = host.config;
+  return html`
+    ${toggleRow(host, 'show_house_status_weather', { defaultOn: true })}
+    ${inCard !== false && section === false ? weatherEntityRow(host) : nothing}
+  `;
+}
+
 /** House status, the blocks around it and the badges in the header. */
 export function renderHeaderPanel(host: OptionPanelHost): TemplateResult {
   const config = host.config;
@@ -104,7 +123,7 @@ export function renderHeaderPanel(host: OptionPanelHost): TemplateResult {
 
   return html`
     <div class="section">
-      ${toggleRow(host, 'show_house_status')}
+      ${toggleRow(host, 'show_house_status')} ${houseStatus ? nestedOptions(houseStatusWeather(host)) : nothing}
       ${entitySelectRow(
         host,
         'power_badge_entity',
@@ -308,13 +327,7 @@ function sectionDetails(host: OptionPanelHost, key: SectionKey): TemplateResult 
   switch (key) {
     case 'weather':
       return nestedOptions(html`
-        ${entitySelectRow(
-          host,
-          'weather_entity',
-          'weather-entity',
-          localize('editor.weather_entity_auto'),
-          entityOptions(host.hass, (entityId) => entityId.startsWith('weather.'))
-        )}
+        ${weatherEntityRow(host)}
         ${selectRow(
           'weather-start-weather-mode',
           localize('editor.weather_start_weather_mode'),
@@ -325,6 +338,11 @@ function sectionDetails(host: OptionPanelHost, key: SectionKey): TemplateResult 
           ],
           (value) => host.setOption('weather_start_weather_mode', value, getDefaultWeatherMode(host.config))
         )}
+        ${
+          usesHouseStatus(host.config) && getWeatherStartWeatherMode(host.config) === 'compact_hourly'
+            ? toggleRow(host, 'show_sun_tiles', { defaultOn: true, description: false })
+            : nothing
+        }
       `);
     case 'agenda':
       return nestedOptions(autoEntityList(host, 'agenda_calendar_entities', (id) => id.startsWith('calendar.')));

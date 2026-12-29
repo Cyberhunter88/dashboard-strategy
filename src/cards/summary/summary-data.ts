@@ -24,6 +24,8 @@ export interface SummaryCardConfig {
   compact?: boolean;
   slim?: boolean;
   alignment?: 'start' | 'center';
+  /** Entities with their own tile next to the security tile, which then leaves them out. */
+  listed_entities?: string[];
   /** Overrides the default target view; an empty string disables navigation. */
   navigation_path?: string;
 }
@@ -108,13 +110,23 @@ export function countHeating(hass: HomeAssistant, entityIds: Set<string> | null)
 }
 
 /** Open windows among the security entities; the tile names them instead of calling them unsafe. */
-export function countOpenWindows(hass: HomeAssistant, entityIds: Set<string> | null): number {
+export function countOpenWindows(
+  hass: HomeAssistant,
+  config: SummaryCardConfig,
+  entityIds: Set<string> | null
+): number {
   let count = 0;
   for (const id of entityIds ?? []) {
+    if (config.listed_entities?.includes(id)) continue;
     const state = hass.states[id];
     if (state?.attributes?.device_class === 'window' && isSecurityStateActive(id, state.state)) count++;
   }
   return count;
+}
+
+/** Whether an entity with its own tile is unsafe, so that "all secure" would be wrong. */
+export function hasUnsafeListedEntity(hass: HomeAssistant, config: SummaryCardConfig): boolean {
+  return !!config.listed_entities?.some((id) => isSecurityStateActive(id, hass.states[id]?.state));
 }
 
 /** Entities that currently need attention: on, open, unsafe, critical or due. */
@@ -139,6 +151,7 @@ export function countSummaryEntities(
 
     case 'security':
       for (const id of entityIds) {
+        if (config.listed_entities?.includes(id)) continue;
         if (!isEntityCurrentlyAvailable(hass, id, config)) continue;
         if (isSecurityStateActive(id, hass.states[id]?.state)) count++;
       }

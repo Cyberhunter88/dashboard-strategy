@@ -37,6 +37,8 @@ export const OPTION_PANELS: Readonly<Record<keyof typeof OPTION_METADATA, Editor
   show_sun_badge: 'header',
   show_updates_badge: 'overviewSections',
   show_house_status: 'header',
+  show_house_status_weather: 'header',
+  show_sun_tiles: 'overviewSections',
   show_clock_card: 'header',
   show_search_card: 'header',
   house_mode_entity: 'header',
@@ -236,20 +238,24 @@ export function searchOptions(
   const words = normalize(query).split(/\s+/).filter(Boolean);
   if (!words.length && !changedOnly) return [];
 
-  const scored: Array<{ entry: OptionSearchResult; score: number }> = [];
+  const scored: Array<{ entry: OptionSearchResult; score: number; direct: boolean }> = [];
   for (const entry of buildEntries(config)) {
     if (changedOnly && !entry.changed) continue;
     const label = normalize(entry.label);
     const key = normalize(entry.key);
     const panelText = entry.panel ? editorPanelMeta(entry.panel).description : '';
-    const rest = normalize(`${entry.description} ${entry.panelLabel} ${panelText}`);
-    if (!words.every((word) => label.includes(word) || key.includes(word) || rest.includes(word))) continue;
+    const own = normalize(`${entry.label} ${entry.key} ${entry.description} ${entry.panelLabel}`);
+    const all = `${own} ${normalize(panelText ?? '')}`;
+    if (!words.every((word) => all.includes(word))) continue;
     scored.push({
       entry,
+      direct: words.every((word) => own.includes(word)),
       score: words.reduce((sum, word) => sum + (label.includes(word) ? 2 : key.includes(word) ? 1 : 0), 0),
     });
   }
-  return scored
+  // The topic of a panel fits all its options, so it only counts when nothing matches directly.
+  const direct = scored.filter((result) => result.direct);
+  return (direct.length > 0 ? direct : scored)
     .sort((a, b) => b.score - a.score || a.entry.label.localeCompare(b.entry.label))
     .map(({ entry }) => entry);
 }

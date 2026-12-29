@@ -30,6 +30,11 @@ export function preloadYaml(): Promise<YamlModule> {
   return pending;
 }
 
+/** Whether js-yaml is there; rendering must work without it. */
+export function isYamlLoaded(): boolean {
+  return yamlModule !== undefined;
+}
+
 /** The loaded js-yaml module. Only call inside withYaml() or after preloadYaml() resolved. */
 export function requireYaml(): YamlModule {
   if (!yamlModule) throw new Error('js-yaml is not loaded yet; wrap the YAML action in withYaml()');

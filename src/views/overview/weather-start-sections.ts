@@ -148,10 +148,7 @@ export function createWeatherStartSectionsFromItems(
   const compactDefaultPresentation = usesDefaultWeatherStartLayout(dashboardConfig);
   const areasById = new Map(visibleAreas.map((area) => [area.area_id, area]));
   const normalizedItems = normalizeWeatherStartLayoutItemsForRender(
-    // A saved layout without the clock still gets the house status card, first.
-    additionalBlocks.clock && !items.some((item) => item.type === 'clock')
-      ? withEnabledOptionalBlocks([{ id: 'clock', type: 'clock' }, ...items], dashboardConfig)
-      : withEnabledOptionalBlocks(items, dashboardConfig),
+    withEnabledOptionalBlocks(items, dashboardConfig),
     visibleAreas,
     dashboardConfig,
     hass

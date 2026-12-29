@@ -4,7 +4,8 @@ Updated: 2026-12-29
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.55.1. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.56.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Version 1.56.0 (branch `codex/house-status-weather`) separates the weather of the house status card from the weather section, adds `show_sun_tiles`, stops counting listed locks and Browser Mod screens, and fixes the empty editor for dashboards with custom YAML (since 1.55.0, found in the live instance). Validation in Home Assistant is still pending.
 - Version 1.55.1 (branch `codex/security-windows-tile`) merges the windows tile into the security tile. Validation in Home Assistant is still pending.
 - Version 1.55.0 (branch `codex/editor-menu`) sorts the editor menu into four tabs with shorter labels, splits the summary details by page and lets the option search jump to the option itself. It adds the opt-in alerts block (`show_alerts_section`), selectable and sortable status tiles, editor presets and entity pickers, and removes duplicate content from the overview. Rendered in the official Home Assistant demo frontend; validation in Home Assistant is still pending.
 - Version 1.54.1 (branch `codex/area-glow-off`) turns the glow of area cards with lights on off by default (`highlight_lit_areas`).
