@@ -38,11 +38,14 @@
     "quick_actions": "Quick actions",
     "media": "Now playing",
     "timers": "Active timers",
-    "activity": "Recent activity"
+    "activity": "Recent activity",
+    "waste": "Waste collection"
   },
   "house_status": {
     "hello": "Hello",
-    "alarm": "Alarm"
+    "next_24_hours": "Next 24 hours",
+    "sunrise": "Sunrise",
+    "sunset": "Sunset"
   },
   "stacks": {
     "ups": "UPS",
@@ -205,7 +208,8 @@
     "quick_actions": "Quick actions",
     "media": "Now playing",
     "timers": "Active timers",
-    "activity": "Recent activity"
+    "activity": "Recent activity",
+    "waste": "Waste collection"
   },
   "cctv": {
     "no_cameras": "No cameras found. Cameras appear here automatically once they are set up in Home Assistant.",

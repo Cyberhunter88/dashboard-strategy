@@ -10,7 +10,7 @@ import type { HomeAssistant } from '../../types/homeassistant';
 import type { HeadingKey, PersonBadgeLayout } from '../../types/strategy';
 import { localize } from '../../utils/localize';
 import { getOptionMetadata } from '../../utils/option-metadata';
-import { getWeatherStartWeatherMode, usesDefaultWeatherStartLayout } from '../../utils/weather-start-defaults';
+import { getDefaultWeatherMode, getWeatherStartWeatherMode } from '../../utils/weather-start-defaults';
 import { renderDesignSection } from './DesignPanel';
 import { isOptionEnabled, parseEntityList, toggleRow, type OptionPanelHost } from './option-panel-host';
 import { renderTextInput } from '../text-input';
@@ -35,6 +35,7 @@ const HIDEABLE_HEADINGS: readonly HeadingKey[] = [
   'media',
   'timers',
   'activity',
+  'waste',
   'custom_cards',
   'custom_sections',
 ];
@@ -117,7 +118,7 @@ function entitySelectRow(
 export function renderBasicOverviewSection(host: OptionPanelHost): TemplateResult {
   const config = host.config;
   const areaCardColumns = config.overview_area_card_columns ?? 'full';
-  const weatherModeDefault = usesDefaultWeatherStartLayout(config) ? 'compact_hourly' : 'full';
+  const weatherModeDefault = getDefaultWeatherMode(config);
   const maxColumns = getOptionMetadata('overview_max_columns');
 
   return html`
@@ -249,7 +250,7 @@ export function renderOverviewDetailsSection(host: OptionPanelHost): TemplateRes
 /** Optional comma separated entity list; an empty field restores auto-detection. */
 function entityListField(
   host: OptionPanelHost,
-  key: 'agenda_calendar_entities' | 'todos_entities',
+  key: 'agenda_calendar_entities' | 'todos_entities' | 'waste_entities',
   prefix: string
 ): TemplateResult {
   return renderTextInput({
@@ -299,6 +300,7 @@ export function renderOverviewSectionsPanel(host: OptionPanelHost): TemplateResu
           : nothing
       }
       ${host.config.show_todos_section === true ? entityListField(host, 'todos_entities', 'todo.') : nothing}
+      ${host.config.show_waste_section === true ? entityListField(host, 'waste_entities', 'sensor.') : nothing}
 
       <div class="subsection-title">${localize('editor.hidden_section_headings')}</div>
       <div class="description">${localize('editor.hidden_section_headings_desc')}</div>

@@ -9,6 +9,7 @@ import { createSummaryCards } from './OverviewSection';
 import { createPersonsSection } from './PersonsSection';
 import { createQuickActionsSection } from './QuickActionsSection';
 import { createTimersSection } from './TimersSection';
+import { createWasteSection } from './WasteSection';
 
 beforeEach(() => Registry.resetForTesting());
 
@@ -37,6 +38,42 @@ describe('quick actions', () => {
     expect(createQuickActionsSection(hass, { quick_action_entities: ['scene.gone'] })).toBeNull();
     const noHeading = createQuickActionsSection(hass, { quick_action_entities: ['scene.movie'] }, true);
     expect(noHeading?.cards?.some((card) => card.type === 'heading')).toBe(false);
+  });
+});
+
+describe('waste section', () => {
+  const waste = { platform: 'waste_calendar' };
+  const hass = makeHass({
+    entities: [
+      {
+        entity_id: 'sensor.paper',
+        state: '02.01.2027',
+        attributes: { icon: 'mdi:newspaper-variant-outline' },
+        ...waste,
+      },
+      { entity_id: 'sensor.next', state: 'Morgen', attributes: { waste_type: 'Bio', tomorrow: ['Bio'] }, ...waste },
+      { entity_id: 'sensor.other', state: '3' },
+    ],
+  });
+  const entities = (section: ReturnType<typeof createWasteSection>) =>
+    section?.cards?.filter((card) => card.type === 'tile').map((card) => card.entity);
+
+  it('is opt-in and finds the Waste Calendar sensors, next collection first', () => {
+    Registry.initialize(hass, {});
+    expect(createWasteSection(hass, {})).toBeNull();
+    const section = createWasteSection(hass, { show_waste_section: true });
+    expect(entities(section)).toEqual(['sensor.next', 'sensor.paper']);
+    expect(section?.cards?.[1]).toMatchObject({ icon: 'mdi:calendar-clock', state_content: ['state', 'waste_type'] });
+    expect(section?.cards?.[2]).toMatchObject({ color: 'blue' });
+  });
+
+  it('uses configured sensors and stays movable in a saved free layout', () => {
+    Registry.initialize(hass, {});
+    const config = { show_waste_section: true, waste_entities: ['sensor.other', 'sensor.gone'] };
+    expect(entities(createWasteSection(hass, config))).toEqual(['sensor.other']);
+    expect(createWasteSection(hass, { ...config, waste_entities: ['sensor.gone'] })).toBeNull();
+    const layout = withEnabledOptionalBlocks([{ id: 'clock', type: 'clock' }], config);
+    expect(layout.map((item) => item.type)).toEqual(['clock', 'waste']);
   });
 });
 

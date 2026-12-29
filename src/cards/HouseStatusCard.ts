@@ -8,9 +8,7 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import type { HassEntity, HomeAssistant } from '../types/homeassistant';
 import { hasHassPresentationChanged, haveEntityStatesChanged } from '../utils/card-element-utils';
-import { isEntityCurrentlyAvailable } from '../utils/availability-utils';
 import { formatEntityDisplayName } from '../utils/name-utils';
-import { isSecurityStateActive } from '../utils/security-utils';
 import { localize, onLanguageLoaded, setupLocalize } from '../utils/localize';
 
 interface HouseStatusCardConfig {
@@ -18,24 +16,32 @@ interface HouseStatusCardConfig {
   person_entities?: string[];
   power_entity?: string;
   window_entities?: string[];
-  lock_entities?: string[];
-  alarm_entity?: string;
   light_entities?: string[];
   security_path?: string;
   lights_path?: string;
-  hide_unavailable_entities?: boolean;
 }
 
 interface Chip {
   icon: string;
   text: string;
   label: string;
-  /** Highlighted: something is open, unlocked or triggered. */
+  /** Highlighted: a window is open. */
   attention?: boolean;
   open: () => void;
 }
 
-const ALARM_ATTENTION = new Set(['triggered', 'pending']);
+const SUN = 'sun.sun';
+
+export type SkyPhase = 'day' | 'twilight' | 'night';
+
+/** Sky colors follow the sun: twilight lasts from low sun until the end of civil dusk. */
+export function getSkyPhase(sun: HassEntity | undefined): SkyPhase {
+  if (!sun) return 'day';
+  const elevation = Number(sun.attributes.elevation ?? NaN);
+  if (Number.isNaN(elevation)) return sun.state === 'below_horizon' ? 'night' : 'day';
+  if (elevation < -6) return 'night';
+  return elevation < 4 ? 'twilight' : 'day';
+}
 
 const MINUTE = 60_000;
 
@@ -78,6 +84,16 @@ class DashboardStrategyHouseStatusCard extends LitElement {
       border: none;
       color: #fff;
       background: var(--dashboard-strategy-status-background, linear-gradient(135deg, #1c4c9c 0%, #2d74bb 100%));
+    }
+    ha-card.twilight {
+      background: var(
+        --dashboard-strategy-status-background,
+        radial-gradient(circle at 78% 22%, rgba(255, 255, 255, 0.1), transparent 45%),
+        linear-gradient(125deg, #2f2a6b 0%, #84406f 55%, #b5532f 100%)
+      );
+    }
+    ha-card.night {
+      background: var(--dashboard-strategy-status-background, linear-gradient(135deg, #141b3d 0%, #2f3a72 100%));
     }
     .greeting {
       font-size: 16px;
@@ -177,16 +193,15 @@ class DashboardStrategyHouseStatusCard extends LitElement {
 
   setConfig(config: HouseStatusCardConfig): void {
     this._config = config || {};
-    const { weather_entity, person_entities = [], power_entity, alarm_entity } = this._config;
-    const { window_entities = [], lock_entities = [], light_entities = [] } = this._config;
+    const { weather_entity, person_entities = [], power_entity } = this._config;
+    const { window_entities = [], light_entities = [] } = this._config;
     this._entityIds = [
       weather_entity,
       ...person_entities,
       ...window_entities,
-      ...lock_entities,
-      alarm_entity,
       ...light_entities,
       power_entity,
+      SUN,
     ].filter((id): id is string => !!id);
     this.requestUpdate();
   }
@@ -217,7 +232,7 @@ class DashboardStrategyHouseStatusCard extends LitElement {
     const weather = this._state(this._config.weather_entity);
     const chips = this._chips();
     return html`
-      <ha-card>
+      <ha-card class=${getSkyPhase(this._state(SUN))}>
         <div class="greeting">${localize('house_status.hello')}${firstName ? `, ${firstName}` : ''}</div>
         <div class="main">
           <div class="time">${time}</div>
@@ -251,8 +266,6 @@ class DashboardStrategyHouseStatusCard extends LitElement {
     return [
       ...this._personChips(),
       ...this._countChip(window_entities, 'mdi:window-open-variant', 'summary.windows_open', true, security_path),
-      ...this._lockChips(),
-      ...this._alarmChip(),
       ...this._countChip(light_entities, 'mdi:lightbulb-group', 'summary.lights_on', false, lights_path),
       ...this._powerChip(),
     ];
@@ -289,30 +302,6 @@ class DashboardStrategyHouseStatusCard extends LitElement {
         open: () => (path && active.length > 1 ? this._navigate(path) : this._moreInfo(active[0].entity_id)),
       },
     ];
-  }
-
-  /** One calm chip while everything is locked; otherwise each lock that is not. */
-  private _lockChips(): Chip[] {
-    const locks = this._states(this._config.lock_entities).filter(({ entity_id }) =>
-      isEntityCurrentlyAvailable(this.hass!, entity_id, this._config)
-    );
-    const open = locks.filter(({ state }) => state !== 'locked');
-    if (open.length === 0) return locks.slice(0, 1).map((state) => this._entityChip(state, 'mdi:lock'));
-    return open.map((state) => ({
-      ...this._entityChip(state, 'mdi:lock-open-variant'),
-      text: `${formatEntityDisplayName(state.entity_id, this.hass!)}: ${this.hass!.formatEntityState(state)}`,
-      attention: isSecurityStateActive(state.entity_id, state.state),
-    }));
-  }
-
-  private _alarmChip(): Chip[] {
-    return this._states([this._config.alarm_entity]).map((state) => {
-      const attention = ALARM_ATTENTION.has(state.state);
-      const icon = attention ? 'mdi:bell-ring' : state.state.startsWith('arm') ? 'mdi:shield-lock' : 'mdi:shield-off';
-      // "Disarmed" alone does not say what is disarmed.
-      const text = `${localize('house_status.alarm')}: ${this.hass!.formatEntityState(state)}`;
-      return { ...this._entityChip(state, icon), text, attention };
-    });
   }
 
   private _powerChip(): Chip[] {

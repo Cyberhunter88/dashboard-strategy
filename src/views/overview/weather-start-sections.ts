@@ -201,7 +201,10 @@ export function createWeatherStartSectionsFromItems(
           : { type: 'grid', cards: [createLargeDateCard(hass, dashboardConfig, compactDefaultPresentation)] };
         break;
       case 'summaries':
-        section = createWeatherStartSummariesSection(dashboardConfig, item.summary_size || 'mini');
+        section =
+          additionalBlocks.summaries === null
+            ? null
+            : createWeatherStartSummariesSection(dashboardConfig, item.summary_size || 'mini');
         break;
       case 'favorites':
         section = additionalBlocks.favorites ?? createFavoritesSection(hass, dashboardConfig);
@@ -224,7 +227,7 @@ export function createWeatherStartSectionsFromItems(
       case 'weather_current':
       case 'weather_hourly':
       case 'weather_daily':
-        section = createWeatherBlock(item.type, weatherEntity, dashboardConfig);
+        section = createWeatherBlock(item.type, weatherEntity, dashboardConfig, hass);
         break;
       case 'weather_details':
         section =
@@ -311,6 +314,7 @@ export function createWeatherStartSectionsFromItems(
       case 'media':
       case 'timers':
       case 'activity':
+      case 'waste':
         // Built once in generate() so section visibility and assigned custom cards apply.
         section = additionalBlocks[item.type] ?? null;
         break;
@@ -417,7 +421,10 @@ export function createWeatherStartSections(
   blockMap.set('house_mode', createHouseModeSection(dashboardConfig));
 
   for (const key of ['weather_current', 'weather_hourly', 'weather_daily'] as const) {
-    blockMap.set(key, withBlockOverride(key, createWeatherBlock(key, weatherEntity, dashboardConfig), blocksConfig));
+    blockMap.set(
+      key,
+      withBlockOverride(key, createWeatherBlock(key, weatherEntity, dashboardConfig, hass), blocksConfig)
+    );
   }
 
   blockMap.set('custom_cards', customCardsSection);

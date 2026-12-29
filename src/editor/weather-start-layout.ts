@@ -18,7 +18,7 @@ import type {
   WeatherStartLayoutItem,
 } from '../types/strategy';
 import { localize } from '../utils/localize';
-import { getDefaultWeatherStartOrder, usesHouseStatus } from '../utils/house-status-utils';
+import { getDefaultWeatherStartOrder, houseStatusShowsSummaries, usesHouseStatus } from '../utils/house-status-utils';
 import { getWeatherStartWeatherMode } from '../utils/weather-start-defaults';
 import { WEATHER_START_BLOCK_META } from './editor-panel-registry';
 import type { WeatherStartFloorOption } from './panels/WeatherStartPanel';
@@ -40,6 +40,9 @@ export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: 
       return config.show_clock_card === false && !usesHouseStatus(config);
     case 'date':
       return usesHouseStatus(config);
+    case 'summaries':
+      // Rendered inside the house status block.
+      return houseStatusShowsSummaries(config);
     case 'weather_current':
     case 'weather_daily':
       return config.show_weather === false;
@@ -79,6 +82,8 @@ export function isWeatherStartBlockDisabled(config: Simon42StrategyConfig, key: 
       return config.show_timers_section !== true;
     case 'activity':
       return config.show_activity_section !== true;
+    case 'waste':
+      return config.show_waste_section !== true;
     case 'custom_cards':
       return (config.custom_cards || []).length === 0;
     case 'custom_sections':

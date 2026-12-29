@@ -499,24 +499,52 @@ describe('house status', () => {
     const isAlarmTile = (card: LovelaceCardConfig) =>
       card.type === 'tile' && card.entity === 'alarm_control_panel.house';
 
-    const view = await run({});
-    expect(findCard(view, isStatus)).toMatchObject({
-      window_entities: ['binary_sensor.window'],
-      lock_entities: ['lock.front'],
-      alarm_entity: 'alarm_control_panel.house',
-      security_path: 'security',
-    });
-    expect(findCard(view, isStatus)).not.toHaveProperty('light_entities');
-    expect(findCard(view, isAlarmTile)).toBeUndefined();
+    const isSummary = (card: LovelaceCardConfig) => card.type === 'custom:dashboard-strategy-summary-card';
 
-    const swapped = await run({ show_light_summary: false, show_windows_summary: true });
-    expect(findCard(swapped, isStatus)).toMatchObject({ light_entities: ['light.hall'] });
-    expect(findCard(swapped, isStatus)).not.toHaveProperty('window_entities');
-    expect(findCard(swapped, isStatus)).not.toHaveProperty('lights_path');
+    const view = await run({});
+    const block = view.sections!.find((section) => section.cards?.some(isStatus))!.cards!;
+    expect(block.slice(2, 4).map((card) => [card.entity, card.grid_options!.columns])).toEqual([
+      ['alarm_control_panel.house', 6],
+      ['lock.front', 6],
+    ]);
+    // Security leads and takes the full row when the number of tiles is odd.
+    const summaries = block.filter(isSummary);
+    expect(summaries[0].summary_type).toBe('security');
+    expect(view.sections!.flatMap((section) => section.cards ?? []).filter(isSummary)).toHaveLength(summaries.length);
+    expect(findCard(view, isStatus)).not.toHaveProperty('light_entities');
+    // The security tile already counts open windows.
+    expect(findCard(view, isStatus)).not.toHaveProperty('window_entities');
+
+    const swapped = await run({ show_light_summary: false, show_security_summary: false });
+    expect(findCard(swapped, isStatus)).toMatchObject({
+      light_entities: ['light.hall'],
+      window_entities: ['binary_sensor.window'],
+    });
 
     const free = await run({ weather_start_layout_items: [{ id: 'alarm', type: 'alarm' }] });
-    expect(findCard(free, isAlarmTile)).toBeUndefined();
+    expect(free.sections!.flatMap((section) => section.cards ?? []).filter(isAlarmTile)).toHaveLength(1);
+    expect(findCard(free, isSummary)).toBeUndefined();
+    const placed = await run({ weather_start_layout_items: [{ id: 'summaries', type: 'summaries' }] });
+    expect(placed.sections!.flatMap((section) => section.cards ?? []).filter(isSummary)).toHaveLength(summaries.length);
     expect(findCard(await run({ show_house_status: false }), isAlarmTile)).toBeTruthy();
+  });
+
+  it('keeps the per-user rules of the blocks it takes over', async () => {
+    const view = await generate({ show_house_status: true, section_visible_users: { summaries: ['user-1'] } });
+    const summary = findCard(view, (card) => card.type === 'custom:dashboard-strategy-summary-card');
+    expect(summary!.visibility).toContainEqual({ condition: 'user', users: ['user-1'] });
+  });
+
+  it('shows 24 hours of weather below, unless a weather mode is set', async () => {
+    const isForecast = (card: LovelaceCardConfig) =>
+      card.type === 'tile' && card.features?.[1]?.type === 'precipitation-forecast';
+    expect(findCard(await generate({ show_house_status: true }), isForecast)).toMatchObject({
+      entity: 'weather.home',
+      features: [{ hours_to_show: 24 }, { hours_to_show: 24 }],
+    });
+    const full = await generate({ show_house_status: true, weather_start_weather_mode: 'full' });
+    expect(findCard(full, isForecast)).toBeUndefined();
+    expect(findCard(await generate({}), isForecast)).toBeUndefined();
   });
 
   it('gives way to hand-written YAML for the clock block', async () => {

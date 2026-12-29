@@ -165,7 +165,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 |--------|-----|----------|-------------|
 | `theme` | string | HA-Standard | Theme für alle automatisch generierten Views |
 | `background` | object | — | Hintergrund für alle Views im nativen HA-View-Schema (`image`, `opacity`, `attachment`, `size`, `alignment`, `repeat`); Custom Views können ihn überschreiben |
-| `show_house_status` | boolean | `false` | Haus-Status-Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen, offenen Fenstern, Schlössern, Alarmanlage (`alarm_entity`) und Leistung (`power_badge_entity`). Offene Fenster und eingeschaltete Lichter erscheinen nur bei Bedarf und nur, wenn ihre Zusammenfassungs-Kachel aus ist. Ersetzt Uhr, Datum, Alarm-Block sowie Personen- und Leistungs-Badges; `show_weather` und `show_person_badges` gelten weiter. Steht ohne eigene Reihenfolge ganz oben, sonst an der Stelle der Uhr. Eigenes YAML für den Uhr-Block hat Vorrang |
+| `show_house_status` | boolean | `false` | Haus-Status-Block: Karte mit Begrüßung, Uhrzeit, Datum, Wetter, Personen und Leistung (`power_badge_entity`), darunter Alarmanlage (`alarm_entity`), Schlösser und die Zusammenfassungen. Der Hintergrund folgt dem Sonnenstand. Offene Fenster und eingeschaltete Lichter erscheinen nur in der Karte, wenn keine Zusammenfassungs-Kachel sie abdeckt. Ersetzt Uhr, Datum, Alarm- und Zusammenfassungs-Block sowie Personen- und Leistungs-Badges; eigenes YAML für den Uhr-Block hat Vorrang |
 | `show_clock_card` | boolean | `true` | Uhr auf der Übersicht |
 | `show_person_badges` | boolean | `true` | Automatische Personen-Badges im Header der Übersicht anzeigen |
 | `person_badge_layout` | `"minimal"` \| `"with_state"` \| `"with_state_and_time"` | `"with_state"` | Layout der automatischen Personen-Badges |
@@ -217,7 +217,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `favorites_hide_last_changed` | boolean | `false` | `last_changed` auf Favoriten-Kacheln ausblenden |
 | `overview_max_columns` | 1 \| 2 \| 3 \| 4 | `3` | Maximale Spaltenzahl der Startseite |
 | `overview_area_card_columns` | 4 \| 6 \| `"full"` | `"full"` | Breite generierter Bereichskarten |
-| `weather_start_weather_mode` | `"full"` \| `"compact_hourly"` | `"compact_hourly"` bei Standardlayout, sonst `"full"` | Vollständiges Wetter oder kompakte 6-Stunden-Tile |
+| `weather_start_weather_mode` | `"full"` \| `"compact_hourly"` | `"compact_hourly"` bei Standardlayout oder Haus-Status, sonst `"full"` | Vollständiges Wetter oder kompakte 6-Stunden-Tile; mit Haus-Status 24 Stunden Temperatur und Niederschlag plus Sonnenauf- und -untergang |
 | `weather_start_date_card` | `"date"` \| `"button-card"` \| `"markdown"` | `"date"` | Native Datumskarte ab Home Assistant 2026.12; ältere Versionen verwenden bei `"date"` weiterhin `custom:button-card` |
 | `show_plants_section` | boolean | `false` | Pflanzen-Section auf der Übersicht |
 | `show_agenda_section` | boolean | `false` | Agenda-Section auf der Übersicht |
@@ -231,6 +231,8 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_media_section` | boolean | `false` | Media-Section mit allen aktiven Playern (Wiedergabe, Pause, Pufferung); blendet sich live aus, wenn nichts läuft |
 | `show_timers_section` | boolean | `false` | Timer-Section mit allen laufenden oder pausierten `timer.*`-Entitäten; blendet sich live aus, wenn kein Timer läuft |
 | `show_activity_section` | boolean | `false` | Aktivitäts-Section mit den letzten Bewegungs-, Tür-, Fenster- und Schloss-Ereignissen (benötigt die Logbuch-Integration; Label `no_seclog` schließt Entitäten aus) |
+| `show_waste_section` | boolean | `false` | Verschiebbare Section mit den nächsten Müllabholungen |
+| `waste_entities` | string[] | Auto | Müll-Sensoren; ohne Angabe die Sensoren der Integration [Waste Calendar](https://github.com/Cyberhunter88/waste-calendar) |
 | `quick_action_entities` | string[] | `[]` | Schnellaktionen: Szenen, Skripte, Taster und Automationen laufen per Tipp, alle anderen Entitäten werden umgeschaltet |
 | `show_maintenance_view` | boolean | Auto | Eigene Wartungsansicht bei verwertbaren Wartungsdaten anzeigen; `false` deaktiviert sie |
 | `show_maintenance_activity` | boolean | `true` | 24-Stunden-Aktivitätsverlauf in der Wartungsansicht |

@@ -26,7 +26,8 @@ export type SectionKey =
   | 'quick_actions'
   | 'media'
   | 'timers'
-  | 'activity';
+  | 'activity'
+  | 'waste';
 
 export type HeadingKey =
   | 'overview'
@@ -48,7 +49,8 @@ export type HeadingKey =
   | 'quick_actions'
   | 'media'
   | 'timers'
-  | 'activity';
+  | 'activity'
+  | 'waste';
 
 export type LightsSortBy = 'last_changed' | 'name';
 export type PersonBadgeLayout = 'minimal' | 'with_state' | 'with_state_and_time';
@@ -86,6 +88,7 @@ export type WeatherStartKey =
   | 'media'
   | 'timers'
   | 'activity'
+  | 'waste'
   | 'areas'
   | 'custom_cards'
   | 'custom_sections';
@@ -116,6 +119,7 @@ export const DEFAULT_WEATHER_START_ORDER: WeatherStartKey[] = [
   'media',
   'timers',
   'activity',
+  'waste',
   'custom_cards',
   'custom_sections',
 ];
@@ -335,6 +339,8 @@ export interface Simon42StrategyConfig {
   show_media_section?: boolean; // default: false; active media players
   show_timers_section?: boolean; // default: false; running or paused timers
   show_activity_section?: boolean; // default: false; recent motion/door/window activity (needs logbook)
+  show_waste_section?: boolean; // default: false; upcoming waste collections
+  waste_entities?: string[]; // default: sensors of the Waste Calendar integration
   quick_action_entities?: string[]; // scenes, scripts, buttons and other one-tap entities
   show_maintenance_view?: boolean; // default: auto when maintenance data exists
   show_maintenance_activity?: boolean; // default: true

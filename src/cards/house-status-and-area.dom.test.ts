@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { makeHass } from '../../tests/fixtures/hass';
 import { Registry } from '../Registry';
 import { buildAreaCard } from '../sections/AreasSection';
-import type { HomeAssistant } from '../types/homeassistant';
+import type { HassEntity, HomeAssistant } from '../types/homeassistant';
 
 type TestCard = HTMLElement & {
   hass?: HomeAssistant;
@@ -20,10 +20,11 @@ class FakeAreaCard extends HTMLElement {
 }
 
 let formatTime: typeof import('./HouseStatusCard').formatHouseStatusTime;
+let skyPhase: typeof import('./HouseStatusCard').getSkyPhase;
 
 beforeAll(async () => {
   if (!customElements.get('hui-area-card')) customElements.define('hui-area-card', FakeAreaCard);
-  ({ formatHouseStatusTime: formatTime } = await import('./HouseStatusCard'));
+  ({ formatHouseStatusTime: formatTime, getSkyPhase: skyPhase } = await import('./HouseStatusCard'));
   await import('./AreaNavigationCard');
 });
 
@@ -156,29 +157,37 @@ describe('house status card', () => {
       expect(events).toEqual(['binary_sensor.bath', 'security']);
     });
 
-    it('stays calm while everything is locked and names what is not', async () => {
-      const locks = ['lock.front', 'lock.back'];
-      const hass = chipHass({ 'lock.front': 'locked', 'lock.back': 'locked' });
-      const card = await mountStatus({ lock_entities: locks }, hass);
-      expect(chips(card)).toEqual(['locked']);
-      card.hass = withState(hass, 'lock.back', 'unlocked');
-      await card.updateComplete;
-      expect(chips(card)).toEqual(['!back: unlocked']);
-      // An unreachable lock must never look locked.
-      card.hass = withState(hass, 'lock.back', 'unavailable');
-      await card.updateComplete;
-      expect(chips(card)).toEqual(['back: unavailable']);
+    it('shows the number of lights that are on', async () => {
+      const hass = chipHass({ 'light.a': 'on', 'light.b': 'off' });
+      const card = await mountStatus({ light_entities: ['light.a', 'light.b'] }, hass);
+      expect(chips(card)).toEqual(['1 light on']);
     });
+  });
 
-    it('shows the alarm state and the number of lights', async () => {
-      const hass = chipHass({ 'alarm_control_panel.home': 'disarmed', 'light.a': 'on', 'light.b': 'off' });
-      const config = { alarm_entity: 'alarm_control_panel.home', light_entities: ['light.a', 'light.b'] };
-      const card = await mountStatus(config, hass);
-      expect(chips(card)).toEqual(['Alarm: disarmed', '1 light on']);
-      card.hass = withState(hass, 'alarm_control_panel.home', 'triggered');
-      await card.updateComplete;
-      expect(chips(card)[0]).toBe('!Alarm: triggered');
-    });
+  it('colors the sky by the position of the sun', async () => {
+    const at = (state: string, elevation?: number) =>
+      skyPhase({ entity_id: 'sun.sun', state, attributes: { elevation } } as unknown as HassEntity);
+    expect(skyPhase(undefined)).toBe('day');
+    expect(at('above_horizon', 30)).toBe('day');
+    expect(at('above_horizon', 2)).toBe('twilight');
+    expect(at('below_horizon', -5)).toBe('twilight');
+    expect(at('below_horizon', -20)).toBe('night');
+    expect(at('below_horizon')).toBe('night');
+
+    const hass = statusHass();
+    const sun = (elevation: number) =>
+      ({
+        ...hass,
+        states: {
+          ...hass.states,
+          'sun.sun': { entity_id: 'sun.sun', state: 'above_horizon', attributes: { elevation } },
+        },
+      }) as unknown as HomeAssistant;
+    const card = await mountStatus({}, sun(20));
+    expect(card.shadowRoot!.querySelector('ha-card')!.className).toBe('day');
+    card.hass = sun(1);
+    await card.updateComplete;
+    expect(card.shadowRoot!.querySelector('ha-card')!.className).toBe('twilight');
   });
 
   it('follows the time format and the server time zone', () => {

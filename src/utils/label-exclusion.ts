@@ -24,6 +24,7 @@ const ENTITY_LIST_KEYS = [
   'pollen_entities',
   'agenda_calendar_entities',
   'todos_entities',
+  'waste_entities',
 ] as const satisfies ReadonlyArray<keyof Simon42StrategyConfig>;
 
 /** Options holding a single entity id. */

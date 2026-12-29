@@ -4,6 +4,14 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.54.0
+
+- The house status is now one block: the card with greeting, time, weather, persons and power, then the alarm system and locks as native tiles, then the summaries with security first. The separate summaries block is left out while the house status shows them; a free layout without summaries stays without them.
+- The background of the card follows the sun: blue by day, purple to orange at dusk and dawn, dark blue at night. `--dashboard-strategy-status-background` in a theme still wins.
+- With the house status, the weather block shows the next 24 hours of temperature and precipitation plus sunrise and sunset. `weather_start_weather_mode: full` keeps the full weather.
+- The buttons for locks and the alarm system in the card became tiles. Open windows appear as a button only while the security and windows summaries are off.
+- New: `show_waste_section` adds a movable section with the next waste collections. It finds the sensors of the Waste Calendar integration on its own; `waste_entities` selects other sensors.
+
 ## 1.53.0
 
 - The house status card shows more, as small buttons that open the details: open windows (only while one is open), locks (highlighted when not locked), the alarm system and lights that are on. Windows and lights are left out while their summary tile already shows the number.

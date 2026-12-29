@@ -38,11 +38,14 @@
     "quick_actions": "Gyorsműveletek",
     "media": "Most szól",
     "timers": "Aktív időzítők",
-    "activity": "Legutóbbi aktivitás"
+    "activity": "Legutóbbi aktivitás",
+    "waste": "Hulladékszállítás"
   },
   "house_status": {
     "hello": "Szia",
-    "alarm": "Riasztó"
+    "next_24_hours": "Következő 24 óra",
+    "sunrise": "Napkelte",
+    "sunset": "Napnyugta"
   },
   "stacks": {
     "ups": "UPS",
@@ -205,7 +208,8 @@
     "quick_actions": "Gyorsműveletek",
     "media": "Most szól",
     "timers": "Aktív időzítők",
-    "activity": "Legutóbbi aktivitás"
+    "activity": "Legutóbbi aktivitás",
+    "waste": "Hulladékszállítás"
   },
   "cctv": {
     "no_cameras": "Nem található kamera. A kamerák automatikusan megjelennek itt, miután beállítottad őket a Home Assistantban.",
