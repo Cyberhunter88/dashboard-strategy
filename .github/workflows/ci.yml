@@ -49,6 +49,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit
+      # The resource tests load the production bundle, which is not in Git.
+      - run: npm run build
       - name: Install Chromium
         timeout-minutes: 5
         run: npx playwright install chromium

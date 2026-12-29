@@ -87,7 +87,7 @@ Der Marketplace legt die Dateien unter `/local/community/dashboard-strategy/` ab
 <details>
 <summary>Manuelle Installationsschritte</summary>
 
-1. Kopiere **alle** Dateien aus `dist/` nach `/config/www/dashboard-strategy/`. Die Unterordner und Dateinamen müssen unverändert bleiben; nachgeladene Chunks liegen neben der Hauptdatei.
+1. Lade `dashboard-strategy.zip` vom [neuesten Release](https://github.com/Cyberhunter88/dashboard-strategy/releases/latest) herunter und entpacke **alle** Dateien nach `/config/www/dashboard-strategy/`. Die Dateinamen müssen unverändert bleiben; nachgeladene Chunks liegen neben der Hauptdatei.
 2. Füge in `configuration.yaml` hinzu:
 
 ```yaml

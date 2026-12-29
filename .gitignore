@@ -1,5 +1,4 @@
 node_modules/
-dist/dashboard-strategy.js.map
 .DS_Store
 
 # Local credentials and machine configuration
@@ -21,8 +20,9 @@ secrets.yml
 .codex-remote-attachments/
 .codex-ha-admin-*
 
-# Local build and test output (release dist/ remains tracked)
+# Local build and test output (the release workflow builds dist/ itself)
 coverage/
+dist/
 dist-dev/
 playwright-report/
 test-results/

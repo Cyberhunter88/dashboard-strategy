@@ -9,6 +9,7 @@ A list of unreleased changes can be found [here](https://github.com/Cyberhunter8
 - Fixed: the editor stayed empty for dashboards with custom YAML when a panel with an entity picker was left open (since 1.55.0).
 - Fixed: with a saved block order the house status was missing from the list in the editor and could not be moved.
 - Fixed: the "Add area" and "Add floor" lists in the editor were far too tall on phones.
+- Fixed: the house status card showed persons with an unknown state as away. Persons, weather and power without a known state are now left out until they are back.
 - The option search no longer lists every option of a panel whose description mentions the word.
 - The weather in the house status card and the weather section below are switched separately. Turning off the weather section (`show_weather: false`) keeps the weather in the card; `show_house_status_weather: false` removes it there.
 - New: `show_sun_tiles: false` leaves out the sunrise and sunset tiles below the house status.
