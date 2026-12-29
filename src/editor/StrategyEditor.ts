@@ -67,6 +67,7 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
     _config: { state: true },
     _optionSearch: { state: true },
     _showChangedOnly: { state: true },
+    _showAllThemes: { state: true },
   };
 
   // hass is set externally by HA — use a setter, not a Lit property
@@ -80,6 +81,7 @@ class Simon42DashboardStrategyEditor extends LitElement implements EditorCore {
   _expandedPanels = loadExpandedPanels();
   private _diagnosticsChecked = false;
   private _optionSearch = '';
+  _showAllThemes = false;
   private _showChangedOnly = false;
   private readonly _diagnostics = new ConfigDiagnostics();
   private _openingMeasured = false;

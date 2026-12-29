@@ -31,6 +31,8 @@
     "date_card_native": "Native Datumskarte (HA 2026.12+)",
     "date_card_markdown": "Native Markdown-Karte",
     "theme_default": "Home Assistant Standard",
+    "theme_show_all": "Alle installierten Themes anzeigen",
+    "theme_show_less": "Weniger Themes anzeigen",
     "theme_desc": "Wähle ein Theme für alle automatisch erzeugten Dashboard-Views. Eigene Views mit eigenem YAML-Theme behalten ihre Einstellung. Das Theme „Dashboard Strategy Soft“ liegt im Projekt unter themes/ und erscheint hier, sobald es in Home Assistant installiert ist.",
     "background_image": "Hintergrundbild",
     "background_image_desc": "Bild über den Medien-Dialog wählen oder direkt hochladen. Alternativ einen Pfad oder eine URL wie /local/hintergrund.jpg verwenden.",

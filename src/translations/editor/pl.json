@@ -31,6 +31,8 @@
     "date_card_native": "Natywna karta daty (HA 2026.12+)",
     "date_card_markdown": "Natywna karta Markdown",
     "theme_default": "Domyślny Home Assistant",
+    "theme_show_all": "Pokaż wszystkie zainstalowane motywy",
+    "theme_show_less": "Pokaż mniej motywów",
     "theme_desc": "Wybierz motyw dla wszystkich automatycznie tworzonych widoków pulpitu. Własne widoki z motywem ustawionym w YAML zachowają go. Motyw „Dashboard Strategy Soft” znajduje się w folderze themes/ projektu i pojawi się tutaj po zainstalowaniu w Home Assistant.",
     "background_image": "Obraz tła",
     "background_image_desc": "Wybierz obraz w oknie mediów lub prześlij go. Możesz też podać ścieżkę albo URL, np. /local/background.jpg.",

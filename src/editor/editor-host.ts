@@ -6,6 +6,8 @@ import type { TemplateResult } from 'lit';
 export interface StrategyEditorHost {
   _hass: HomeAssistant | null;
   _config: Simon42StrategyConfig;
+  /** The theme picker lists every installed theme instead of the short list. */
+  _showAllThemes: boolean;
   _getSortedAreas(): AreaRegistryEntry[];
   _renderCheckbox(id: string, label: string, checked: boolean, change: (checked: boolean) => void): TemplateResult;
   _fireConfigChanged(config: Simon42StrategyConfig): void;

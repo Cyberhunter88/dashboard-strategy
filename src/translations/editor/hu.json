@@ -31,6 +31,8 @@
     "date_card_native": "Natív dátumkártya (HA 2026.12+)",
     "date_card_markdown": "Natív Markdown-kártya",
     "theme_default": "Home Assistant alapértelmezett",
+    "theme_show_all": "Összes telepített téma megjelenítése",
+    "theme_show_less": "Kevesebb téma megjelenítése",
     "theme_desc": "Válassz témát az összes automatikusan létrehozott irányítópultnézethez. A saját YAML-témával rendelkező egyéni nézetek megtartják azt. A „Dashboard Strategy Soft” téma a projekt themes/ mappájában található, és a Home Assistantba telepítés után jelenik meg itt.",
     "background_image": "Háttérkép",
     "background_image_desc": "Válassz képet a médiaválasztóban, vagy tölts fel egyet. Útvonal vagy URL is megadható, például /local/background.jpg.",

@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.52.1
+
+- The theme picker in the editor starts with Home Assistant's default, "Dashboard Strategy Soft" and the selected theme. A button shows all installed themes, because theme packs easily add more than 50 entries.
+
 ## 1.52.0
 
 - Thermostat tiles show the target temperature with -/+ buttons, next to the activity and the current temperature. Before, room tiles did not show the target temperature at all, and the climate view listed two unlabeled temperatures that were cut off on phones.
