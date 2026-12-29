@@ -4,6 +4,10 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.55.1
+
+- Security and windows are one tile: it says "1 window open", "1 unsafe" for locks, doors and detectors, or both. The separate windows tile (`show_windows_summary`) appears only while the security tile is off.
+
 ## 1.55.0
 
 - New: "Important now" (`show_alerts_section`) at the top of the start page. It appears only while something needs attention: smoke, gas or water, weather warnings (DWD, NINA, Meteoalarm), open windows in the rain, the waste collection of tomorrow, and running or finished appliances. Each kind can be switched off (`alerts_hidden`); `appliance_entities` selects the appliances.

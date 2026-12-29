@@ -208,7 +208,15 @@ describe('windows summary card', () => {
 
   it('is opt-in, informational without the security view and linked with it', () => {
     expect(createSummaryCards({}).some((card) => card.summary_type === 'windows')).toBe(false);
-    const withView = createSummaryCards({ show_windows_summary: true }).find((card) => card.summary_type === 'windows');
+    // The security tile already names open windows.
+    expect(createSummaryCards({ show_windows_summary: true }).some((card) => card.summary_type === 'windows')).toBe(
+      false
+    );
+    const withView = createSummaryCards({
+      show_windows_summary: true,
+      show_security_summary: false,
+      show_security_view: true,
+    }).find((card) => card.summary_type === 'windows');
     expect(withView?.navigation_path).toBe('security');
     const withoutView = createSummaryCards({ show_windows_summary: true, show_security_summary: false }).find(
       (card) => card.summary_type === 'windows'

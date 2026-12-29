@@ -27,7 +27,7 @@ async function summaryText(spec: HassFixtureSpec, config: Simon42StrategyConfig 
   return text;
 }
 
-it.each(['moisture', 'carbon_monoxide', 'heat', 'smoke', 'gas', 'safety', 'tamper', 'lock', 'door', 'window'])(
+it.each(['moisture', 'carbon_monoxide', 'heat', 'smoke', 'gas', 'safety', 'tamper', 'lock', 'door'])(
   'counts an active %s sensor',
   async (device_class) => {
     const entity = { entity_id: 'binary_sensor.test', attributes: { device_class } };
@@ -67,27 +67,21 @@ it('ignores relay contacts and follows the hidden-area option of the view', asyn
   expect(await summaryText(hiddenArea, { areas_display, hide_hidden_areas_in_security: true })).toBe('All secure');
 });
 
-it('leaves open windows to the windows tile next to it', async () => {
-  const attributes = { device_class: 'window' };
-  const run = async (state: string, lock: string, config: object) => {
-    Registry.resetForTesting();
-    const hass = makeHass({
+it('names open windows and counts everything else as unsafe', async () => {
+  const run = (windows: string[], lock: string) =>
+    summaryText({
       entities: [
-        { entity_id: 'binary_sensor.window', state, attributes },
+        ...windows.map((state, index) => ({
+          entity_id: `binary_sensor.window_${index}`,
+          state,
+          attributes: { device_class: 'window' },
+        })),
         { entity_id: 'lock.front', state: lock },
       ],
     });
-    Registry.initialize(hass, {});
-    const card = document.createElement('dashboard-strategy-summary-card') as SummaryElement;
-    card.setConfig({ summary_type: 'security', ...config });
-    card.hass = hass;
-    document.body.appendChild(card);
-    await card.updateComplete;
-    return card.shadowRoot!.querySelector('.name')!.textContent;
-  };
-  const listed = { windows_listed: true };
-  expect(await run('on', 'locked', {})).toBe('1 unsafe');
-  expect(await run('on', 'locked', listed)).toBe('Everything else secure');
-  expect(await run('on', 'unlocked', listed)).toBe('1 unsafe');
-  expect(await run('off', 'locked', listed)).not.toContain('else');
+  expect(await run(['on', 'off'], 'locked')).toBe('1 window open');
+  expect(await run(['on', 'on'], 'locked')).toBe('2 windows open');
+  expect(await run(['on', 'off'], 'unlocked')).toBe('1 unsafe · 1 window open');
+  expect(await run(['off'], 'unlocked')).toBe('1 unsafe');
+  expect(await run(['off', 'unavailable'], 'locked')).toBe('All secure');
 });

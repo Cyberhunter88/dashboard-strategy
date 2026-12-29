@@ -192,7 +192,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `show_climate_air_quality` | boolean | `false` | Abschnitt in der Klima-Ansicht mit Luftfeuchte- und CO₂-Sensoren, solange sie über den Schwellwerten liegen; blendet sich live aus |
 | `climate_humidity_threshold` | number | `65` | Schwellwert der relativen Luftfeuchte in % |
 | `climate_co2_threshold` | number | `1200` | Schwellwert für CO₂ in ppm |
-| `show_windows_summary` | boolean | `false` | Zusammenfassung offener Fenster (Fensterkontakte und motorisierte Fenster), getrennt von Sicherheit. Die Sicherheits-Kachel zählt offene Fenster dann nicht noch einmal |
+| `show_windows_summary` | boolean | `false` | Eigene Kachel für offene Fenster. Erscheint nur ohne die Sicherheits-Kachel (`show_security_summary: false`), denn diese nennt offene Fenster bereits |
 | `show_maintenance_tile` | boolean | `false` | Kachel in den Zusammenfassungen mit der Live-Anzahl aus ausstehenden Updates, nicht verfügbaren Geräten und kritischen Batterien; öffnet die Wartungsansicht |
 | `show_energy_view` | boolean | `false` | Energie-Unterseite (`/energy`) mit den größten aktuellen Verbrauchern und den Energiesensoren je Raum |
 | `show_battery_summary` | boolean | `true` | Batterie-Zusammenfassung |

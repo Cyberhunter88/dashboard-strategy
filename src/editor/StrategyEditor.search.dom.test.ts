@@ -48,7 +48,7 @@ describe('editor option search', () => {
   });
 
   it('lists matching options and opens the panel that holds the option', async () => {
-    const editor = await mountEditor({});
+    const editor = await mountEditor({ show_security_summary: false });
     await typeQuery(editor, 'show_windows_summary');
     expect(resultKeys(editor)).toContain('show_windows_summary');
 
