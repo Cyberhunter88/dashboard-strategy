@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.54.0`. Unit tests live beside source modules;
+Current development version: `1.54.1`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -107,7 +107,7 @@ Important behavior:
   block and replaces the date, alarm and summaries blocks and the person/power badges. Decide that only through
   `usesHouseStatus()` and `houseStatusShowsSummaries()` in `src/utils/house-status-utils.ts`; YAML for the clock or
   summaries block wins. Per-user rules of the replaced blocks move to their cards. Window and light chips are skipped
-  while a summary tile covers them. Lit area cards (`highlight_lit_areas`) are colored live by the area card wrapper through `--ha-card-*` variables.
+  while a summary tile covers them. Lit area cards (`highlight_lit_areas`, opt-in) are colored live by the area card wrapper through `--ha-card-*` variables.
 - Climate activity comes only from `src/utils/climate-state-utils.ts`. Build climate tiles with
   `buildClimateTileCardConfig()` so `show_climate_activity` (default on) is respected; the wrapper card keeps the native
   tile and only adds color. Devices without `hvac_action` must keep the plain native look.

@@ -211,7 +211,7 @@ describe('lit area card', () => {
 
   it('glows live while a light is on and keeps wrapper keys to itself', async () => {
     const hass = makeHall('off');
-    Registry.initialize(hass, {});
+    Registry.initialize(hass, { highlight_lit_areas: true });
     const card = document.createElement('dashboard-strategy-area-card') as TestCard;
     card.setConfig(buildAreaCard(hass.areas.hall, hass));
     card.hass = hass;
@@ -231,9 +231,9 @@ describe('lit area card', () => {
     expect(native.config).not.toHaveProperty('color');
   });
 
-  it('can be switched off', () => {
+  it('is off by default', () => {
     const hass = makeHall('on');
-    Registry.initialize(hass, { highlight_lit_areas: false });
+    Registry.initialize(hass, {});
     expect(buildAreaCard(hass.areas.hall, hass)).not.toHaveProperty('light_entities');
   });
 });

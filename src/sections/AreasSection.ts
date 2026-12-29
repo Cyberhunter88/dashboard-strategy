@@ -176,9 +176,9 @@ export function buildAreaCard(
     if (area[key] !== entityId) sensorOverrides[key] = entityId;
   }
   const lightEntities =
-    Registry.config.highlight_lit_areas === false
-      ? []
-      : areaData.visibleEntities.map((entity) => entity.entity_id).filter((id) => id.startsWith('light.'));
+    Registry.config.highlight_lit_areas === true
+      ? areaData.visibleEntities.map((entity) => entity.entity_id).filter((id) => id.startsWith('light.'))
+      : [];
   const excludeEntities = areaData.excludedEntities.filter((entityId) => !primarySensors.has(entityId));
   const roomPath = `${getDashboardBasePath()}/${area.area_id}`;
   const userVisibility = userVisibilityConditions(getViewVisibleUsers(Registry.config, area.area_id));

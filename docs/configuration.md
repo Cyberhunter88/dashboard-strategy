@@ -246,7 +246,7 @@ Die Tabelle beschreibt die öffentliche YAML-Konfiguration. Veraltete, nicht meh
 | `group_by_floors` | boolean | `false` | Bereiche nach Etagen gliedern |
 | `area_display_type` | `"compact"` \| `"picture"` | `"compact"` | Standarddarstellung der Bereichskarten; Bildmodus fällt ohne Bereichsfoto auf kompakt zurück |
 | `show_partially_open_covers` | boolean | `false` | Teiloffene Rollos separat anzeigen |
-| `highlight_lit_areas` | boolean | `true` | Bereichskarten leuchten golden, solange im Raum ein Licht an ist |
+| `highlight_lit_areas` | boolean | `false` | Bereichskarten leuchten golden, solange im Raum ein Licht an ist |
 | `show_alerts_on_areas` | boolean | `false` | Alert-Icons auf Bereichskarten |
 | `group_security_by_areas` | boolean | `false` | Sicherheitsansicht nach Bereichen und Etagen gliedern |
 | `hide_hidden_areas_in_security` | boolean | `false` | Auf der Übersicht ausgeblendete Bereiche auch aus Security/CCTV filtern |
