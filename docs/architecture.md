@@ -75,7 +75,7 @@ git diff --check
 
 Browserprüfungen verwenden Chromium mit minimalen HA-Komponenten-Doubles. Sie prüfen den echten Editor und Strategy-Code, YAML-Roundtrip und Fehlerbehandlung, unbekannte Felder, Expansionen, Kartenpicker, Pooling, Kamera-Lifecycle und responsive Layouts. Echte HA-Karten, Streams und Geräteleistung benötigen weiterhin eine separate Live-Prüfung. CI führt diese Browserprüfungen in einem verpflichtenden eigenen Job aus.
 
-Buildausgaben unter `dist/` sind für HACS erforderlich und werden mit Änderungen am Bundle eingecheckt. Die Version wird ausschließlich in `package.json` gepflegt; `npm run version:sync` gleicht Lockfile und Runtime-Version an. Reine Strukturpflege benötigt keine Versionsanhebung.
+Buildausgaben unter `dist/` stehen nicht im Git. Der Release-Workflow baut sie und hängt sie an das Release; HACS und der Marketplace installieren von dort. Die Version wird ausschließlich in `package.json` gepflegt; `npm run version:sync` gleicht Lockfile und Runtime-Version an. Reine Strukturpflege benötigt keine Versionsanhebung.
 
 Die kleine Aliasdefinition wird vom Einstieg verwendet. Die vollständigen Optionsmetadaten gehören zum erst bei Editoröffnung geladenen Editor-Chunk; sie dürfen den sofort registrierenden Einstieg nicht vergrößern.
 

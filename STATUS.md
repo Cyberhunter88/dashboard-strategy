@@ -4,7 +4,7 @@ Updated: 2026-12-29
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.56.0. `package.json` is the version source; source marker and tracked distribution must stay synchronized.
+- Dashboard Strategy development version: 1.56.0. `package.json` is the version source; the source marker must stay synchronized.
 - Version 1.56.0 (branch `codex/house-status-weather`) separates the weather of the house status card from the weather section, adds `show_sun_tiles`, stops counting listed locks and Browser Mod screens, and fixes the empty editor for dashboards with custom YAML (since 1.55.0, found in the live instance). Validation in Home Assistant is still pending.
 - Version 1.55.1 (branch `codex/security-windows-tile`) merges the windows tile into the security tile. Validation in Home Assistant is still pending.
 - Version 1.55.0 (branch `codex/editor-menu`) sorts the editor menu into four tabs with shorter labels, splits the summary details by page and lets the option search jump to the option itself. It adds the opt-in alerts block (`show_alerts_section`), selectable and sortable status tiles, editor presets and entity pickers, and removes duplicate content from the overview. Rendered in the official Home Assistant demo frontend; validation in Home Assistant is still pending.
@@ -45,7 +45,7 @@ Updated: 2026-12-29
 - Version 1.37.1 is a repository cleanup without behavior changes: unused helper exports, changelog-generator templates, the Codacy configuration, and `ts-node` are removed; documentation media is WebP; development builds write to `dist-dev/`.
 - Version 1.37.0 adapts room card names to the Home Assistant 2026.11 naming model (device-name prefix stripping). Validation in Home Assistant is still pending.
 - Version 1.36.0 loads non-English translations as on-demand chunks, completes the Russian translation, and extracts the custom views editor panel. Validation in Home Assistant is still pending.
-- The project uses TypeScript, Webpack, Vitest, browser checks, and GitHub Actions CI. Production `dist/` assets are tracked for HACS.
+- The project uses TypeScript, Webpack, Vitest, browser checks, and GitHub Actions CI. Production `dist/` assets are built by the release workflow and are not in Git.
 
 ## Open tasks
 
@@ -60,7 +60,7 @@ Updated: 2026-12-29
 
 - Feature work uses dedicated branches and PRs; `main` is not edited directly.
 - Public documentation contains only project-level information. Local settings, Home Assistant configuration, and credentials stay outside Git.
-- Generated HACS distribution files remain tracked; broad `dist/` ignore rules would break releases.
+- `dist/` is not in Git since branch `codex/untrack-dist`. HACS and the Home Assistant Marketplace install from the release assets first (checked in the source of both) and used `dist/` only as a fallback. Installing the `main` branch instead of a release is no longer possible.
 - Git history is not rewritten to drop the old documentation videos; the clone size is accepted.
 
 ## Next steps

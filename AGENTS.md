@@ -185,7 +185,7 @@ Important behavior:
 
 ## Development workflow
 
-At the start of every session, read `STATUS.md`, this file, and any more specific `AGENTS.md`; check `git status --short --branch` before editing. Keep `STATUS.md` current when work changes the development state, open tasks, decisions, or next steps. Record only public, project-level facts there. Preserve unrelated user changes, especially dirty `dist/` output; never reset or restore files you did not create.
+At the start of every session, read `STATUS.md`, this file, and any more specific `AGENTS.md`; check `git status --short --branch` before editing. Keep `STATUS.md` current when work changes the development state, open tasks, decisions, or next steps. Record only public, project-level facts there. Preserve unrelated user changes; never reset or restore files you did not create.
 
 Use the same Node.js/npm and Git commands in VS Code and the local Codex CLI on Windows or CachyOS. Run scripts from the repository root; use `node`/`npm` without OS-specific path separators or shell syntax in shared instructions. Do not commit local editor settings, machine-specific paths, credentials, Home Assistant configuration, or private notes. Keep line endings and generated `dist/` behavior consistent with `.editorconfig` and existing build scripts.
 
@@ -205,7 +205,7 @@ npm audit
 git diff --check
 ```
 
-For source changes, run typecheck and lint; run tests/build when practical. User-facing behavior should also be validated against the live Home Assistant instance before publishing when that integration is available. Production builds update tracked `dist/` artifacts and must be included when the bundle changes. Development builds (`npm run build-dev`, `npm run watch`) write to the ignored `dist-dev/` folder and must never target `dist/`.
+For source changes, run typecheck and lint; run tests/build when practical. User-facing behavior should also be validated against the live Home Assistant instance before publishing when that integration is available. Production builds write to the ignored `dist/` folder; never commit it. The release workflow builds it and attaches the files and the ZIP to the release, where HACS and the Marketplace install them from. The browser tests need a production build first. Development builds (`npm run build-dev`, `npm run watch`) write to the ignored `dist-dev/` folder and must never target `dist/`.
 
 Documentation recordings under `assets/` are WebP files referenced from `README.MD` and `docs/`. Add new media as WebP at no more than 800 px width and keep its extension covered by the media pattern in `scripts/check-secrets.mjs`.
 
@@ -227,9 +227,9 @@ Version surfaces must stay aligned:
 | `dist/dashboard-strategy.js` | built version output |
 | GitHub release/tag | `v<version>` |
 
-Use `scripts/verify-version-sync.mjs` early for release work, then rebuild `dist`. Patch versions are bugfixes; minor versions are features; beta releases are GitHub pre-releases. A hygiene-only change without a version bump does not need a release/tag.
+Use `scripts/verify-version-sync.mjs` early for release work, then run the build. Patch versions are bugfixes; minor versions are features; beta releases are GitHub pre-releases. A hygiene-only change without a version bump does not need a release/tag.
 
-Normal feature flow: branch from `main`, implement, validate, build, commit source and generated output when applicable, push, open a PR, wait for CI/HACS validation, then merge. Merging never releases by itself; the release is started manually (see below).
+Normal feature flow: branch from `main`, implement, validate, build, commit the source (never `dist/`), push, open a PR, wait for CI/HACS validation, then merge. Merging never releases by itself; the release is started manually (see below).
 
 For every functional change, determine whether the version change is PATCH,
 MINOR, or MAJOR and update `package.json.version` in the same pull request. Never create
@@ -247,7 +247,7 @@ releases.
 
 ## Porting upstream/community changes
 
-Port behavior manually into the current TypeScript structure. Preserve fork public names and current architecture. Update types, editor UI, translations, README, tests, and `dist/` when applicable. Credit the original author in the commit when appropriate and reference the source PR/issue.
+Port behavior manually into the current TypeScript structure. Preserve fork public names and current architecture. Update types, editor UI, translations, README, and tests when applicable. Credit the original author in the commit when appropriate and reference the source PR/issue.
 
 ## References
 
