@@ -76,9 +76,27 @@ export function placePooledCard(slot: Element | null | undefined, card: Lovelace
 
 /** Fill a slot with pooled cards; moves them only when the order changed, so an open control keeps its state. */
 export function placePooledCards(slot: Element | null | undefined, cards: LovelaceCardElement[]): void {
-  if (!slot) return;
-  if (slot.children.length === cards.length && cards.every((card, index) => slot.children[index] === card)) return;
-  slot.replaceChildren(...cards);
+  if (slot) reconcileChildren(slot, cards);
+}
+
+/**
+ * Bring the children of a container into the given order. Moving a card
+ * disconnects and renders it again, so cards that stay are left alone:
+ * leftovers go first, and a card that only moved back is taken out instead of
+ * moving everything behind it.
+ */
+export function reconcileChildren(container: Element, elements: readonly HTMLElement[]): void {
+  const wanted = new Set<Node>(elements);
+  for (const child of [...container.childNodes]) if (!wanted.has(child)) child.remove();
+  let next = container.firstChild;
+  for (const element of elements) {
+    if (next && next !== element && next.nextSibling === element) {
+      next.remove();
+      next = element;
+    }
+    if (element === next) next = next.nextSibling;
+    else container.insertBefore(element, next);
+  }
 }
 
 /** Drop pooled elements whose key is no longer rendered. */

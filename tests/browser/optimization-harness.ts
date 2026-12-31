@@ -10,6 +10,15 @@ import type { HomeAssistant } from '../../src/types/homeassistant';
 type TestCard = HTMLElement & { hass?: HomeAssistant; setConfig: (config: any) => void; updateComplete?: Promise<boolean> };
 const assert = (condition: unknown, message: string) => { if (!condition) throw new Error(message); };
 const settle = async (card?: TestCard) => { await card?.updateComplete; await new Promise((resolve) => setTimeout(resolve, 0)); };
+/** Group cards add their tiles over several frames; wait until no more arrive. */
+const settleTiles = async (card: TestCard) => {
+  await settle(card);
+  const count = () => card.shadowRoot!.querySelectorAll('hui-tile-card').length;
+  for (let previous = -1, stable = 0; stable < 5; previous = count()) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    stable = count() === previous ? stable + 1 : 0;
+  }
+};
 
 /** Minimal native-card doubles; real strategy, editor and wrapper code runs in Chromium. */
 class NativeTestCard extends HTMLElement {
@@ -146,7 +155,7 @@ async function checkCards() {
 
   const covers = card('dashboard-strategy-covers-group-card', { group_type: 'closed', config }, hass);
   const batteries = card('dashboard-strategy-batteries-card', { config: { ...config, group_batteries_by_areas: true } }, hass);
-  await settle(covers); await settle(batteries);
+  await settleTiles(covers); await settleTiles(batteries);
   const coverTile = covers.shadowRoot!.querySelector('hui-tile-card');
   const batteryTile = batteries.shadowRoot!.querySelector('hui-tile-card');
   assert(coverTile && batteryTile, 'Cover or battery tile missing');

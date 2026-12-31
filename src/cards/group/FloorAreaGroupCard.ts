@@ -26,6 +26,7 @@ import {
 import { trackHassUpdate } from '../../utils/debug';
 import { localize, onLanguageLoaded, setupLocalize } from '../../utils/localize';
 import { isRoomNavigationAvailable } from '../../utils/room-visibility';
+import { cancelTileSlots, takeTileSlot } from './tile-batches';
 
 export interface FloorAreaGroupConfig {
   /** The full dashboard strategy config (registry, availability, sorting, navigation). */
@@ -51,6 +52,9 @@ export abstract class FloorAreaGroupCard<Config extends FloorAreaGroupConfig> ex
   private _sourceIds: Set<string> | null = null;
   private _areaForEntity = new Map<string, string | null>();
   private _placedKey = '';
+  /** Some tiles wait for a later frame. */
+  private _tilesMissing = false;
+  private readonly _resumeTiles = (): void => this._placeCards();
   private _renderedIds: string[] = [];
   private _renderedKey = '';
   private _floorGroups: FloorGroup[] = [];
@@ -91,11 +95,14 @@ export abstract class FloorAreaGroupCard<Config extends FloorAreaGroupConfig> ex
       this._placedKey = '';
       this.requestUpdate();
     });
+    // Tiles still missing when the view was left are added now.
+    if (this._tilesMissing) this._placeCards();
   }
 
   override disconnectedCallback(): void {
     this._unsubscribeLanguage?.();
     this._unsubscribeLanguage = undefined;
+    cancelTileSlots(this._resumeTiles);
     super.disconnectedCallback();
   }
 
@@ -270,10 +277,15 @@ export abstract class FloorAreaGroupCard<Config extends FloorAreaGroupConfig> ex
 
   protected override updated(changedProps: PropertyValues): void {
     super.updated(changedProps);
-    const { hass } = this;
-    if (!hass || !this._sourceIds || this._placedKey === this._renderedKey) return;
+    if (!this.hass || !this._sourceIds || this._placedKey === this._renderedKey) return;
     this._placedKey = this._renderedKey;
-    if (this._renderedIds.length === 0) return;
+    this._placeCards();
+  }
+
+  private _placeCards(): void {
+    const { hass } = this;
+    this._tilesMissing = false;
+    if (!hass || this._renderedIds.length === 0) return;
 
     this._headingCard ??= createHeadingCardElement();
     this._placeHeading('heading', this._headingCard, this.buildHeadingConfig(this._renderedIds));
@@ -354,22 +366,17 @@ export abstract class FloorAreaGroupCard<Config extends FloorAreaGroupConfig> ex
     }
   }
 
-  protected getTileCard(entityId: string): LovelaceCardElement {
-    const card = this._tileCards.get(entityId) ?? createTileCardElement();
+  /** Undefined while a new tile has to wait for a later frame. */
+  protected getTileCard(entityId: string): LovelaceCardElement | undefined {
+    const pooled = this._tileCards.get(entityId);
+    if (!pooled && !takeTileSlot(this._resumeTiles)) {
+      this._tilesMissing = true;
+      return undefined;
+    }
+    const card = pooled ?? createTileCardElement();
     card.hass = this.hass;
     setPooledCardConfig(card, this.buildTileConfig(this.hass!, entityId));
     this._tileCards.set(entityId, card);
     return card;
   }
-}
-
-/** Bring the children of a grid into the given order; elements already in place are not moved. */
-export function reconcileChildren(container: HTMLElement, elements: HTMLElement[]): void {
-  let previous: ChildNode | null = null;
-  for (const element of elements) {
-    const next: ChildNode | null = previous ? previous.nextSibling : container.firstChild;
-    if (element !== next) container.insertBefore(element, next);
-    previous = element;
-  }
-  while (previous?.nextSibling) container.removeChild(previous.nextSibling);
 }

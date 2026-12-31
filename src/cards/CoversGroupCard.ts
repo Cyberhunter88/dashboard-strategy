@@ -6,12 +6,13 @@ import type { HomeAssistant } from '../types/homeassistant';
 import type { LovelaceCardConfig } from '../types/lovelace';
 import { Registry } from '../Registry';
 import { isEntityCurrentlyAvailable } from '../utils/availability-utils';
+import { reconcileChildren } from '../utils/card-element-utils';
 import { isCoverRelevantForGroup } from '../utils/cover-state-utils';
 import { createEntityRenderKey } from '../utils/entity-render-key';
 import { localize } from '../utils/localize';
 import { stripCoverType } from '../utils/name-utils';
 import { buildAdaptiveTileCardConfig } from '../utils/tile-card-utils';
-import { FloorAreaGroupCard, reconcileChildren, type FloorAreaGroupConfig } from './group/FloorAreaGroupCard';
+import { FloorAreaGroupCard, type FloorAreaGroupConfig } from './group/FloorAreaGroupCard';
 import { groupCardStyles } from './group/group-card-styles';
 
 interface CoversGroupConfig extends FloorAreaGroupConfig {
@@ -142,7 +143,7 @@ class Simon42CoversGroupCard extends FloorAreaGroupCard<CoversGroupConfig> {
   protected override renderGrid(grid: HTMLElement, entityIds: string[]): void {
     reconcileChildren(
       grid,
-      entityIds.map((entityId) => this.getTileCard(entityId))
+      entityIds.flatMap((entityId) => this.getTileCard(entityId) ?? [])
     );
   }
 }

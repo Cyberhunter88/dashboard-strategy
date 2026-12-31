@@ -4,6 +4,11 @@ This project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html
 
 A list of unreleased changes can be found [here](https://github.com/Cyberhunter88/dashboard-strategy/compare/v1.45.0...HEAD).
 
+## 1.56.2
+
+- Smoother pages with many tiles: the lights, covers and battery groups build their tiles over several frames instead of in one block, so the page appears and reacts sooner.
+- When a light, cover or battery changes its group or place, only its own tile moves. Before, the tiles behind it, and in the battery, maintenance, climate and top consumers cards all tiles, were attached and rendered again.
+
 ## 1.56.1
 
 - New: sunrise and sunset can stay without the weather. `show_sun_tiles: true` shows the tiles also with `show_weather: false`, with the full weather and without the house status. In the editor the switch stays available below the weather.
