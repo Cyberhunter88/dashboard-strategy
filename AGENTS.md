@@ -4,7 +4,7 @@ Custom Lovelace Dashboard Strategy for Home Assistant. The project generates dyn
 
 This fork is `Cyberhunter88/dashboard-strategy` and must keep its own public names so it can coexist with `TheRealSimon42/dashboard-strategy`.
 
-Current development version: `1.56.1`. Unit tests live beside source modules;
+Current development version: `1.56.2`. Unit tests live beside source modules;
 browser tests, shared fixtures, and script integration tests live under `tests/`.
 
 ## Public contract
@@ -182,6 +182,7 @@ Important behavior:
 - Pre-resolve views in `generate()` rather than returning lazy strategy stubs.
 - Use Registry pre-filtered maps instead of repeated per-card scans.
 - Keep lights and covers group-card tile pooling; do not reintroduce repeated `innerHTML` rebuilds.
+- Group cards create new tiles through `takeTileSlot()` (`src/cards/group/tile-batches.ts`), a per-frame budget shared by all cards. Order pooled cards only with `reconcileChildren()`/`placePooledCards()`: every move disconnects and renders a native card again.
 - Preserve pooled floor/area heading cards and reactive `Etage → Bereich → Entitäten` reconciliation in lights and covers cards.
 - Pass only existing controls/sensor classes to area cards and only supported features to tile cards.
 

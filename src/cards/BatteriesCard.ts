@@ -20,10 +20,14 @@ import {
   haveEntityStatesChanged,
   hasHassPresentationChanged,
   haveEntityMembershipChanged,
-  setPooledCardConfig,
+  placePooledCard,
+  placePooledCards,
   propagateHassToCards,
+  prunePool,
+  setPooledCardConfig,
   type LovelaceCardElement,
 } from '../utils/card-element-utils';
+import { cancelTileSlots, takeTileSlot } from './group/tile-batches';
 
 interface BatteriesCardConfig {
   config?: Simon42StrategyConfig;
@@ -62,11 +66,14 @@ class DashboardStrategyBatteriesCard extends LitElement {
       this._lastLayoutKey = '';
       this.requestUpdate();
     });
+    // Tiles still missing when the view was left are added now.
+    if (this._tilesMissing) this._placeCards();
   }
 
   override disconnectedCallback(): void {
     this._unsubscribeLanguage?.();
     this._unsubscribeLanguage = undefined;
+    cancelTileSlots(this._resumeTiles);
     super.disconnectedCallback();
   }
 
@@ -80,10 +87,12 @@ class DashboardStrategyBatteriesCard extends LitElement {
   private _renderedGroups: BatteryGroups = this._emptyGroups();
   private _renderedAreaGroups: BatteryAreaGroups = this._emptyAreaGroups();
   private _lastLayoutKey = '';
+  /** Some tiles wait for a later frame. */
+  private _tilesMissing = false;
+  private readonly _resumeTiles = (): void => this._placeCards();
   /** Membership result of the current update cycle (computed once in shouldUpdate). */
   private _pendingMembershipChanged: boolean | null = null;
   private _tileCards = new Map<string, LovelaceCardElement>();
-  private _tileStatuses = new Map<string, BatteryStatus>();
   private _headingCards = new Map<BatteryStatus, LovelaceCardElement>();
   private _areaHeadingCards = new Map<string, LovelaceCardElement>();
 
@@ -158,7 +167,6 @@ class DashboardStrategyBatteriesCard extends LitElement {
       Registry.initialize(this.hass, this._config);
       this._sourceIds = null;
       this._lastLayoutKey = '';
-      this._tileStatuses.clear();
     }
 
     if (!this._sourceIds) {
@@ -219,66 +227,55 @@ class DashboardStrategyBatteriesCard extends LitElement {
     if (layoutKey === this._lastLayoutKey) return;
     this._lastLayoutKey = layoutKey;
 
+    this._placeCards();
+  }
+
+  private _placeCards(): void {
+    if (!this.hass) return;
+    this._tilesMissing = false;
     const activeIds = new Set<string>();
     const activeAreaKeys = new Set<string>();
+    const placeTiles = (slotKey: string, entityIds: string[], status: BatteryStatus): void => {
+      for (const entityId of entityIds) activeIds.add(entityId);
+      placePooledCards(
+        this.shadowRoot?.getElementById(`tiles-${slotKey}`),
+        entityIds.flatMap((entityId) => this._getOrCreateTile(entityId, status) ?? [])
+      );
+    };
+
     for (const status of BATTERY_STATUSES) {
       const entities = this._renderedGroups[status];
       if (entities.length === 0) continue;
 
-      const headingSlot = this.shadowRoot?.getElementById(`heading-${status}`);
-      if (headingSlot) {
-        const heading = this._getOrCreateHeading(status);
-        heading.hass = this.hass;
-        heading.setConfig(this._buildHeadingConfig(status, entities.length));
-        headingSlot.replaceChildren(heading);
-      }
+      const heading = this._getOrCreateHeading(status);
+      heading.hass = this.hass;
+      setPooledCardConfig(heading, this._buildHeadingConfig(status, entities.length));
+      placePooledCard(this.shadowRoot?.getElementById(`heading-${status}`), heading);
 
-      if (this._config.group_batteries_by_areas === true) {
-        for (const areaGroup of this._renderedAreaGroups[status]) {
-          const key = this._areaKey(status, areaGroup.areaId);
-          activeAreaKeys.add(key);
-          const areaHeadingSlot = this.shadowRoot?.getElementById(`area-heading-${key}`);
-          if (areaHeadingSlot) {
-            const areaHeading = this._getOrCreateAreaHeading(key);
-            areaHeading.hass = this.hass;
-            areaHeading.setConfig({
-              type: 'heading',
-              heading: areaGroup.areaName,
-              heading_style: 'subtitle',
-              ...(areaGroup.areaId && isRoomNavigationAvailable(this._config, this.hass, areaGroup.areaId)
-                ? { tap_action: { action: 'navigate', navigation_path: areaGroup.areaId } }
-                : {}),
-            });
-            areaHeadingSlot.replaceChildren(areaHeading);
-          }
-          const tilesSlot = this.shadowRoot?.getElementById(`tiles-${key}`);
-          if (!tilesSlot) continue;
-          for (const entityId of areaGroup.entities) {
-            activeIds.add(entityId);
-            tilesSlot.appendChild(this._getOrCreateTile(entityId, status));
-          }
-        }
-      } else {
-        const tilesSlot = this.shadowRoot?.getElementById(`tiles-${status}`);
-        if (!tilesSlot) continue;
-        for (const entityId of entities) {
-          activeIds.add(entityId);
-          tilesSlot.appendChild(this._getOrCreateTile(entityId, status));
-        }
+      if (this._config.group_batteries_by_areas !== true) {
+        placeTiles(status, entities, status);
+        continue;
+      }
+      for (const areaGroup of this._renderedAreaGroups[status]) {
+        const key = this._areaKey(status, areaGroup.areaId);
+        activeAreaKeys.add(key);
+        const areaHeading = this._getOrCreateAreaHeading(key);
+        areaHeading.hass = this.hass;
+        setPooledCardConfig(areaHeading, {
+          type: 'heading',
+          heading: areaGroup.areaName,
+          heading_style: 'subtitle',
+          ...(areaGroup.areaId && isRoomNavigationAvailable(this._config, this.hass, areaGroup.areaId)
+            ? { tap_action: { action: 'navigate', navigation_path: areaGroup.areaId } }
+            : {}),
+        });
+        placePooledCard(this.shadowRoot?.getElementById(`area-heading-${key}`), areaHeading);
+        placeTiles(key, areaGroup.entities, status);
       }
     }
-    for (const [key, card] of this._areaHeadingCards) {
-      if (activeAreaKeys.has(key)) continue;
-      card.remove();
-      this._areaHeadingCards.delete(key);
-    }
 
-    for (const [entityId, card] of this._tileCards) {
-      if (activeIds.has(entityId)) continue;
-      card.remove();
-      this._tileCards.delete(entityId);
-      this._tileStatuses.delete(entityId);
-    }
+    prunePool(this._areaHeadingCards, activeAreaKeys);
+    prunePool(this._tileCards, activeIds);
   }
 
   private _emptyGroups(): BatteryGroups {
@@ -399,9 +396,14 @@ class DashboardStrategyBatteriesCard extends LitElement {
     return heading;
   }
 
-  private _getOrCreateTile(entityId: string, status: BatteryStatus): LovelaceCardElement {
+  /** Undefined while a new tile has to wait for a later frame. */
+  private _getOrCreateTile(entityId: string, status: BatteryStatus): LovelaceCardElement | undefined {
     let card = this._tileCards.get(entityId);
     if (!card) {
+      if (!takeTileSlot(this._resumeTiles)) {
+        this._tilesMissing = true;
+        return undefined;
+      }
       card = createTileCardElement();
       this._tileCards.set(entityId, card);
     }
@@ -416,7 +418,6 @@ class DashboardStrategyBatteriesCard extends LitElement {
           name: this._getTileName(entityId),
         })
       );
-      this._tileStatuses.set(entityId, status);
     }
     this._applyInactiveColor(card, entityId);
     card.hass = this.hass;
@@ -438,7 +439,6 @@ class DashboardStrategyBatteriesCard extends LitElement {
     for (const heading of this._headingCards.values()) heading.remove();
     for (const heading of this._areaHeadingCards.values()) heading.remove();
     this._tileCards.clear();
-    this._tileStatuses.clear();
     this._headingCards.clear();
     this._areaHeadingCards.clear();
   }

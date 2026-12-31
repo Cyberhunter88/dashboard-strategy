@@ -1,10 +1,11 @@
 # Project status
 
-Updated: 2026-12-29
+Updated: 2026-12-31
 
 ## Current development state
 
-- Dashboard Strategy development version: 1.56.1. `package.json` is the version source; the source marker must stay synchronized.
+- Dashboard Strategy development version: 1.56.2. `package.json` is the version source; the source marker must stay synchronized.
+- Version 1.56.2 (branch `codex/smoother-views`) spreads the first build of large tile groups over several frames (`src/cards/group/tile-batches.ts`) and moves only changed tiles (`reconcileChildren()`). Measured in the Home Assistant demo frontend with synthetic data at 4x CPU throttling: longest block when opening the lights view about 380 to 200 ms, batteries about 270 to 110 ms. Validation in Home Assistant is still pending.
 - Version 1.56.1 (branch `codex/own-content`) keeps own YAML from breaking the dashboard (`src/utils/own-content.ts`, error page per view) and allows the sunrise and sunset tiles without the weather. Validation in Home Assistant is still pending.
 - Version 1.56.0 (branch `codex/house-status-weather`) separates the weather of the house status card from the weather section, adds `show_sun_tiles`, stops counting listed locks and Browser Mod screens, and fixes the empty editor for dashboards with custom YAML (since 1.55.0, found in the live instance). Validation in Home Assistant is still pending.
 - Version 1.55.1 (branch `codex/security-windows-tile`) merges the windows tile into the security tile. Validation in Home Assistant is still pending.
@@ -50,6 +51,7 @@ Updated: 2026-12-29
 
 ## Open tasks
 
+- `src/optimization-performance.test.ts` can exceed the 5 s default timeout on slower machines (also on 1.56.1); give it an explicit timeout or fewer rounds.
 - Replace the remaining `Record<string, any>` types for user YAML (`parsed_config` and its helpers in `src/types/strategy.ts`, `lovelace-utils.ts`, the card picker and `StrategyEditor.ts`) and the `LovelaceCardConfig` index signature with `unknown`; this touches many call sites and tests. The `eslint-disable` comments that remain are intentional (webpack public path, getter facades in `StrategyEditor.ts`).
 - Decide when to raise `hacs.json` `homeassistant` to `2026.12.0` and ship only the ZIP (the Marketplace guide suggests keeping single files for about six months).
 - Evaluate the major updates `js-yaml` 5, `typescript` 7 and `vitest` 5 separately; they are deliberately not part of 1.42.0.

@@ -7,12 +7,12 @@ import type { LovelaceCardConfig } from '../types/lovelace';
 import type { AreaRegistryEntry } from '../types/registries';
 import { Registry } from '../Registry';
 import { isEntityCurrentlyAvailable } from '../utils/availability-utils';
-import { prunePool, type LovelaceCardElement } from '../utils/card-element-utils';
+import { prunePool, reconcileChildren, type LovelaceCardElement } from '../utils/card-element-utils';
 import { createEntityRenderKey } from '../utils/entity-render-key';
 import { localize } from '../utils/localize';
 import { sortLights, stripAreaName } from '../utils/name-utils';
 import { buildAdaptiveTileCardConfig } from '../utils/tile-card-utils';
-import { FloorAreaGroupCard, reconcileChildren, type FloorAreaGroupConfig } from './group/FloorAreaGroupCard';
+import { FloorAreaGroupCard, type FloorAreaGroupConfig } from './group/FloorAreaGroupCard';
 import { groupCardStyles, lightGroupBlockStyles } from './group/group-card-styles';
 import { buildLightHierarchy, getGroupMembers, type LightHierarchy } from './group/light-hierarchy';
 
@@ -154,9 +154,9 @@ class Simon42LightsGroupCard extends FloorAreaGroupCard<LightsGroupConfig> {
     return cardConfig;
   }
 
-  protected override getTileCard(entityId: string): LovelaceCardElement {
+  protected override getTileCard(entityId: string): LovelaceCardElement | undefined {
     const card = super.getTileCard(entityId);
-    card.dataset.entityId = entityId;
+    if (card) card.dataset.entityId = entityId;
     return card;
   }
 
@@ -174,8 +174,10 @@ class Simon42LightsGroupCard extends FloorAreaGroupCard<LightsGroupConfig> {
   private _renderHierarchy(container: HTMLElement, entityIds: string[], children: Map<string, string[]>): void {
     reconcileChildren(
       container,
-      entityIds.map((entityId) =>
-        children.get(entityId)?.length ? this._getOrCreateGroupContainer(entityId) : this.getTileCard(entityId)
+      entityIds.flatMap(
+        (entityId) =>
+          (children.get(entityId)?.length ? this._getOrCreateGroupContainer(entityId) : this.getTileCard(entityId)) ??
+          []
       )
     );
     for (const entityId of entityIds) {
@@ -189,7 +191,7 @@ class Simon42LightsGroupCard extends FloorAreaGroupCard<LightsGroupConfig> {
     const cardSlot = container.querySelector('.group-card-slot') as HTMLElement;
     const childContainer = container.querySelector('.group-children') as HTMLElement;
     const card = this.getTileCard(entityId);
-    if (card.parentNode !== cardSlot) cardSlot.replaceChildren(card);
+    if (card && card.parentNode !== cardSlot) cardSlot.replaceChildren(card);
 
     const expanded = this._isExpanded(entityId);
     container.querySelector('.group-toggle')?.setAttribute('aria-expanded', String(expanded));
